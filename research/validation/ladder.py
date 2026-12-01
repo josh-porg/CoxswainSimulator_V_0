@@ -40,13 +40,9 @@ ATHLETES = ("cr06", "br24")
 #: Expected failures (pytest's xfail): a criterion that fails for a recorded reason not yet resolvable, with the data
 #: that would resolve it. Reported XFAIL (still failing, not counted as a fail) or XPASS (now passing: re-examine).
 #: Each entry was marked by the user's decision; removing one is the default once its data arrive.
+#: C1 was an expected failure from 2026-11-18 to 2026-11-30: closed by the user's adoption of Concept2's Big Blade area
+#: for [CR06] (0.0779 m², over her paper's 0.0903, which exceeds every Concept2 scull blade; SOURCES 279-280, H40)
 XFAIL = {
-    ("C1", "[CR06] rung 1 handle force rms / her peak"): (
-        "user 2026-11-18: force level +12-17 % on her own blade area, mass and oar lengths, opposite in sign to [BR24]'s "
-        "-29 % (his blade assumed); her original recordings are lost and her oars unknown (Kleshnev 2026-11-22), so "
-        "the data route is closed. Leading explanation (H40, SOURCES 261): at the photographed Big Blade's 0.071 m2 "
-        "C1 passes (11.6 %) and her speed and power move to her measurements, but it conflicts with her paper's 0.0903; "
-        "decided by Concept2's figures (DATA_REQUESTS #18, sent 2026-11-23) -- SOURCES 241, 258, 261"),
     ("B2s", "population force curve, rms vs sculling averages (like for like)"): (
         "user 2026-11-19: keep both B2 tests, this one to follow up later; on the like-for-like sculling reference the "
         "flexible shaft loads too slowly early (SOURCES 244-245); the double-counted-bend hypothesis is refuted -- the "

@@ -17001,3 +17001,7 @@ her paper and the manufacturer's figure for the blade she most plausibly used; i
 (the Kleshnev follow-up, drafted, unsent at the user's choice, asks exactly that).
 
 [CR06] rung 2 at 0.0779 m² (`rung2_s279_cr06_bb.log`): 4.153 m/s (D1 −0.9 %), IVV 53.2 % (D2 +3.8 pt, band ±7.5), 260 W, oar timing 0.030 (0.037 at 0.0903): every D criterion still passes. **With the Big Blade adopted for [CR06], the ladder would read 27 criteria, 0 fail, 1 expected fail (B2s)**; whether to adopt rests on her blade's type: the user's decision.
+
+## 280. The single sculler on Concept2's Big Blade: C1 closed (2026-11-30)
+
+The user (2026-11-30) adopted Concept2's Big Blade area for [CR06] (0.0779 m², over her paper's 0.0903, which exceeds every Concept2 scull blade; H40), and approved sending the data's author the follow-up asking her blade type (sent 2026-11-30). `OAR_OVERRIDES["cr06"] = {"blade_area": 0.0779}`; C1 removed from the ladder's expected failures. **Ladder (`ladder_2026-11-30_s280.log`): 27 criteria, 0 fail, 1 expected fail (B2s).** [CR06]: C1 14.0 % (band 15 %), peak 4.4° from hers; **C2 open loop 7.3 % against rigid 17.4 %** (13.5 / 21.6 at 0.0903: her own measured motion, a check independent of C1, now agrees twice as well); D1 −0.9 %, D2 +3.7 pt, D3 −0.3 %, D5 0.030. [BR24] unchanged from §279. The assumption (she rowed Big Blades) stands recorded; the follow-up would confirm it.
