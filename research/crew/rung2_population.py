@@ -162,7 +162,9 @@ OWN_BODY_JOINTS = ("shank", "thigh", "trunk")
 #: (0.074 m², §259), Concept2's scull mass (1.375 kg) and the centre of mass his feathered recovery measures (0.665 m
 #: outboard, §260). [CR06]'s blade stays her paper's 0.0903 m² (H40: the sources conflict). ``--oar br24:`` (empty)
 #: restores the rig as built.
-OAR_OVERRIDES = {"br24": {"blade_area": 0.074, "mass": 1.375, "centre_of_mass": 0.665}}
+#: 2026-11-30 (§279): blade area from Concept2 itself (Smoothie2 Plain 0.0822, Vortex 0.0807 m²; his edge type unknown,
+#: so their mean); replaces §259-263's photograph estimate 0.074, which ran 8-13 % below Concept2's figures.
+OAR_OVERRIDES = {"br24": {"blade_area": 0.0815, "mass": 1.375, "centre_of_mass": 0.665}}
 
 
 def with_oar(boat, **changes):

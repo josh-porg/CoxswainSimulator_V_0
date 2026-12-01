@@ -16974,3 +16974,30 @@ B3 (the shoulder girdle's compliance) has no sourced stiffness. Literature: in v
 ## 278. The sourced thoracic share of the stretch alone does not fix the arms (2026-11-23)
 
 `coxswain/crew/hand_chain.ThoracicTerm` (a reach term at the sourced 0.049 m, §277; registered as "thoracic"; nothing changes by default). Muscle check on straight arms with it (`muscle_capacity.py --rung2 --catch-posture straight-arms --hand-terms thoracic`), then §275's limb optimisation: elbow flexors' solved centroid **27 / 35 %** of the drive against the EMG's 50 % (with the athletes' full 0.124 m stretch: 44 / 57 %), triceps late (71 / 62 % against 34 %); knee centroids still match (39 / 39 % against 40 %); the catch spike remains ([BR24] stretcher 2310 N; knee infeasible 25 % of the drive). **The thoracic spine supplies ~40 % of the stretch but not the part that times the arms;** the remainder (scapular glide, unsourced, B3) is what brought [CR06]'s arms onto their EMG in §276. B3 stays the blocker for the limbs; a scapular kinematics or stiffness source is the request (DATA_REQUESTS §13 item 3).
+
+## 279. Concept2's own blade areas: the stronger athlete's blade corrected again; the single sculler's 0.0903 m² matches no Concept2 scull (2026-11-30)
+
+Concept2 (oar production, reply to DATA_REQUESTS #18, 2026-11-30): approximate scull blade **surface areas**: Smoothie2
+Plain 821.7 cm², Smoothie2 Vortex 807.3, Fat2 855.5, Comp 672.4, Big Blade Plain 779.3; blade length is measured along
+the shaft centreline as installed; oar mass and balance are not catalogued (they vary with configuration); the Big Blade's
+dimensions have not changed significantly over the years (2016: blade thickness 5 → 3 mm).
+
+**Against §259's photograph estimates:** Fat2 0.084 (Concept2 0.0856, −2 %), Comp 0.064 (0.0672, −5 %), Big Blade
+0.068–0.074 (0.0779, −5 to −13 %), Smoothie2 Plain 0.071–0.077 (0.0822, −6 to −14 %). The projected photographs ran
+2–14 % low against Concept2's surface areas (curvature and the photographs' scale); the manufacturer's figures replace
+them.
+
+**[BR24] (H39 revisited).** His Smoothie2 (edge unknown): Concept2's mean **0.0815 m²**, close to the model's original
+catalogue 0.083. Ladder (`ladder_2026-11-30.log`, with the §263 oar mass and centre of mass and the §265 recovery law):
+**27 criteria, 0 fail, 2 expected fail**; [BR24] D1 +2.7 % (+1.9 at the photograph area), D2 +0.6 pt (+1.0), D3 −1.2 %,
+D5 0.027 (0.033), C2 19.0 % against rigid 24.1 (23.1 against 27.7). **Adopted** as the rung-2 research default
+(`OAR_OVERRIDES["br24"]["blade_area"] = 0.0815`).
+
+**[CR06] (H40).** Her paper's 0.0903 m² is larger than every Concept2 scull blade (the largest, the Fat2 at 0.0856, did
+not exist in her era); the Big Blade, the standard scull blade of the late 1990s, is 0.0779 m² by Concept2 and
+unchanged in dimension since. At 0.0779 m², C1 = **14.0 %** (band 15 %; 18.2 % at 0.0903), peak at 18.3° against her
+13.9°, rung-1 speed 4.263 m/s (measured 4.191; 4.365 at 0.0903) and power 281 W (261; 294). The conflict is now between
+her paper and the manufacturer's figure for the blade she most plausibly used; it is resolved only by her blade's type
+(the Kleshnev follow-up, drafted, unsent at the user's choice, asks exactly that).
+
+[CR06] rung 2 at 0.0779 m² (`rung2_s279_cr06_bb.log`): 4.153 m/s (D1 −0.9 %), IVV 53.2 % (D2 +3.8 pt, band ±7.5), 260 W, oar timing 0.030 (0.037 at 0.0903): every D criterion still passes. **With the Big Blade adopted for [CR06], the ladder would read 27 criteria, 0 fail, 1 expected fail (B2s)**; whether to adopt rests on her blade's type: the user's decision.

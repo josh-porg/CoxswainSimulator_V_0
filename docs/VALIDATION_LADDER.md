@@ -144,3 +144,4 @@ angle. Both athletes are held-out tests: nothing in the model was fitted to eith
   photographed Big Blade area (11.6 %) but stays expected-fail (sources conflict, H40). B2s: the oar's mass
   distribution does not close it. Bands unchanged.
 - **2026-11-23, the measured sculling recovery law adopted** (SOURCES §265; `ladder_2026-11-23_s265.log`): athletes and population on Kleshnev's sculling averages through the recovery. **27 criteria, 0 fail, 2 expected fail**; B2's force peak at 50 % sits on its band's edge (narrow). Bands unchanged.
+- **2026-11-30, the stronger athlete's blade from Concept2** (SOURCES §279; `ladder_2026-11-30.log`): Concept2's own Smoothie2 area (0.0815 m², edge unknown) replaces the photograph estimate. **27 criteria, 0 fail, 2 expected fail**; [BR24] D1 +2.7 %, D2 +0.6 pt, C2 19.0 % (rigid 24.1). C1 at Concept2's Big Blade area (0.0779 m²) is 14.0 % (passes) but stays expected-fail until her blade type is known. Bands unchanged.
