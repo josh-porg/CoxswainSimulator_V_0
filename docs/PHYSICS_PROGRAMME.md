@@ -1467,6 +1467,13 @@ the boat speeds that go with their drive durations).
   rowing forces drafted (Perreault; not sent).
   - *Next:* the triceps holding the straight arm as a muscle (the catch spike and the elbow's identifiability); B1 knee
   strength; releasing the clocks; Laschowski's reply (B2s).
+  - **2026-12-05, the triceps and B1's knee (§284).** The triceps long head's early EMG is its shoulder role (H56,
+  supported in timing): the shoulder-extension demand correlates 0.80 / 0.87 with it, the EMG ~150 ms ahead, where
+  the elbow-extension demand peaks at the finish (r −0.36 / −0.38). B1's knee: Anderson's cosine reaches zero at
+  136.6° (the whole "infeasible" knee at the catch); the clamp (0.67 of peak at 103°) is bracketed by Kukić 2022
+  (0.62 at 100°; included angles, so inside Anderson's range) and Garnier 2022 (≈ 0.78 at 110°); 110–145° unmeasured.
+  - *Next:* a biarticular long head in the limb optimisation (elbow + shoulder; Holzbaur 2005 geometry); releasing
+  the clocks (a reactive girdle/arm series element); R1 stage 2.
 
 ## Calibration and validation data from the squad's own boats (noted 2026-10-08)
 

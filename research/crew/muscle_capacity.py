@@ -320,7 +320,7 @@ def athlete(name, strokes):
     out["shoulder"] = dict(peak_moment=float(np.nanmax(np.abs(R["shoulder"][drive]))))
     out["stretcher_peak"] = float(R["Fh"].max())
     out["series"] = {k: R[k][::4].round(4).tolist() for k in ("t", "F", "Fh", "Fv", "hip_ext", "knee", "elbow", "th_hip", "th_knee",
-                                                              "th_elbow", "w_hip", "w_knee", "w_elbow")}
+                                                              "th_elbow", "w_hip", "w_knee", "w_elbow", "shoulder")}
     out["series"].update({"a_" + k: np.round(v[::4], 4).tolist() for k, v in act.items()})
     print("%s: model %.3f m/s at %.0f W (measured %.0f W); stretcher peak %.0f N; shoulder moment peak %.0f N.m (unsourced"
           " strength)" % (name, out["model"]["speed"], out["model"]["power"], m["power"], out["stretcher_peak"],
