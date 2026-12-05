@@ -114,6 +114,17 @@ def _body_of(boat):
                             body=getattr(boat, "body", None)), rower
 
 
+def catch_reach(boat, chain=None):
+    """The held arm's reach plus whatever the hand chain adds at the catch (SOURCES §281: the protracted scapulae), or
+    None when the chain adds nothing there, so the footboard is solved exactly as before."""
+    from coxswain.crew.hand_chain import HandChain, HandContext
+    chain = chain or HandChain()
+    e0 = float(np.asarray(chain.extra(HandContext("drive", np.zeros(1), _force_fraction(boat, np.zeros(1)))))[0])
+    if e0 == 0.0:
+        return None
+    return _hold_reach(boat.crew[0].rower) + e0
+
+
 def straight_arm_shift(boat, reach=None):
     """The footboard shift (m, + toward the bow) at which this boat's own rower reaches the rig's catch angle with
     the arms held (``reach`` m; the held reach by default): the rower sets the stretcher where the catch closes

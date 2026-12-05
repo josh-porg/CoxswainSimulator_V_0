@@ -167,7 +167,9 @@ OWN_BODY_JOINTS = ("shank", "thigh", "trunk")
 #: [CR06]: Concept2's Big Blade scull, 0.0779 m² (unchanged in dimension since the 1990s), adopted 2026-11-30 by the user
 #: (§280) over her paper's 0.0903, which exceeds every Concept2 scull blade; the assumption that she rowed Big Blades is
 #: recorded (H40) and asked of the data's author.
-OAR_OVERRIDES = {"br24": {"blade_area": 0.0815, "mass": 1.375, "centre_of_mass": 0.665},
+#: 2026-12-03 (§281): Kleshnev confirms [BR24]'s blades were Smoothie2 Plain Edge (no Vortex): Concept2's 0.0822 m²
+#: replaces the two-edge mean. [CR06]'s blade type is not recalled by the data's author; the Big Blade stays (§280).
+OAR_OVERRIDES = {"br24": {"blade_area": 0.0822, "mass": 1.375, "centre_of_mass": 0.665},
                  "cr06": {"blade_area": 0.0779}}
 
 

@@ -1,0 +1,21 @@
+# Urbanczyk C.A. (2021) Using biomechanics to define the role of the upper extremity in rowing performance. PhD thesis,
+# Imperial College London (spiral.imperial.ac.uk), Fig. 6.7 (top): population-wide scapulothoracic internal(+)/external(-)
+# rotation (deg) against percent of stroke completion (0 = catch), ergometer, the 28 and 32 spm curves (which overlap
+# through the recovery); the finish (the figure's diamond) is at about 48 % of the stroke at 32 spm. Digitised by eye from
+# the rendered figure, +-1 deg. Used for the recovery's re-protraction time course only (SOURCES 281).
+stroke_pct,st_internal_rotation_deg
+0,-9.0
+10,-13.0
+20,-17.0
+30,-20.5
+40,-21.5
+48,-21.5
+57,-23.0
+65,-19.5
+70,-17.5
+75,-16.0
+80,-14.5
+85,-13.0
+90,-11.5
+95,-10.0
+100,-8.5

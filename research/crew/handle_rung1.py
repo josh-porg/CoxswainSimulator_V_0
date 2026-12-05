@@ -71,7 +71,7 @@ def _straight_arm_boat(build, base, chain):
     """Rebuild ``base`` with the footboard for a held-arm catch and the drive the body generates (SOURCES 209)."""
     import onwater_body as OB
     from coxswain.crew.drive_law import BodyCoupledDriveSweep
-    shift = OB.straight_arm_shift(base)
+    shift = OB.straight_arm_shift(base, reach=OB.catch_reach(base, chain))
     sw = base.oar_sweep
     table, draw = OB.body_drive_table(base, shift, chain=chain)
     sweep = BodyCoupledDriveSweep(catch_angle=sw.catch_angle, finish_angle=sw.finish_angle, drive=table,

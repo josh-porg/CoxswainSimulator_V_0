@@ -1,0 +1,159 @@
+{
+ "source": "Telfer et al. 2023 PLoS ONE; github.com/Telfer/Rowing_Biomechanics (MIT)",
+ "rate": 32,
+ "per_rower": {
+  "RFP001": {
+   "strokes": 105,
+   "hip_finish": 54.75815612380953,
+   "hip_catch": 135.17563719523807,
+   "knee_catch": 129.28857659047617,
+   "lumbar_finish": -0.05261180952380952,
+   "lumbar_catch": -10.773173333333334,
+   "thoracic_finish": -24.355356819047618,
+   "thoracic_catch": 3.184088019047619,
+   "catch_at": 0.5103809523809524
+  },
+  "RFP002": {
+   "strokes": 97,
+   "hip_finish": 69.90507755154638,
+   "hip_catch": 151.24688101030927,
+   "knee_catch": 136.7552808659794,
+   "lumbar_finish": 5.819856896907215,
+   "lumbar_catch": -11.345643402061855,
+   "thoracic_finish": -17.83181962886598,
+   "thoracic_catch": 28.434732092783506,
+   "catch_at": 0.5138144329896908
+  },
+  "RFP003": {
+   "strokes": 104,
+   "hip_finish": 31.733004322115388,
+   "hip_catch": 130.1740898846154,
+   "knee_catch": 128.59536935576924,
+   "lumbar_finish": -30.594115884615384,
+   "lumbar_catch": -40.722114250000004,
+   "thoracic_finish": -5.781660855769231,
+   "thoracic_catch": 36.11452248076923,
+   "catch_at": 0.49519230769230765
+  },
+  "RFP010": {
+   "strokes": 97,
+   "hip_finish": 54.0573167628866,
+   "hip_catch": 130.83937407731958,
+   "knee_catch": 121.04780188659795,
+   "lumbar_finish": -7.703568938144331,
+   "lumbar_catch": -23.611431010309282,
+   "thoracic_finish": -4.167380742268041,
+   "thoracic_catch": 13.714556556701032,
+   "catch_at": 0.5224742268041237
+  },
+  "RFP011": {
+   "strokes": 83,
+   "hip_finish": 9.550547674698795,
+   "hip_catch": 82.05872698795183,
+   "knee_catch": 110.09138527710844,
+   "lumbar_finish": -51.96450239759035,
+   "lumbar_catch": -75.04563410843375,
+   "thoracic_finish": 7.747475710843373,
+   "thoracic_catch": 64.14168156626508,
+   "catch_at": 0.5028915662650602
+  },
+  "RFP012": {
+   "strokes": 52,
+   "hip_finish": 36.723101,
+   "hip_catch": 105.7304116923077,
+   "knee_catch": 132.03455580769233,
+   "lumbar_finish": -24.46513571153847,
+   "lumbar_catch": -45.86023176923076,
+   "thoracic_finish": -0.45259726923076926,
+   "thoracic_catch": 12.789895480769228,
+   "catch_at": 0.5378846153846154
+  },
+  "RFP013": {
+   "strokes": 104,
+   "hip_finish": 33.263101110576926,
+   "hip_catch": 113.19019495673076,
+   "knee_catch": 113.96343976923077,
+   "lumbar_finish": -11.523982884615386,
+   "lumbar_catch": -33.80364138461538,
+   "thoracic_finish": -10.835571923076923,
+   "thoracic_catch": 29.910590307692306,
+   "catch_at": 0.5210576923076924
+  },
+  "RFP014": {
+   "strokes": 107,
+   "hip_finish": 30.48153981308411,
+   "hip_catch": 103.5415328130841,
+   "knee_catch": 125.01678257943925,
+   "lumbar_finish": -27.900925140186914,
+   "lumbar_catch": -44.4544196635514,
+   "thoracic_finish": -3.481282476635515,
+   "thoracic_catch": 26.428837345794392,
+   "catch_at": 0.5036448598130842
+  },
+  "RFP015": {
+   "strokes": 107,
+   "hip_finish": 28.96050163551402,
+   "hip_catch": 105.31567439719625,
+   "knee_catch": 109.27890188785047,
+   "lumbar_finish": -27.695516934579437,
+   "lumbar_catch": -42.20378475700935,
+   "thoracic_finish": -8.658339130841123,
+   "thoracic_catch": 10.071843467289721,
+   "catch_at": 0.5365420560747663
+  },
+  "RFP016": {
+   "strokes": 101,
+   "hip_finish": 43.3162239059406,
+   "hip_catch": 130.8179232821782,
+   "knee_catch": 111.77980909900992,
+   "lumbar_finish": 16.704886871287126,
+   "lumbar_catch": 7.000805623762377,
+   "thoracic_finish": -22.41769592079208,
+   "thoracic_catch": -12.081831425742577,
+   "catch_at": 0.5424752475247525
+  },
+  "RFP017": {
+   "strokes": 100,
+   "hip_finish": 62.77101423999999,
+   "hip_catch": 140.808340845,
+   "knee_catch": 133.12713028,
+   "lumbar_finish": 10.01079142,
+   "lumbar_catch": -11.905688090000002,
+   "thoracic_finish": -0.8273047200000001,
+   "thoracic_catch": 18.44985729,
+   "catch_at": 0.48200000000000004
+  }
+ },
+ "pooled": {
+  "hip_finish": [
+   41.41087128547022,
+   16.737147393579715
+  ],
+  "hip_catch": [
+   120.80898064926647,
+   19.415393593529497
+  ],
+  "knee_catch": [
+   122.81627576355946,
+   9.602103144820548
+  ],
+  "lumbar_finish": [
+   -13.578620410236338,
+   19.903122590273608
+  ],
+  "lumbar_catch": [
+   -30.247723285889336,
+   21.788672074947854
+  ],
+  "thoracic_finish": [
+   -8.278321252334901,
+   9.419885938308942
+  ],
+  "thoracic_catch": [
+   21.014433925579052,
+   18.858378769462817
+  ]
+ },
+ "hip_range": 79.39810936379625,
+ "spine_change": 45.96185805356695
+}

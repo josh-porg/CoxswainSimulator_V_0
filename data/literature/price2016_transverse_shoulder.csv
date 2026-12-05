@@ -1,0 +1,17 @@
+# Price E. (2016) Rowing biomechanics: technique changes with an increase of power demand. MSc thesis, Queen's University
+# (hdl.handle.net/1974/14451), Fig. 17: mean transverse shoulder angle (deg; the angle at T1 between the vectors to the
+# left and right acromion markers, 180 = shoulders in line) against percent of the drive phase, 12 female varsity/club
+# rowers (174.8 +- 5.2 cm, 69.6 +- 7.9 kg) on an ergometer, by target power level (W; N = 12 for 120-180 W, 11 / 7 / 5
+# above). Digitised by eye from the rendered figure, +-1 deg. SOURCES 281.
+drive_pct,w120,w140,w160,w180,w200,w220,w240
+0,138.5,142.5,139.5,143.0,134.0,134.5,135.5
+10,138.0,142.0,139.0,142.8,133.0,133.5,136.0
+20,141.0,143.5,141.0,143.2,133.0,135.0,138.5
+30,140.0,142.5,141.0,141.5,135.2,137.0,139.0
+40,140.0,142.5,140.5,140.5,135.2,138.0,138.0
+50,141.0,143.0,141.0,141.5,136.0,138.0,137.0
+60,143.5,145.5,144.5,144.0,140.0,139.5,137.0
+70,147.0,149.5,149.0,148.5,142.0,142.0,141.0
+80,155.0,156.0,155.0,155.5,148.0,149.0,146.0
+90,165.0,166.0,165.0,165.0,158.0,160.0,159.0
+100,171.5,172.5,172.0,172.0,171.0,172.0,169.0
