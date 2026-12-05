@@ -875,6 +875,10 @@ The muscle-driven body (SOURCES §207–208) needs three things no source found 
    - rowing motion capture with the acromion, an upper-back trunk marker and the handle together (Urbanczyk's Vicon
      set may hold this: the author or A. McGregor / A. Bull at Imperial are the people to ask);
    - a third athlete with handle force and seat/trunk channels (BioRow format) to test the 0.124 m out of sample.
+   **Partly answered from the literature (2026-12-05, SOURCES §282):** the second item exists in Price 2016 (Queen's
+   MSc: acromion–T1–acromion angle through the drive, 12 rowers), which gives a sourced scapular glide of 0.051 m;
+   with the thoracic share (0.049 m) 81 % of the 0.124 m is now sourced kinematics. Still wanted: the first item (the
+   girdle's stiffness under load), which the straight-arm catch spike points to.
 
 4. **Shoulder extension torque against angle and speed, from ~50° of flexion to ~40° of extension** *(added
    2026-11-03, §216)*. The muscle-driven arm draw needs both elbow groups and the shoulder: Pitto et al.'s EMG has the

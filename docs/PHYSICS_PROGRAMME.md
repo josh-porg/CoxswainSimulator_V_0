@@ -1441,6 +1441,23 @@ the boat speeds that go with their drive durations).
   kinematic body's timing is not producible by EMG-timed muscles.
   - *Next:* the trunk tracked on measured motion (feasibility), then the tracking lowered so the timing is an output;
     the sculling recovery law's ladder (H43); Concept2's reply.
+- **§264–274 (2026-11-23 to 11-24): the trunk becomes muscle-driven.** Sculling recovery law adopted (H43); the
+  early-loading empirical stiffness factor tested and found not generalisable (H48, §269); the trunk's passive tissue
+  (Silder 2007 on Telfer 2023's anatomical hip angle; Dolan 1994's lumbar flexion-relaxation), hamstrings as their own
+  group and a fair gate (clock on its reference force) built; **§274: excitations optimised over the stroke with
+  activation dynamics pass the trunk gate** (0.6–2.1° at 0 ms feedback delay, 1.5–4.9° at 100 ms), extensor EMG
+  centroid matched, best correlation at +69–97 ms (H51).
+- **§275–278 (2026-11-24): the limbs.** The same optimisation reproduces knee and elbow moments but times the elbow
+  flexors 185–236 ms early; on straight arms with the athletes' fitted 0.124 m chain stretch, the single sculler's arms
+  land on their EMG; the sourced thoracic share (0.049 m, Telfer 2023) alone does not (§278). Blocker B3: a scapular
+  source.
+- **§279–281 (2026-11-30 to 12-05): blade areas from Concept2; C1 closed.** Concept2's surface areas replace the
+  photograph estimates; [CR06] on the Big Blade (0.0779 m², the user's decision, assumed: her blade type cannot be
+  recalled); [BR24] on the Smoothie2 Plain Edge (0.0822 m², confirmed). **Ladder 27 criteria, 0 fail, 1 expected
+  fail (B2s).** For B3: Price 2016 (acromion–T1–acromion angle through the drive) and Urbanczyk 2021 (scapulothoracic
+  rotation) give a sourced scapular glide, 0.051 m, held to mid-drive and released late (`hand_chain.ScapularTerm`,
+  off by default); tested in §282: with the thoracic term the elbow flexors' centroid lands on the EMG (50 / 52 % against 50 %; 27 / 35 % without), but their peak sits at the finish, the triceps stay late and the catch spike grows: an option (H54).
+  - *Next:* the girdle's stiffness (B3, the catch spike) and the triceps' timing; Laschowski's reply (B2s).
 
 ## Calibration and validation data from the squad's own boats (noted 2026-10-08)
 
