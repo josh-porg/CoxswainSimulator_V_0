@@ -879,6 +879,12 @@ The muscle-driven body (SOURCES §207–208) needs three things no source found 
    MSc: acromion–T1–acromion angle through the drive, 12 rowers), which gives a sourced scapular glide of 0.051 m;
    with the thoracic share (0.049 m) 81 % of the 0.124 m is now sourced kinematics. Still wanted: the first item (the
    girdle's stiffness under load), which the straight-arm catch spike points to.
+   **Bracketed from the literature, request drafted (2026-12-05, SOURCES §283):** muscle short-range stiffness
+   (K = 23.4 F / l0; Cui et al. 2008, validated on the human arm's endpoint stiffness by Hu, Murray & Perreault 2011)
+   puts the retractors' yield at l0 / 23.4 = 4–11 mm (rhomboids to latissimus dorsi), the stiff end; the sweep runs
+   0–30 mm. A Gmail draft to E. J. Perreault (Northwestern; the address printed in Hu et al. 2011) asks for endpoint or
+   shoulder stiffness at 400–500 N pulling forces, or the scapulothoracic contribution in a pulling direction:
+   **drafted, not sent, awaiting the user's approval.**
 
 4. **Shoulder extension torque against angle and speed, from ~50° of flexion to ~40° of extension** *(added
    2026-11-03, §216)*. The muscle-driven arm draw needs both elbow groups and the shoulder: Pitto et al.'s EMG has the
@@ -962,3 +968,4 @@ The fog model's weakest point is fog truth at the north end, especially when the
 | 20b | Marymoor RC Club, website and IT role | OK for the field camera use already made (numbers only); older time-lapses; field station (WU KWAREDMO390) to CWOP, or its history | sent 2026-12-03 |
 | 20c | Lake Sammamish State Park | OK to sample the boat-launch camera (numbers only); refresh rate; archive | sent 2026-12-03 |
 | 20d | UW Atmospheric Sciences real-time WRF (the contacts on its information page) | Archived 1⅓ km output over the lake, fog seasons: 2 m T/RH, 10 m wind, PBL height, near-surface cloud water, lake temperature | sent 2026-12-03 |
+| 20e | MADIS Support (NOAA NCEP), after the online application failed at its CAPTCHA | Account by email: real-time and archive; METAR, Integrated Mesonet, 1-min ASOS, Profiles at Airports, Hydrological Surface; password access from cloud jobs with changing addresses | sent 2026-12-05 |

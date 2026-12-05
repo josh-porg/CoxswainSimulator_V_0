@@ -16,7 +16,21 @@ the earlier withdrawn or rejected results by section for back-filling (bottom). 
 research configuration), **option** (available, off), **rejected** (tested, failed), **withdrawn** (a claim taken back),
 **finding** (a result, not a model change), **pending** (waits on data or a decision).
 
-## Where the "research default" lives — an audit finding (2026-11-19)
+## Where the "research default" lives — an audit finding (2026-11-19), R1 adopted (2026-12-05)
+
+**R1, first stage, done 2026-12-05 (user: "adopt R1"; SOURCES §283).** The validated rung-2 configuration is now one
+object, `coxswain/crew/forward_crew.ForwardCrew`, carried by `PROFILES["research"]` (and `"learned"`) as
+`forward_crew`; `PhysicsProfile.forward_options(boat)` gives the hands-on-the-handle simulator's options by one path
+(the profile's blade plus the crew's immersion, release, added mass and dynamic shaft). `rung2_population.py --research`
+reads every setting from the profile; its output is **identical number for number** to the command-line run the ladder
+was validated on (2416 numbers, maximum difference 0; the half-step run likewise), so the ladder now runs the profile.
+Items H03, H10–H13, H18, H20, H26, H27, H35 and H43 are **adopted (profile)**. Second stage, open: move the stroke clock
+and the population's muscle tables (`research/crew/rung2_clock.ClockSim`) into the package so `simulator_for` builds the
+forward crew for any boat; until then tools that go through `simulator_for` (the scorecard, route studies) row the
+prescribed crew, and the profile's summary says so. The studies that set rung 2's settings piece by piece
+(`muscle_capacity.py`, `rung2_modules.py`, …) are unchanged and migrate one at a time.
+
+The finding as recorded on 2026-11-19:
 
 The validated configuration is **not** the research physics profile. `coxswain/physics.py` `PROFILES["research"]` still
 has a prescribed crew and a rigid oar, and none of: the blade's added mass (Patton × κ 0.1), the blade's immersion /
@@ -33,31 +47,31 @@ them into the profile is **pending the user's decision** (listed as R1 below).
 |---|---|---|---|---|---|---|---|---|
 | H01 | The blade's load follows the fins' cross-flow law (Helmbold slope, face-on 2.2), normal only | Whicker & Fehlner; [CG07], [H10] | three tank loads open loop; rung 2 both athletes | fits; gate passes, nothing fitted | user 2026-10-31 | adopted (profile) | — | 188–202 |
 | H02 | The tangential blade load is a construction artefact | [CG07] points resolve to −0.035 bias | decomposition | confirmed | normal-only | adopted | — | 201 |
-| H03 | The catch is dynamic only once the blade is buried (BioRow 6° slip) | BioRow catch slip | rung 2 entry spike | spike gone | takeover at buried | adopted (scripts) | R1 | 203 |
+| H03 | The catch is dynamic only once the blade is buried (BioRow 6° slip) | BioRow catch slip | rung 2 entry spike | spike gone | takeover at buried | adopted (profile, R1 §283) | done | 203 |
 | H04 | The trunk follows the on-water population's timing | Pitto et al. 2024 | athletes' back channels | 0.051 / 0.074 vs keyframes 0.122 / 0.089 | user 2026-11-02 | adopted (profile) | — | 211, 213 |
 | H05 | The legs' and trunk's travel come from the population | [K05], Telfer 2023 | rung 2 | mixed | defaults unchanged | option | **yes**: decision reason not recorded beyond "travel off" | 212 |
 | H06 | The legs follow [K05]'s population clock | [K05] | athletes' seat channels | no open on-water seat trace to decide | keyframes kept | option | no (no source decides) | 214 |
 | H07 | Recovery-only leg timing | — | landmarks | positions without accelerations | option only | option | no (unsourced) | 215 |
 | H08 | Arm-chain stretch (1.12 arm lengths) | force-proportional stretch | — | the value is a fit | off | option | no (fitted value) | 210 |
 | H09 | Oar bending, quasi-static hinge, [L14] scull | [L14] thesis | rung 2 | rang on the crew (undamped) | withdrawn same day | withdrawn | — | 217–218 |
-| H10 | The crew's pull has a force–velocity (on-water, V0 4.53) | Nordez et al. 2025 | rung 2 ringing; rigid unchanged | damps the mode, rigid results unchanged | used in the ladder | adopted (scripts) | R1 | 218, 222 |
-| H11 | The bend is a dynamic state with the blade's mass and water | Breitschädel & Løset 2010; §224 modes | step convergence; tank bend | converges; B1 1.19° | ladder configuration | adopted (scripts) | R1 | 224 |
-| H12 | The handle crew's release must not fire near the catch (release_after 0.5) | stall diagnosis | rung 2 | stall gone; rigid unchanged | user | adopted (scripts) | R1 | 226 |
-| H13 | The blade's water near the surface is κ ≈ 0.1 of Patton's | §173 bound; [RLBQV19] bend | B1 at κ 0.1 / 0.5 / 1 | 1.19 / 2.20 / 3.62° | κ 0.1 | adopted (scripts) | R1 | 228 |
+| H10 | The crew's pull has a force–velocity (on-water, V0 4.53) | Nordez et al. 2025 | rung 2 ringing; rigid unchanged | damps the mode, rigid results unchanged | used in the ladder | adopted (profile, R1 §283) | done | 218, 222 |
+| H11 | The bend is a dynamic state with the blade's mass and water | Breitschädel & Løset 2010; §224 modes | step convergence; tank bend | converges; B1 1.19° | ladder configuration | adopted (profile, R1 §283) | done | 224 |
+| H12 | The handle crew's release must not fire near the catch (release_after 0.5) | stall diagnosis | rung 2 | stall gone; rigid unchanged | user | adopted (profile, R1 §283) | done | 226 |
+| H13 | The blade's water near the surface is κ ≈ 0.1 of Patton's | §173 bound; [RLBQV19] bend | B1 at κ 0.1 / 0.5 / 1 | 1.19 / 2.20 / 3.62° | κ 0.1 | adopted (profile, R1 §283) | done | 228 |
 | H14 | A rotating plate's asymmetric angle law ([KK03]) adds early force | Kobayashi & Kinoshita 2003 | three tank datasets | better on one, worse on two | not adopted | rejected | no (fails validation) | 230 |
 | H15 | A tank-profiled lift slope (×1.3) | three tanks agree 1.2–1.4 | ladder | B1 fails (bend 1.60–1.80°, M_z 1.26); D2 barely moves | not adopted | rejected | no (fails B1); open trade noted | 231 |
 | H16 | Channels must be smoothed before differentiation (GCV) | Woltring 1986 | rung 2 | IVV −0.8 ([BR24]) | adopted, superseded by H26 | superseded | — | 232 |
 | H17 | Stroke averaging explains the IVV gap | RBN 2017/12 | the author's own check | peaks lowered ~1 % only | closed | rejected | — | 234 |
-| H18 | The blade comes out over BioRow's release slip (16.6°, half out at 90 %) | RBN 2017/12, 2023/12 | ladder | late force 20 → 17 %; D2b tipped by 0.01 then (§235); re-tested §252: 0 fail, D2 [BR24] +1.3 → +0.9, C2 [CR06] 13.7 → 13.5, B2s 21.5 → 22.4 (already an expected fail) | option (§235) → **default** (§252) | adopted (scripts) | done §252 | 235, 252 |
+| H18 | The blade comes out over BioRow's release slip (16.6°, half out at 90 %) | RBN 2017/12, 2023/12 | ladder | late force 20 → 17 %; D2b tipped by 0.01 then (§235); re-tested §252: 0 fail, D2 [BR24] +1.3 → +0.9, C2 [CR06] 13.7 → 13.5, B2s 21.5 → 22.4 (already an expected fail) | option (§235) → **default** (§252) | adopted (profile, R1 §283) | done §252 | 235, 252 |
 | H19 | The force peak is late because of the shaft | [L14] Table 12 | stiffness sensitivity on population | model +3.8 vs rowers +0.2 | finding | finding | — | 236 |
-| H20 | RBN 2023/12 Fig. 1 hands for the population | Kleshnev, >50 000 strokes | athletes' oar timing | 2.5× closer | default | adopted (scripts) | R1 | 237 |
+| H20 | RBN 2023/12 Fig. 1 hands for the population | Kleshnev, >50 000 strokes | athletes' oar timing | 2.5× closer | default | adopted (profile, R1 §283) | done | 237 |
 | H21 | The bend reset at each catch | — (bug) | test | fixed | — | fixed (S15) | — | 238 |
 | H22 | Scullers' own hands (Fig. 2) for the population | RBN 2023/12 Fig. 2 | athletes, population | worse for [CR06]; no better for population | option | option | no (mixed, competing) | 238 |
 | H23 | [BR24]'s early drive is reachable by some blade law | no-slip bound | open loop | not on the assumed shaft | inputs question | finding / pending | — | 238 |
 | H24 | [BR24]'s in-air force is the oar's inertia (2.1–2.3 kg m²) | — | ratio over time | not constant | — | withdrawn | — | 238, 239 |
 | H25 | The closed-loop bend coupling is right | — | open-loop path on the same motion | 1–3 N | — | finding (verified) | — | 240 |
-| H26 | Channels low-passed at the rowing standard 6 Hz | Urbanczyk 2021 (Buckeridge 2015, Pollock 2009) | accelerometer rules out > 6 Hz | IVV −0.2 | default | adopted (scripts) | R1 | 240 |
-| H27 | [BR24]'s legs on his own travel (S16) | his seat channel | rung 2 | IVV 52.3 → 50.4 % | default | adopted (scripts) | R1 | 240 |
+| H26 | Channels low-passed at the rowing standard 6 Hz | Urbanczyk 2021 (Buckeridge 2015, Pollock 2009) | accelerometer rules out > 6 Hz | IVV −0.2 | default | adopted (profile, R1 §283) | done | 240 |
+| H27 | [BR24]'s legs on his own travel (S16) | his seat channel | rung 2 | IVV 52.3 → 50.4 % | default | adopted (profile, R1 §283) | done | 240 |
 | H28 | The population force test is ill-conditioned | §240 sensitivity | Jensen test | averaging gap 1–4 vs 9 points | withdrawn | withdrawn | — | 240, 244 |
 | H29 | A sculling-averages recovery hand law | the author's averages | athletes' recovery hands | better for [BR24], worse for [CR06]; no material effect | option | option | no (mixed, competing) | 242 |
 | H30 | Rung 2's timing drift is a separate muscle-transfer defect | — | clock rates vs force-level ratios | explained by the force-level mismatch | — | finding | — | 243 |
@@ -80,16 +94,17 @@ them into the profile is **pending the user's decision** (listed as R1 below).
 | H51 | Solving the trunk's excitations (optimal control, timing an output) with the sourced muscle model passes the gate and reproduces the EMG's timing | Thelen & Anderson 2006; optimal-control literature; Pitto 2024 EMG as independent check | `trunk_excitation_optimisation.py` (§274) | r² 0.995–0.999; gate 0.6–2.1° (0 ms), 1.5–4.9° (100 ms); extensor EMG centroid matched, best r at +69–97 ms; flexor peak matched | built (study) | **passes the gate; validated** | extend to legs and arms; the flexors' co-contraction needs an effort-plus-stability objective | 274 |
 | H52 | The same optimisation reproduces the knee and elbow moments with EMG-consistent timing | Pitto 2024, Vieira 2020 EMG as independent checks | `limb_excitation_optimisation.py` (§275) | moments r² 0.87–0.99 at the strength limit; elbow flexors 185–236 ms early (r 0.81–0.82 at that lead); knee extensors early, poorly correlated | built (study) | **rejected for the limbs on today's kinematics: the timing exposes the kinematic body (§254–255)** | straight arms + stretch (§276): [CR06]'s triceps on its EMG at zero lag, flexors within 6 points; knee centroids match; the catch spike (B3) and [BR24]'s late arm remain: a sourced girdle compliance next | 275, 276 |
 | H53 | The arm-chain stretch (B3) is the rigid trunk's missing thoracic flexion plus scapular glide | Telfer et al. 2023 open data; glenohumeral traction study (14 kg, no significant separation) | thoracic change catch → mid-drive (§277) | 8.7° (SD 10.9) ≈ 45–53 mm, ~40 % of the 110–140 mm stretch | — | **partly supported** | tested (§278): the thoracic share alone (0.049 m) does not time the arms (flexors 27–35 % vs EMG 50 %); the scapular remainder is what matters: a scapular source (B3) ; the scapular remainder now sourced (Price 2016): H54 | 277, 278, 282 |
-| H54 | A sourced scapular glide (protracted at the catch, held to mid-drive, released late) times the arm pullers | Price 2016 (acromion–T1–acromion angle, 12 rowers); Urbanczyk 2021 (scapulothoracic rotation); ANSUR II breadth | `hand_chain.ScapularTerm` (0.051 m) with the thoracic term, `limb_excitation_optimisation.py` (§282) | elbow flexor centroid 50 / 52 % against the EMG's 50 % (thoracic alone 27 / 35 %) | — | **partly supported** | the flexor peak sits at the finish (98–100 % vs 56 %), triceps still late (67–71 % vs 34 %), catch spike larger; an option, not a default; B3 narrows to the girdle's stiffness | 282 |
+| H54 | A sourced scapular glide (protracted at the catch, held to mid-drive, released late) times the arm pullers | Price 2016 (acromion–T1–acromion angle, 12 rowers); Urbanczyk 2021 (scapulothoracic rotation); ANSUR II breadth | `hand_chain.ScapularTerm` (0.051 m) with the thoracic term, `limb_excitation_optimisation.py` (§282) | elbow flexor centroid 50 / 52 % against the EMG's 50 % (thoracic alone 27 / 35 %) | — | **partly supported; centroid not robust (§283)** | §283: the flexors' timing flips between an early (~30 %) and a finish peak with millimetres of girdle yield (elbow co-contracted, both groups 0.86–0.99), so the 50 % centroid is one of two equivalent solutions; the flexor peak sits at the finish (98–100 % vs 56 %), triceps still late (67–71 % vs 34 %), catch spike larger; an option, not a default; B3 narrows to the girdle's stiffness | 282, 283 |
+| H55 | The straight-arm catch spike is the shoulder girdle's missing series compliance | §282 reading; muscle short-range stiffness (Cui 2008; Hu, Murray & Perreault 2011): retractor yield l0 / 23.4 = 4–11 mm | `hand_chain.GirdleTerm`, `girdle_sweep.py`: yield 0–30 mm (§283) | stretcher peak down 4–7 % at 4–11 mm, 14–20 % at 30 mm; speed unchanged | option (girdle, 11.3 mm default) | **rejected as the cause** (compliance helps a little; the spike stays) | next: the triceps holding the straight arm as a muscle (S9/S14); revisit with a measured stiffness at rowing forces (DATA_REQUESTS §13.3) | 283 |
 | H34 | The blade wets from the measured vertical angle | sculling averages' vertical angle | timeline | minor, early only; conflicts with the entry rule | not implemented | pending | **yes**: a sourced entry rule should be designed, not left | 247 |
-| H35 | A real grip damps the post-release ringing | Dong et al. 2007 hand-arm model | coupled modes | ζ 0.14–0.28 vs 0.034 | option (§250) → **default 0.14** (§252) | adopted (scripts) | done §252 | 250, 252 |
+| H35 | A real grip damps the post-release ringing | Dong et al. 2007 hand-arm model | coupled modes | ζ 0.14–0.28 vs 0.034 | option (§250) → **default 0.14** (§252) | adopted (profile, R1 §283) | done §252 | 250, 252 |
 | H36 | The hands' timing can come from the body's own joint muscles fired on measured muscle timing (step 4) | review §12; Pitto 2024, Vieira 2020; Anderson 2007, Frey-Law 2012 | rung 2 with a module-driven force, against the population-driven force on the same body | stable; oar timing better for both athletes; speed better ([BR24]), IVV better ([CR06]) and worse ([BR24]) | first closed loop; next: segments as degrees of freedom | finding (option, research) | under development | 256 |
 | H37 | The module-driven clock's late-drive spike is the missing antagonists (trunk flexors braking the layback) | Pitto 2024 (trunk flexors peak at 88 % of the drive); review of rowing EMG (eccentric trunk-flexor braking); Pollock 2009 | rung 2 module-driven with/without the trunk flexors and triceps, equal amplitude (B4) | spike removed ([CR06] 1.52 → 1.02) / reduced ([BR24] 1.77 → 1.63); IVV +4.8 / +1.6 points worse; [BR24] oar timing worse | mechanism confirmed; level unsourced; option `--antagonists` | not adopted (degrades IVV at the only level available) | revisit with B4's per-group amplitudes or a %MVC source | 257 |
 
-**R1 — the research profile.** H03, H10–H13, H18 (if adopted), H20, H26, H27 and H35 are validated in the ladder's
-configuration but are not in `PROFILES["research"]`. Moving the uncontested ones into the profile, and deciding the
-flexible oar (with which several were validated), is the user's decision; until then the profile and the ladder run
-different physics, and every study on the profile says so.
+**R1 — the research profile.** *Adopted 2026-12-05 by the user, flexible oar included (first stage; see the section
+at the top and SOURCES §283).* As recorded before: H03, H10–H13, H18, H20, H26, H27 and H35 were validated in the
+ladder's configuration but were not in `PROFILES["research"]`; they now are, through `forward_crew`. The second stage
+(the stroke clock into the package, so `simulator_for` builds the forward crew) remains.
 
 ## Earlier results withdrawn or rejected (to back-fill into the table)
 

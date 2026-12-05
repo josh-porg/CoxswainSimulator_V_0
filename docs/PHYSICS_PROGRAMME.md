@@ -1457,7 +1457,16 @@ the boat speeds that go with their drive durations).
   fail (B2s).** For B3: Price 2016 (acromion–T1–acromion angle through the drive) and Urbanczyk 2021 (scapulothoracic
   rotation) give a sourced scapular glide, 0.051 m, held to mid-drive and released late (`hand_chain.ScapularTerm`,
   off by default); tested in §282: with the thoracic term the elbow flexors' centroid lands on the EMG (50 / 52 % against 50 %; 27 / 35 % without), but their peak sits at the finish, the triceps stay late and the catch spike grows: an option (H54).
-  - *Next:* the girdle's stiffness (B3, the catch spike) and the triceps' timing; Laschowski's reply (B2s).
+  - **2026-12-05, R1 and the girdle (§283).** R1 adopted by the user: the validated rung-2 configuration is the research
+  profile's `forward_crew` (`coxswain/crew/forward_crew.ForwardCrew`; `PhysicsProfile.forward_options`), and
+  `rung2_population.py --research` reproduces the ladder's runs number for number (ladder 27 / 0 / 1, every row
+  identical); second stage (the stroke clock into the package for `simulator_for`) open. The girdle's stiffness
+  bracketed by muscle short-range stiffness (yield l0 / 23.4 = 4–11 mm; Hu, Murray & Perreault 2011) and swept 0–30 mm
+  (`hand_chain.GirdleTerm`): the catch spike falls only 4–7 % in the sourced range, so compliance is not its cause
+  (H55); the elbow flexors' timing is not identifiable under co-contraction (H54 revised). Request for stiffness at
+  rowing forces drafted (Perreault; not sent).
+  - *Next:* the triceps holding the straight arm as a muscle (the catch spike and the elbow's identifiability); B1 knee
+  strength; releasing the clocks; Laschowski's reply (B2s).
 
 ## Calibration and validation data from the squad's own boats (noted 2026-10-08)
 

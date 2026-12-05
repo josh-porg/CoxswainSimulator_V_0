@@ -83,7 +83,7 @@ That ledger row is the **old research profile's prescribed torque shape**. Its m
 peaks, and its ends are contradicted by Holt's measured slips. In the validated configuration it is gone: the handle
 force is an output of the hands (rung 1) or of the muscles (rung 2). It still matters wherever the project runs
 `PROFILES["research"]` (the route optimiser, the trainer's research mode). The fix is not to tune its ends but
-to move the rung-2 crew into the profile (R1, the user's decision). Until then the cr06-fitted shape option halves
+to move the rung-2 crew into the profile (R1; adopted 2026-12-05, first stage, SOURCES §283). Until then the cr06-fitted shape option halves
 the end error.
 
 ## 7. A measured oar deceleration law
@@ -189,7 +189,7 @@ musculoskeletal rowing model was found.
 | How far off the model is | **answered**: inside the between-rower spread on every integrated quantity; two local gaps | — |
 | Blade areas and tier 2 | **answered**: area cannot fix tier 2's shape or sign; it fixed [BR24]'s level (adopted) | — |
 | Oar weight moment from the recovery | **done and adopted**: centre of mass 0.67 m, inertia +28 % | a third athlete's oar |
-| τ(θ) | **answered**: superseded in the validated configuration; fixed by R1 (the user's decision) | R1 |
+| τ(θ) | **answered**: superseded in the validated configuration; fixed by R1 (adopted 2026-12-05, §283) | R1 |
 | Measured oar deceleration (recovery) law | **done and adopted**: Kleshnev's sculling averages (§265) | — |
 | C1 expected failure | **not closed**: passes at the photographed Big Blade area (11.6 %), not adopted while two sources conflict | Concept2's figures (asked), or her blade type from Kleshnev (follow-up drafted) |
 | B2s expected failure | **not closed**: sensor position, shaft spec and oar mass ruled out; literature agrees flexible shafts ramp slower | a measured early-drive force on a flexible scull: Laschowski's on-water shaft trials (request to his supervisor drafted, #19) |

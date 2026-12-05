@@ -57,6 +57,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, Optional
 
+from .crew.forward_crew import ForwardCrew
+
 __all__ = [
     "PhysicsProfile", "PROFILES", "SHIPPED", "resolve", "names",
     "FrozenProfileError",
@@ -196,6 +198,12 @@ class PhysicsProfile:
     blade_coefficients: str = "cg07"
     #: Integrate the blade load across the blade's own length (strips), the way the laws were tested.
     blade_strips: bool = False
+    #: The forward crew's validated configuration (:class:`~coxswain.crew.forward_crew.ForwardCrew`; R1, adopted
+    #: 2026-12-05): the hands on the handle, the flexible shaft, the blade's wetting and water, the release and the
+    #: population drive the validation ladder runs. ``None``: the profile has no forward crew (shipped). Read by rung 2
+    #: and the ladder through :meth:`forward_options`; ``simulator_for`` still builds the prescribed crew until the
+    #: stroke clock moves into the package (R1's second stage).
+    forward_crew: Optional[object] = None
     #: Frozen profiles may not be altered, and the game may resolve only
     #: a frozen one.
     frozen: bool = False
@@ -225,6 +233,8 @@ class PhysicsProfile:
             raise ValueError(f"munk_factor must be between 0 and 1; got {self.munk_factor!r}")
         if self.catch not in ("rest", "sweep"):
             raise ValueError(f"unknown catch rule {self.catch!r}")
+        if self.forward_crew is not None and self.oar != "dynamic":
+            raise ValueError("a forward crew pulls a dynamic oar; this profile's oar is %r" % (self.oar,))
         if self.blade_law not in ("slip", "liftdrag"):
             raise ValueError(f"unknown blade law {self.blade_law!r}")
         if (self.blade_law != "slip" or self.blade_strips) and self.oar != "dynamic":
@@ -277,6 +287,13 @@ class PhysicsProfile:
                                  "on every oar; this rig has %s" % (self.name, sorted(lengths)))
             out["blade_span"] = lengths.pop()
         return out
+
+    def forward_options(self, boat, ei=None) -> dict:
+        """The hands-on-the-handle simulator's keyword arguments for ``boat``: this profile's blade plus its forward
+        crew's oar-side settings (R1). Refused on a profile without a forward crew."""
+        if self.forward_crew is None:
+            raise ValueError("profile %r has no forward crew (R1)" % (self.name,))
+        return self.forward_crew.simulator_options(boat, self, ei=ei)
 
     def blade_model(self, boat=None):
         """The :class:`~coxswain.crew.oarlock.BladeModel` for this profile.
@@ -517,10 +534,13 @@ PROFILES: Dict[str, PhysicsProfile] = {
         name="research",
         summary="The offline programme: the blade's normal load on its angle "
                 "of attack (the fins' cross-flow law, strips) with the oar "
-                "angle a dynamic state, on the full 6-DOF hull. PARTIAL -- "
-                "the crew is still prescribed from ergometer data and does "
-                "not follow the dynamic oar, synchronised crews only, and "
-                "only the validation scorecard runs it; the report refuses.",
+                "angle a dynamic state, on the full 6-DOF hull, and the "
+                "validated forward crew's configuration (R1: flexible shaft, "
+                "blade wetting and water, release, population drive), which "
+                "rung 2 and the ladder run. PARTIAL -- simulator_for still "
+                "builds the prescribed crew from ergometer data, which does "
+                "not follow the dynamic oar, until the stroke clock moves "
+                "into the package; synchronised crews only; the report refuses.",
         blade_tier=2,
         rower="prescribed",
         oar="dynamic",
@@ -566,6 +586,8 @@ PROFILES: Dict[str, PhysicsProfile] = {
         fin_reflection=2.0,
         fin_crossflow=0.80,
         munk_factor=0.50,
+        # the validated rung-2 configuration (R1; user decision 2026-12-05; docs/HYPOTHESIS_REGISTER.md)
+        forward_crew=ForwardCrew(),
     ),
     # Declared so the shape of the programme is visible in the code and not
     # only in the plan.  NOTHING behind it exists yet: there is no tier 2
@@ -598,6 +620,8 @@ PROFILES: Dict[str, PhysicsProfile] = {
         fin_reflection=2.0,
         fin_crossflow=0.80,
         munk_factor=0.50,
+        # the validated rung-2 configuration (R1; user decision 2026-12-05; docs/HYPOTHESIS_REGISTER.md)
+        forward_crew=ForwardCrew(),
     ),
 }
 

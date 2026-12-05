@@ -106,10 +106,45 @@ POP_DRIVE = "rbn2023"
 POP_RECOVERY = "sculling"
 #: the population's drive fraction, set by population_tables
 POP = {}
+#: the physics profile whose forward crew configures rung 2 (``research_configuration``; R1, 2026-12-05). ``None``: the
+#: module's own settings, piece by piece, as the studies set them
+PROFILE = None
+
+
+def research_configuration(profile="research"):
+    """Configure rung 2 as ``profile``'s forward crew (coxswain.crew.forward_crew; R1, adopted 2026-12-05): the
+    validated ladder configuration, read from the profile rather than from a command line. The simulator's oar-side
+    options then come from ``profile.forward_options`` (one path); the crew-side settings are set here. Returns the
+    forward crew."""
+    global PROFILE, BLADE, BODY, FV, HOLD, HOLD_OWN, ADDED_MASS, BENDING, RIGID, BEND_DYNAMICS, Q_MAP, RELEASE_AFTER
+    global SURFACE_FACTOR, RELEASE_SLIP, CHANNEL_SMOOTHING, POP_DRIVE, POP_RECOVERY
+    from coxswain import physics
+    PROFILE = physics.resolve(profile)
+    fc = PROFILE.forward_crew
+    if fc is None:
+        raise ValueError("profile %r has no forward crew" % (PROFILE.name,))
+    BLADE = "crossflow_normal"                                   # the profile's blade (checked in forward_options)
+    BODY = fc.athlete_body
+    C2.TAKEOVER_DEG = float(fc.takeover_deg)
+    FV, HOLD, HOLD_OWN = fc.handle_fv(), 0.0, bool(fc.hold_own)
+    ADDED_MASS = fc.blade_added_mass
+    BENDING, RIGID = fc.shaft != "rigid", fc.shaft == "rigid"
+    BEND_DYNAMICS = fc.bend_dynamics()
+    Q_MAP, RELEASE_AFTER = fc.q_map, fc.release_after
+    SURFACE_FACTOR, RELEASE_SLIP = fc.surface_factor, fc.release_slip_deg
+    CHANNEL_SMOOTHING, POP_DRIVE, POP_RECOVERY = fc.channel_smoothing, fc.pop_drive, fc.pop_recovery
+    return fc
 
 
 def blade_options(boat):
-    """Simulator options for the blade under test (``BLADE``), and the shaft's bending if ``BENDING``."""
+    """Simulator options for the blade under test (``BLADE``), and the shaft's bending if ``BENDING``; under a
+    profile's forward crew (``research_configuration``), the profile's own options."""
+    if PROFILE is not None:
+        opts = PROFILE.forward_options(boat, ei=SHAFT_EI)
+        if RIGID:
+            opts["oar_bending"] = False
+            opts.pop("bend_dynamics", None)
+        return opts
     opts = _blade_law_options(boat)
     if RIGID:
         opts["oar_bending"] = False
@@ -509,7 +544,30 @@ def main():
     ap.add_argument("--oar", nargs="*", default=[],
                     help="per-athlete oar corrections, e.g. br24:blade_area=0.074,mass=1.375,centre_of_mass=0.665 "
                          "(SOURCES §259-260)")
+    ap.add_argument("--research", action="store_true",
+                    help="the research profile's forward crew (R1, 2026-12-05): the validated ladder configuration "
+                         "from the profile; the blade, catch, body, bending, force-velocity, hold, added mass, kappa, "
+                         "release, channel and population flags are taken from it (refused if also given)")
     a = ap.parse_args()
+    if a.research:
+        from coxswain import physics
+        fc = physics.resolve("research").forward_crew
+        given = [f for f in ("blade", "body", "catch", "bending", "fv", "hold_own", "added_mass", "bend_dynamics",
+                             "surface_factor", "grip_damping", "structural_damping")
+                 if getattr(a, f) != ap.get_default(f)]
+        if given:
+            raise SystemExit("--research takes these from the profile; also given: %s" % ", ".join(given))
+        # the names the output file has always carried, from the profile's values
+        a.blade, a.body, a.catch, a.bending, a.bend_dynamics = "crossflow_normal", fc.athlete_body, "buried", \
+            fc.shaft != "rigid", fc.shaft != "rigid"
+        a.fv, a.hold, a.hold_own, a.added_mass = fc.handle_fv_v0, 0.0, fc.hold_own, fc.blade_added_mass
+        a.q_map, a.release_after, a.surface_factor, a.release_slip = (fc.q_map, fc.release_after, fc.surface_factor,
+                                                                      fc.release_slip_deg)
+        a.channel_smoothing, a.pop_drive, a.pop_recovery = fc.channel_smoothing, fc.pop_drive, fc.pop_recovery
+        a.grip_damping = fc.grip_damping
+        if fc.takeover_deg != C2.BIOROW_CATCH_TO_BURIED_DEG:
+            raise SystemExit("the profile's takeover %.1f deg is not the buried catch's %.1f the file name records"
+                             % (fc.takeover_deg, C2.BIOROW_CATCH_TO_BURIED_DEG))
     for spec in a.oar:
         who, fields = spec.split(":", 1)
         OAR_OVERRIDES[who] = {k: float(v) for k, v in (f.split("=") for f in fields.split(",") if f)}
@@ -550,6 +608,9 @@ def main():
     C2.R.BODY_CLOCKS = tuple(a.clocks)
     C2.R.HAND_TERMS = tuple(a.hand_terms)
     C2.R.BODY_TRAVEL = a.travel
+    if a.research:                                               # the profile's options, one path (R1)
+        research_configuration("research")
+        print("configuration: the research profile's forward crew", PROFILE.forward_crew, flush=True)
     print("blade: %s; catch: %s" % (BLADE, a.catch), flush=True)
     out = dict(handover=C2.HANDOVER, oar_overrides={k: dict(v) for k, v in OAR_OVERRIDES.items()})
 

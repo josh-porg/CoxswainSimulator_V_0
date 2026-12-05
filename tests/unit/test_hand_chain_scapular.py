@@ -40,3 +40,15 @@ def test_terms_zero_at_the_catch_leave_the_footboard_alone():
     ctx = H.HandContext("drive", np.zeros(1), np.zeros(1))
     assert float(H.hand_chain(["thoracic"]).extra(ctx)[0]) == 0.0
     assert abs(float(H.hand_chain(["thoracic", "scapular"]).extra(ctx)[0]) - H.SCAPULAR_GLIDE) < 1e-12
+
+
+def test_the_girdle_yield_is_force_proportional_and_parameterised():
+    """§283: the girdle's series yield follows the handle force; by default the latissimus' short-range estimate
+    (l0 / 23.4), ``girdle@<m>`` sets it for a sweep."""
+    assert abs(H.GirdleTerm().peak - 0.264 / 23.4) < 1e-12
+    chain = H.hand_chain(["girdle@0.02"])
+    ctx = H.HandContext("drive", np.array([0.0, 0.5]), np.array([0.0, 1.0]))
+    e = chain.extra(ctx)
+    assert e[0] == 0.0 and abs(e[1] - 0.02) < 1e-12
+    assert abs(chain.max_extra() - 0.02) < 1e-12
+    assert chain.signature() == (("girdle", 0.02),)

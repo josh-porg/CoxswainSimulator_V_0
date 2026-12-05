@@ -23,6 +23,8 @@ Registered terms:
 * ``"thoracic"`` (:class:`ThoracicTerm`): the sourced thoracic-extension share of that stretch, 0.049 m (§277).
 * ``"scapular"`` (:class:`ScapularTerm`): the scapulae's sourced retraction against time, 0.051 m (Price 2016 through
   the drive, Urbanczyk 2021 through the recovery; §281).
+* ``"girdle"`` (:class:`GirdleTerm`): the shoulder girdle's series yield under the pull, force-proportional; by default
+  the latissimus' short-range-stiffness yield, 11.3 mm (``"girdle@<metres>"`` for a sweep; §283).
 
 Candidates that would plug in the same way: a wrist term (Pitto et al. 2024's wrist flexion), a trunk-rotation term for
 sweep rowers.
@@ -143,7 +145,38 @@ class ScapularTerm:
         return (self.name, round(float(self.peak), 9))
 
 
-TERMS = {"stretch": StretchTerm, "thoracic": ThoracicTerm, "scapular": ScapularTerm}
+#: The shoulder girdle's series compliance under the pull (B3's stiffness; SOURCES §283): the scapular retractors carry
+#: the handle force, and an active muscle's short-range stiffness is K = gamma F / l0 with gamma = 23.4 (Cui et al. 2008;
+#: Hu, Murray & Perreault 2011, which reproduces the human arm's measured endpoint stiffness with it, nothing fitted). For
+#: parallel muscles sharing F the yield F / K = l0 / gamma, whatever the force: the rhomboids' 0.099-0.115 m optimal fibre
+#: lengths give 4.2-4.9 mm, the latissimus dorsi's 0.264 m (Gerling & Brown 2013, 12 cadavers) 11.3 mm. Short-range
+#: stiffness holds over a small stretch only (beyond it the fibres yield) and tendon adds compliance in series, so these
+#: are the stiff end of the range. The term is force-proportional (the boat's drive force shape), as the stretch term.
+GIRDLE_SRS_GAMMA = 23.4
+LATISSIMUS_FIBRE_LENGTH = 0.264                  # Gerling & Brown 2013, normalised fascicle length (J Anat 223:112)
+GIRDLE_SRS_YIELD = LATISSIMUS_FIBRE_LENGTH / GIRDLE_SRS_GAMMA
+
+
+@dataclass(frozen=True)
+class GirdleTerm(StretchTerm):
+    """The shoulder girdle's yield under the handle force, ``peak`` at the stroke's peak force (SOURCES §283).
+    Named ``"girdle"`` (the latissimus' short-range estimate) or ``"girdle@<metres>"`` for a sweep."""
+
+    peak: float = GIRDLE_SRS_YIELD
+    name: str = "girdle"
+
+
+TERMS = {"stretch": StretchTerm, "thoracic": ThoracicTerm, "scapular": ScapularTerm, "girdle": GirdleTerm}
+
+
+def _term(spec):
+    """A term from a name, ``"<name>@<peak metres>"`` for a parameterised one, or a term object."""
+    if not isinstance(spec, str):
+        return spec
+    name, _, peak = spec.partition("@")
+    if name not in TERMS:
+        raise KeyError("unknown hand-chain term %r; known: %s" % (name, ", ".join(TERMS)))
+    return TERMS[name](peak=float(peak)) if peak else TERMS[name]()
 
 
 @dataclass(frozen=True)
@@ -173,5 +206,5 @@ class HandChain:
 
 
 def hand_chain(terms=()) -> HandChain:
-    """A chain from term names (``TERMS``, default parameters) or term objects."""
-    return HandChain(tuple(TERMS[t]() if isinstance(t, str) else t for t in terms))
+    """A chain from term names (``TERMS``, default parameters; ``"<name>@<peak>"`` sets the peak) or term objects."""
+    return HandChain(tuple(_term(t) for t in terms))
