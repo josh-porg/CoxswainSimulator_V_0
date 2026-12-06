@@ -884,7 +884,7 @@ The muscle-driven body (SOURCES §207–208) needs three things no source found 
    puts the retractors' yield at l0 / 23.4 = 4–11 mm (rhomboids to latissimus dorsi), the stiff end; the sweep runs
    0–30 mm. A Gmail draft to E. J. Perreault (Northwestern; the address printed in Hu et al. 2011) asks for endpoint or
    shoulder stiffness at 400–500 N pulling forces, or the scapulothoracic contribution in a pulling direction:
-   **drafted, not sent, awaiting the user's approval.**
+   **sent 2026-12-06 with the user's approval** (Gmail thread 1a248336e90053d1; follow-up after 14 days, at most one).
 
 4. **Shoulder extension torque against angle and speed, from ~50° of flexion to ~40° of extension** *(added
    2026-11-03, §216)*. The muscle-driven arm draw needs both elbow groups and the shoulder: Pitto et al.'s EMG has the
