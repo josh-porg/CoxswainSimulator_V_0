@@ -1474,6 +1474,13 @@ the boat speeds that go with their drive durations).
   (0.62 at 100°; included angles, so inside Anderson's range) and Garnier 2022 (≈ 0.78 at 110°); 110–145° unmeasured.
   - *Next:* a biarticular long head in the limb optimisation (elbow + shoulder; Holzbaur 2005 geometry); releasing
   the clocks (a reactive girdle/arm series element); R1 stage 2.
+  - **2026-12-06, releasing the clocks, stage A (§285).** The oar angle is rung 2's second coordinate through the drive
+  (`research/crew/rung2_arm.py`, `ArmClockSim`; no new state: the base's oar angle, τ″ and φ″ solved together); the
+  round trip returns the reference exactly on both athletes (τ′ within 0.996–1.002, φ within 0.022°). The reactive
+  girdle is settled analytically: short-range yield is force-independent (~11 mm), so it cannot absorb the catch spike
+  (H55 without caveat). Perreault request sent.
+  - *Next:* stage B, the elbow coupling the coordinates (passive extension limit to source; Frey-Law and Pitto's
+  modules), then the legs and trunk on their muscles on τ; the two-joint long head; R1 stage 2.
 
 ## Calibration and validation data from the squad's own boats (noted 2026-10-08)
 
