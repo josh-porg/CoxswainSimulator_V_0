@@ -41,6 +41,7 @@ sys.path[:0] = [HERE, ROOT]
 import rung2_clock as C2                                         # noqa: E402
 import rung2_population as RP                                    # noqa: E402
 import rung2_trunk as RT                                         # noqa: E402
+from drive_window import drive_mask                              # noqa: E402
 
 from coxswain.crew import joint_muscles as J                     # noqa: E402
 from coxswain.sim.dynamic_oar import DynamicOarSimulator         # noqa: E402
@@ -185,6 +186,13 @@ def geometry(rower, P, n=1200):
 
 
 RUNG2 = False
+#: the oar under the stroke (S17: the muscle check had stayed on the oar it was first built with): False -- the rigid
+#: shaft and the rigs' as-built blades (every muscle result up to SOURCES §285); True -- the research profile's forward
+#: crew (rung2_population.research_configuration: [L14]'s shaft as a dynamic bend, the blade's water, the buried catch,
+#: the release rules) with the athletes' corrected oars (rung2_population.OAR_OVERRIDES)
+RESEARCH_OAR = False
+#: with RESEARCH_OAR, the forward crew's on-water handle force-velocity on rung 2's muscles (as the ladder's rung 2)
+HANDLE_FV = False
 _TABLES = {}
 
 
@@ -210,6 +218,8 @@ def rung2_sim(name, boat, strokes):
     sim = CapSim(boat, peak_torque=0.0, catch="sweep", crew="handle",
                  coxswain=Coxswain(rudder_override=lambda t, s: 0.0), fast=True, **RP.blade_options(boat))
     sim.setup_trunk("free", Q=Q, tau_ff="internal", ff_delay=0.0, delay=0.0, spin=True, efference=True)
+    if HANDLE_FV:
+        sim.fv, sim.hold_own = RP.FV, RP.HOLD_OWN
     sim.start_state = np.concatenate([run_r.last_states[:, -1], [0.0, 0.0, P, 1.0]])
     return sim, k
 
@@ -217,6 +227,8 @@ def rung2_sim(name, boat, strokes):
 def athlete(name, strokes):
     m = C2.R.V.ATHLETES[name][0]()
     boat = C2.R.boat_for(name, m, "on-water", drive_law=True)
+    if RESEARCH_OAR:
+        boat = RP.with_oar(boat, **RP.OAR_OVERRIDES.get(name, {}))
     rower = boat.crew[0].rower
     mass, stature = float(rower.total_mass), float(rower.anthropometry.stature)
     if RUNG2:                                         # rung 2's power-matched stroke, the hands an output
@@ -286,12 +298,12 @@ def athlete(name, strokes):
             sh_ext += _cross(r, (0.0, -masses[i] * G)) - _cross(r, masses[i] * a_abs[i])
         th = {k: float(np.interp(cc, grid, TH[k], period=P)) for k in TH}
         w = {k: td * float(np.interp(cc, grid, W[k], period=P)) for k in W}
-        rows.append(dict(t=t - start, c=cc, F=F, Fh=Fh, Fv=Fv, hip=hipM.get(round(t, 9), np.nan), knee=knee, elbow=elbow_flex,
+        rows.append(dict(t=t - start, c=cc, tau_dot=td, tau_ddot=tdd, F=F, Fh=Fh, Fv=Fv, hip=hipM.get(round(t, 9), np.nan), knee=knee, elbow=elbow_flex,
                          shoulder=sh_ext, th_hip=th["hip"], th_knee=th["knee"], th_elbow=th["elbow"],
                          w_hip=-w["hip"], w_knee=-w["knee"], w_elbow=w["elbow"]))
     R = {k: np.array([r[k] for r in rows]) for k in rows[0]}
     # the hip moment's extensor sign: the drive's dominant sign (rung2_trunk's M is the moment the trunk needs)
-    drive = R["F"] > 0.05 * R["F"].max()
+    drive = drive_mask(R["F"])                                   # the run containing the peak (drive_window; S18)
     sgn = np.sign(np.nanmedian(R["hip"][drive]))
     R["hip_ext"] = sgn * R["hip"]
     act = dict(hip=HE.activation_needed(R["hip_ext"], R["th_hip"], R["w_hip"]),
@@ -319,7 +331,7 @@ def athlete(name, strokes):
                   100 * out[k]["outside_tested_fraction"], out[k]["peak_speed"]), flush=True)
     out["shoulder"] = dict(peak_moment=float(np.nanmax(np.abs(R["shoulder"][drive]))))
     out["stretcher_peak"] = float(R["Fh"].max())
-    out["series"] = {k: R[k][::4].round(4).tolist() for k in ("t", "F", "Fh", "Fv", "hip_ext", "knee", "elbow", "th_hip", "th_knee",
+    out["series"] = {k: R[k][::4].round(4).tolist() for k in ("t", "c", "tau_dot", "tau_ddot", "F", "Fh", "Fv", "hip_ext", "knee", "elbow", "th_hip", "th_knee",
                                                               "th_elbow", "w_hip", "w_knee", "w_elbow", "shoulder")}
     out["series"].update({"a_" + k: np.round(v[::4], 4).tolist() for k, v in act.items()})
     print("%s: model %.3f m/s at %.0f W (measured %.0f W); stretcher peak %.0f N; shoulder moment peak %.0f N.m (unsourced"
@@ -339,20 +351,38 @@ def main():
                     help="check rung 2's power-matched stroke (hands an output) instead of rung 1's (§216)")
     ap.add_argument("--foot-direction", default="seat", choices=["bu15", "hase2002", "bu13", "seat"],
                     help="the foot force's direction: [BU15]'s RF held, or [HKY02]'s through the drive (SOURCES §224)")
+    ap.add_argument("--tag", default="", help="suffix for the output file (parallel runs)")
+    ap.add_argument("--catch", default="buried", choices=["buried", "entry"],
+                    help="when the drive's clock turns dynamic: once the blade is buried (6 deg; the clock keeps its "
+                         "entry rate while the blade wets) or at the blade's first touch (rung2_clock.TAKEOVER_DEG)")
+    ap.add_argument("--research-oar", action="store_true",
+                    help="the research profile's forward-crew oar (flexible shaft, blade water, corrected blades) "
+                         "instead of the rigid as-built oar the check was first run on (SOURCES §286)")
+    ap.add_argument("--fv", action="store_true",
+                    help="with --research-oar and --rung2: the forward crew's handle force-velocity on the muscles")
     a = ap.parse_args()
-    global RUNG2, FOOT_DIRECTION
+    global RUNG2, FOOT_DIRECTION, RESEARCH_OAR, HANDLE_FV
+    RESEARCH_OAR, HANDLE_FV = bool(a.research_oar), bool(a.fv)
+    if HANDLE_FV and not (RESEARCH_OAR and a.rung2):
+        ap.error("--fv needs --research-oar and --rung2")
     RUNG2 = bool(a.rung2)
     FOOT_DIRECTION = a.foot_direction
+    RP.BLADE = "crossflow_normal"
+    C2.TAKEOVER_DEG = C2.BIOROW_CATCH_TO_BURIED_DEG
+    if RESEARCH_OAR:
+        RP.research_configuration()                              # the oar side; the body stays the model's (boat_for)
+    # this check's own posture flags, after the profile's (which sets the catch posture and hand terms since R2)
     C2.R.CATCH_POSTURE = a.catch_posture
     C2.R.BODY_CLOCKS = tuple(a.clocks)
     C2.R.HAND_TERMS = tuple(a.hand_terms)
-    RP.BLADE = "crossflow_normal"
-    C2.TAKEOVER_DEG = C2.BIOROW_CATCH_TO_BURIED_DEG
+    if a.catch == "entry":
+        C2.TAKEOVER_DEG = "entry"
     out = {n: athlete(n, a.strokes) for n in a.athletes}
     json.dump(out, open(os.path.join(OUT, "muscle_capacity%s.json" % (
         ("" if a.catch_posture == "as-built" else "_straightarms") + "".join("_" + c for c in a.clocks)
         + "".join("_" + t for t in a.hand_terms) + ("_rung2" if a.rung2 else "")
-        + "_foot" + a.foot_direction)), "w"), indent=1, default=float)
+        + "_foot" + a.foot_direction + ("_researchoar" if a.research_oar else "") + ("_fv" if a.fv else "")
+        + ("_entry" if a.catch == "entry" else "") + a.tag)), "w"), indent=1, default=float)
 
 
 if __name__ == "__main__":

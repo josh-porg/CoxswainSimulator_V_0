@@ -111,21 +111,26 @@ POP = {}
 PROFILE = None
 
 
-def research_configuration(profile="research"):
+def research_configuration(profile="research", crew=None):
     """Configure rung 2 as ``profile``'s forward crew (coxswain.crew.forward_crew; R1, adopted 2026-12-05): the
     validated ladder configuration, read from the profile rather than from a command line. The simulator's oar-side
-    options then come from ``profile.forward_options`` (one path); the crew-side settings are set here. Returns the
-    forward crew."""
+    options then come from ``profile.forward_options`` (one path); the crew-side settings are set here, the catch
+    posture and the hand terms among them since R2 (2026-12-06). ``crew``: a ForwardCrew to use in place of the
+    profile's (``ForwardCrew.own_body()``, R1's configuration, the cross-check). Returns the forward crew."""
     global PROFILE, BLADE, BODY, FV, HOLD, HOLD_OWN, ADDED_MASS, BENDING, RIGID, BEND_DYNAMICS, Q_MAP, RELEASE_AFTER
     global SURFACE_FACTOR, RELEASE_SLIP, CHANNEL_SMOOTHING, POP_DRIVE, POP_RECOVERY
     from coxswain import physics
     PROFILE = physics.resolve(profile)
-    fc = PROFILE.forward_crew
-    if fc is None:
+    if PROFILE.forward_crew is None:
         raise ValueError("profile %r has no forward crew" % (PROFILE.name,))
+    if crew is not None:                                         # every option still by the one path (forward_options)
+        import dataclasses
+        PROFILE = dataclasses.replace(PROFILE, forward_crew=crew)
+    fc = PROFILE.forward_crew
+    C2.R.CATCH_POSTURE, C2.R.HAND_TERMS = fc.catch_posture, tuple(fc.hand_terms)
     BLADE = "crossflow_normal"                                   # the profile's blade (checked in forward_options)
     BODY = fc.athlete_body
-    C2.TAKEOVER_DEG = float(fc.takeover_deg)
+    C2.TAKEOVER_DEG = "entry" if fc.takeover == "entry" else float(fc.takeover)
     FV, HOLD, HOLD_OWN = fc.handle_fv(), 0.0, bool(fc.hold_own)
     ADDED_MASS = fc.blade_added_mass
     BENDING, RIGID = fc.shaft != "rigid", fc.shaft == "rigid"
@@ -227,7 +232,11 @@ def athlete_boat(name, m):
     ``OAR_OVERRIDES[name]`` replaces the oar's fields (blade area, mass, centre of mass)."""
     # the athlete's planned oar motion is the population's drive law on the athlete's own arc (POP_DRIVE; §237)
     C2.R.RBN_RECOVERY = POP_RECOVERY
-    boat = C2.R.boat_for(name, m, "on-water", drive_law=POP_DRIVE if POP_DRIVE.startswith("rbn2023") else True,
+    # on the straight-arm catch the body generates the athlete's drive (handle_rung1._straight_arm_boat): no
+    # population handle law is laid on the athlete, only the population's muscles (SOURCES §286)
+    generated = C2.R.CATCH_POSTURE == "straight-arms"
+    boat = C2.R.boat_for(name, m, "on-water",
+                         drive_law=POP_DRIVE if (POP_DRIVE.startswith("rbn2023") and not generated) else True,
                          own_joints=OWN_BODY_JOINTS if BODY == "own" else ())
     return with_oar(boat, **OAR_OVERRIDES.get(name, {}))
 
@@ -493,18 +502,20 @@ def main():
     ap.add_argument("--body", default="model", choices=["model", "own"],
                     help="the posture path: the model's (ergometer keyframes on the clock) or, as a diagnostic, each "
                          "athlete's own measured leg and back time-laws")
-    ap.add_argument("--catch-posture", default="as-built", choices=["as-built", "straight-arms"],
+    ap.add_argument("--catch-posture", default=None, choices=["as-built", "straight-arms"],
                     help="the athletes' rig: as built (arms bent at the catch) or the footboard for a straight-arm "
-                         "catch with the body-coupled drive (handle_rung1.CATCH_POSTURE; SOURCES sec. 208)")
+                         "catch with the body-coupled drive (handle_rung1.CATCH_POSTURE; SOURCES sec. 208). Default: "
+                         "as-built; with --research, the profile's (a what-if when given)")
     ap.add_argument("--catch", default="dynamic", choices=["dynamic", "buried", "entry"],
                     help="when the drive's clock turns dynamic: at the catch (as first built) or once the blade is "
                          "buried (BioRow's 6 deg catch slip; rung2_clock.TAKEOVER_DEG)")
     ap.add_argument("--clocks", nargs="*", default=[],
                     help="the body's segment clocks by name (coxswain.crew.body_options.CLOCKS), e.g. pitto2024_trunk "
                          "(SOURCES sec. 211)")
-    ap.add_argument("--hand-terms", nargs="*", default=[],
+    ap.add_argument("--hand-terms", nargs="*", default=None,
                     help="with --catch-posture straight-arms: the hand chain's reach terms by name "
-                         "(coxswain.crew.hand_chain.TERMS), e.g. stretch (SOURCES sec. 210; athlete-measured)")
+                         "(coxswain.crew.hand_chain.TERMS), e.g. stretch (SOURCES sec. 210; athlete-measured). "
+                         "Default: none; with --research, the profile's (a what-if when given)")
     ap.add_argument("--travel", default=None,
                     help="the legs' and trunk's travel from a population by name (coxswain.crew.body_options.TRAVELS), "
                          "e.g. k05_racing (SOURCES sec. 212)")
@@ -548,26 +559,47 @@ def main():
                     help="the research profile's forward crew (R1, 2026-12-05): the validated ladder configuration "
                          "from the profile; the blade, catch, body, bending, force-velocity, hold, added mass, kappa, "
                          "release, channel and population flags are taken from it (refused if also given)")
+    ap.add_argument("--takeover", default="profile", choices=["profile", "entry", "buried"],
+                    help="with --research, a what-if on the profile's catch takeover (H03): 'entry' turns the clock "
+                         "dynamic at the blade's first touch (the profile's since SOURCES §286), 'buried' once the "
+                         "blade is buried, 6 deg past the catch (R1's, to reproduce 2026-12-05)")
+    ap.add_argument("--crew", default="profile", choices=["profile", "own-body"],
+                    help="with --research: the profile's forward crew (the body-generated stroke since R2, "
+                         "2026-12-06) or R1's configuration, each athlete's legs and back on their own channels under "
+                         "the population's handle law (ForwardCrew.own_body(), the cross-check)")
     a = ap.parse_args()
+    if a.takeover != "profile" and not a.research:
+        ap.error("--takeover is a what-if on --research; without it use --catch")
+    if a.crew != "profile" and not a.research:
+        ap.error("--crew chooses between the research profile's forward crews: use it with --research")
+    crew = None
     if a.research:
         from coxswain import physics
-        fc = physics.resolve("research").forward_crew
+        from coxswain.crew.forward_crew import ForwardCrew
+        crew = ForwardCrew.own_body() if a.crew == "own-body" else None
+        fc = crew or physics.resolve("research").forward_crew
+        whatif_posture = a.catch_posture is not None or a.hand_terms is not None
+        a.catch_posture = a.catch_posture or fc.catch_posture
+        a.hand_terms = list(fc.hand_terms) if a.hand_terms is None else a.hand_terms
         given = [f for f in ("blade", "body", "catch", "bending", "fv", "hold_own", "added_mass", "bend_dynamics",
                              "surface_factor", "grip_damping", "structural_damping")
                  if getattr(a, f) != ap.get_default(f)]
         if given:
             raise SystemExit("--research takes these from the profile; also given: %s" % ", ".join(given))
         # the names the output file has always carried, from the profile's values
-        a.blade, a.body, a.catch, a.bending, a.bend_dynamics = "crossflow_normal", fc.athlete_body, "buried", \
+        a.blade, a.body, a.bending, a.bend_dynamics = "crossflow_normal", fc.athlete_body, \
             fc.shaft != "rigid", fc.shaft != "rigid"
         a.fv, a.hold, a.hold_own, a.added_mass = fc.handle_fv_v0, 0.0, fc.hold_own, fc.blade_added_mass
         a.q_map, a.release_after, a.surface_factor, a.release_slip = (fc.q_map, fc.release_after, fc.surface_factor,
                                                                       fc.release_slip_deg)
         a.channel_smoothing, a.pop_drive, a.pop_recovery = fc.channel_smoothing, fc.pop_drive, fc.pop_recovery
         a.grip_damping = fc.grip_damping
-        if fc.takeover_deg != C2.BIOROW_CATCH_TO_BURIED_DEG:
-            raise SystemExit("the profile's takeover %.1f deg is not the buried catch's %.1f the file name records"
-                             % (fc.takeover_deg, C2.BIOROW_CATCH_TO_BURIED_DEG))
+        if fc.takeover not in ("entry", C2.BIOROW_CATCH_TO_BURIED_DEG):
+            raise SystemExit("the profile's takeover %r is neither 'entry' nor the buried catch's %.1f deg the file "
+                             "name can record" % (fc.takeover, C2.BIOROW_CATCH_TO_BURIED_DEG))
+        a.catch = "entry" if fc.takeover == "entry" else "buried"
+    a.catch_posture = a.catch_posture or "as-built"
+    a.hand_terms = a.hand_terms or []
     for spec in a.oar:
         who, fields = spec.split(":", 1)
         OAR_OVERRIDES[who] = {k: float(v) for k, v in (f.split("=") for f in fields.split(",") if f)}
@@ -609,8 +641,26 @@ def main():
     C2.R.HAND_TERMS = tuple(a.hand_terms)
     C2.R.BODY_TRAVEL = a.travel
     if a.research:                                               # the profile's options, one path (R1)
-        research_configuration("research")
-        print("configuration: the research profile's forward crew", PROFILE.forward_crew, flush=True)
+        research_configuration("research", crew=crew)
+        print("configuration: the research profile's forward crew%s" % (" (own-body cross-check, R1)" if crew else ""),
+              PROFILE.forward_crew, flush=True)
+        a.body = BODY                                            # the crew's (the file name's "_ownbody")
+        if whatif_posture:                                       # a what-if on the crew's posture or hand terms
+            C2.R.CATCH_POSTURE, C2.R.HAND_TERMS = a.catch_posture, tuple(a.hand_terms)
+            if a.catch_posture == "straight-arms":
+                # the generated drive is built on the model's shoulders: the athletes' own channels would move a
+                # second, inconsistent body under the same hands
+                BODY = a.body = "model"
+            print("what-if: catch posture %s, hand terms %s, body %s (the crew's: %s, %s, %s)"
+                  % (a.catch_posture, list(a.hand_terms) or "none", BODY, PROFILE.forward_crew.catch_posture,
+                     list(PROFILE.forward_crew.hand_terms) or "none", PROFILE.forward_crew.athlete_body), flush=True)
+        if a.takeover == "entry":
+            C2.TAKEOVER_DEG, a.catch = "entry", "entry"
+        elif a.takeover == "buried":
+            C2.TAKEOVER_DEG, a.catch = C2.BIOROW_CATCH_TO_BURIED_DEG, "buried"
+        if a.takeover != "profile":
+            print("what-if: catch takeover '%s' (the profile's: %r)" % (a.takeover, PROFILE.forward_crew.takeover),
+                  flush=True)
     print("blade: %s; catch: %s" % (BLADE, a.catch), flush=True)
     out = dict(handover=C2.HANDOVER, oar_overrides={k: dict(v) for k, v in OAR_OVERRIDES.items()})
 

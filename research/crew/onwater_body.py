@@ -119,7 +119,8 @@ def catch_reach(boat, chain=None):
     None when the chain adds nothing there, so the footboard is solved exactly as before."""
     from coxswain.crew.hand_chain import HandChain, HandContext
     chain = chain or HandChain()
-    e0 = float(np.asarray(chain.extra(HandContext("drive", np.zeros(1), _force_fraction(boat, np.zeros(1)))))[0])
+    e0 = float(np.asarray(chain.extra(HandContext("drive", np.zeros(1), _force_fraction(boat, np.zeros(1)),
+                                                  float(boat.timing.drive_fraction))))[0])
     if e0 == 0.0:
         return None
     return _hold_reach(boat.crew[0].rower) + e0
@@ -166,7 +167,7 @@ def body_drive_table(boat, shift, n=241, chain=None):
     sh = [free.joint_positions(float(xx * D))["shoulder"] for xx in x]
     from coxswain.crew.hand_chain import HandChain, HandContext
     chain = chain or HandChain()
-    extra = chain.extra(HandContext("drive", x, _force_fraction(boat, x * D)))
+    extra = chain.extra(HandContext("drive", x, _force_fraction(boat, x * D), float(boat.timing.drive_fraction)))
 
     def end_angle(finish):
         return straight_arm_angle(sh[-1], rig, float(A.reach(u, f, finish) + extra[-1]), shift)
@@ -205,7 +206,8 @@ def body_recovery_table(boat, shift, draw, n=241, chain=None):
     sh = [free.joint_positions(float(tt % P))["shoulder"] for tt in t]
     from coxswain.crew.hand_chain import HandChain, HandContext
     chain = chain or HandChain()
-    r = A.reach(u, f, draw.recovery_flexion(y)) + chain.extra(HandContext("recovery", y, _force_fraction(boat, t % P)))
+    r = A.reach(u, f, draw.recovery_flexion(y)) + chain.extra(HandContext("recovery", y, _force_fraction(boat, t % P),
+                                                                            df))
     ang = np.array([straight_arm_angle(s, rig, float(rr), shift) for s, rr in zip(sh, r)])
     if not np.all(np.isfinite(ang)):
         raise ValueError("the arm cannot meet the grip's arc somewhere in the recovery")

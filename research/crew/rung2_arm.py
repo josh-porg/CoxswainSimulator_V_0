@@ -203,7 +203,10 @@ def main():
     ap.add_argument("--athlete", default="cr06")
     ap.add_argument("--strokes", type=int, default=6)
     a = ap.parse_args()
-    RP.research_configuration()
+    # stage A was built and checked on R1's configuration (the athlete's own body under the population's handle law),
+    # the cross-check since R2; moving it to the generated stroke is stage B's first step (SOURCES §287)
+    from coxswain.crew.forward_crew import ForwardCrew
+    RP.research_configuration(crew=ForwardCrew.own_body())
     name = a.athlete
     m = RP.V.ATHLETES[name][0]()
     boat = RP.athlete_boat(name, m)

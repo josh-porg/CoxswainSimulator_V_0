@@ -22,7 +22,8 @@ Registered terms:
   ``s0 F/F_peak`` (§210; ``arm_draw.PEAK_CHAIN_STRETCH``, measured on the test athletes, so not on by default).
 * ``"thoracic"`` (:class:`ThoracicTerm`): the sourced thoracic-extension share of that stretch, 0.049 m (§277).
 * ``"scapular"`` (:class:`ScapularTerm`): the scapulae's sourced retraction against time, 0.051 m (Price 2016 through
-  the drive, Urbanczyk 2021 through the recovery; §281).
+  the drive, Urbanczyk 2021 through the recovery; §281), interpolated smoothly round the cycle (§287);
+  ``"scapular_linear"`` is the straight-line interpolation §281–286 were run on.
 * ``"girdle"`` (:class:`GirdleTerm`): the shoulder girdle's series yield under the pull, force-proportional; by default
   the latissimus' short-range-stiffness yield, 11.3 mm (``"girdle@<metres>"`` for a sweep; §283).
 
@@ -33,6 +34,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 
@@ -46,6 +48,8 @@ class HandContext:
     phase: str                      # "drive" or "recovery"
     x: np.ndarray                   # time fraction of that phase, 0-1
     force_fraction: np.ndarray      # handle force / the stroke's peak (0 through the recovery)
+    drive_fraction: float = None    # the drive's share of the cycle's time, for terms that must be smooth across the
+    #                                 catch and the finish in real time; None: each phase on its own
 
 
 @dataclass(frozen=True)
@@ -122,27 +126,72 @@ def urbanczyk2021_reprotraction():
     return y, (a[keep] - a[keep][0]) / (a[keep][-1] - a[keep][0])
 
 
+@lru_cache(maxsize=None)
+def _scapular_phase_shapes():
+    """The two digitised shapes, each as a shape-preserving C1 interpolant on its own phase fraction."""
+    from scipy.interpolate import PchipInterpolator
+    return PchipInterpolator(*price2016_glide_shape()), PchipInterpolator(*urbanczyk2021_reprotraction())
+
+
+@lru_cache(maxsize=None)
+def _scapular_cycle_shape(drive_fraction):
+    """The protraction (1 at the catch, 0 at the finish) against the cycle's phase, 0-1, for a stroke whose drive takes
+    ``drive_fraction`` of it: the two digitised shapes laid end to end in time and interpolated as one periodic
+    shape-preserving curve, so the scapula's velocity is continuous at every data point and across the catch and the
+    finish (SOURCES §287). It passes through every digitised point and never leaves the range of its neighbours."""
+    from scipy.interpolate import PchipInterpolator
+    df = float(drive_fraction)
+    (xs, g), (ys, h) = price2016_glide_shape(), urbanczyk2021_reprotraction()
+    p = np.concatenate([xs * df, df + ys[1:-1] * (1.0 - df)])     # one cycle, the next catch left to the next copy
+    v = np.concatenate([g, h[1:-1]])
+    return PchipInterpolator(np.concatenate([p - 1.0, p, p + 1.0, [2.0]]), np.concatenate([v, v, v, v[:1]]))
+
+
 @dataclass(frozen=True)
 class ScapularTerm:
-    """The scapulae's retraction through the drive and re-protraction through the recovery (sourced, §281)."""
+    """The scapulae's retraction through the drive and re-protraction through the recovery (sourced, §281).
+
+    ``interp``: how the digitised points are joined. ``"smooth"``: one periodic shape-preserving cubic round the cycle
+    (given the context's ``drive_fraction``; each phase on its own without it). ``"linear"``: straight lines, as
+    §281–286 were run, which leaves a jump in the oar's rate at every digitised point and at the catch and the finish
+    (4–9 deg/s; SOURCES §287)."""
 
     peak: float = SCAPULAR_GLIDE
     name: str = "scapular"
+    interp: str = "smooth"
+
+    def __post_init__(self):
+        if self.interp not in ("smooth", "linear"):
+            raise ValueError("ScapularTerm.interp is 'smooth' or 'linear', not %r" % (self.interp,))
 
     def extra(self, ctx: HandContext):
         x = np.asarray(ctx.x, dtype=float)
-        if ctx.phase == "drive":
-            xs, g = price2016_glide_shape()
+        drive = ctx.phase == "drive"
+        if self.interp == "linear":
+            xs, g = price2016_glide_shape() if drive else urbanczyk2021_reprotraction()
             return float(self.peak) * np.interp(x, xs, g)
-        ys, h = urbanczyk2021_reprotraction()
-        return float(self.peak) * np.interp(x, ys, h)
+        if ctx.drive_fraction is None:
+            return float(self.peak) * _scapular_phase_shapes()[0 if drive else 1](np.clip(x, 0.0, 1.0))
+        df = float(ctx.drive_fraction)
+        phase = x * df if drive else df + x * (1.0 - df)
+        return float(self.peak) * _scapular_cycle_shape(round(df, 12))(phase)
 
     def max_extra(self) -> float:
         _, g = price2016_glide_shape()
-        return float(self.peak) * float(max(1.0, np.max(g)))
+        _, h = urbanczyk2021_reprotraction()
+        return float(self.peak) * float(max(1.0, np.max(g), np.max(h)))
 
     def signature(self) -> tuple:
-        return (self.name, round(float(self.peak), 9))
+        base = (self.name, round(float(self.peak), 9))
+        return base if self.name == "scapular_linear" else base + (self.interp,)
+
+
+@dataclass(frozen=True)
+class ScapularLinearTerm(ScapularTerm):
+    """The scapular term on straight-line interpolation, as SOURCES §281–286 were run (kept to reproduce them)."""
+
+    name: str = "scapular_linear"
+    interp: str = "linear"
 
 
 #: The shoulder girdle's series compliance under the pull (B3's stiffness; SOURCES §283): the scapular retractors carry
@@ -166,7 +215,8 @@ class GirdleTerm(StretchTerm):
     name: str = "girdle"
 
 
-TERMS = {"stretch": StretchTerm, "thoracic": ThoracicTerm, "scapular": ScapularTerm, "girdle": GirdleTerm}
+TERMS = {"stretch": StretchTerm, "thoracic": ThoracicTerm, "scapular": ScapularTerm,
+         "scapular_linear": ScapularLinearTerm, "girdle": GirdleTerm}
 
 
 def _term(spec):

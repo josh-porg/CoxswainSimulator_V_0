@@ -13,7 +13,8 @@ What it carries now:
   length). The rower keeps the joint's keyframe amplitudes and redistributes its motion in time so its normalised
   course follows the clock (``kinematics._retime_to_course``). Registered: ``"pitto2024_trunk"``, the upper trunk's
   inclination of 12 national-level scullers on water (Pitto et al. 2024 Fig. 2), which matches both test athletes'
-  measured trunk channels better than the ergometer keyframes do (§211); ``"k05_legs"``, the seat on Kleshnev
+  measured trunk channels better than the ergometer keyframes do (§211), and ``"pitto2024_trunk_tapered"``, the same
+  course with its harmonics tapered (§287); ``"k05_legs"``, the seat on Kleshnev
   2005's on-water women (Fig. 1), a course of the seat's position that the rower converts to its shank angle through
   its own linkage (§213).
 * **Segment travel** (:class:`SegmentTravel`). How far the legs and trunk travel, from a population, scaled by the
@@ -55,6 +56,11 @@ class SegmentClock:
     #: which half-strokes the clock retimes: ``"both"``, or only ``"recovery"`` / ``"drive"`` (the other half keeps
     #: the joint's own keyframe course)
     phases: str = "both"
+    #: taper the retimed joint's harmonics with Lanczos' sigma factors, ``sinc(k / (N + 1))``. A sourced course with a
+    #: corner (the T6 inclination turns round within +-20 ms of the catch) cut off at N harmonics rings at the N-th
+    #: through the whole stroke: 10-12 Hz at the shoulders, +-5 m/s^2 (SOURCES §287). The taper keeps the N harmonics
+    #: and removes the ringing; the joint's angle moves by less than the scan's accuracy. Off by default.
+    taper: bool = False
 
     def __post_init__(self):
         if self.phases not in ("both", "drive", "recovery"):
@@ -73,7 +79,7 @@ class SegmentClock:
 
     def signature(self) -> tuple:
         return (self.joint, self.source, self.channel, self.phases,
-                tuple(np.round(np.asarray(self.course, float)[::8], 6)))
+                tuple(np.round(np.asarray(self.course, float)[::8], 6))) + (("taper",) if self.taper else ())
 
     @classmethod
     def from_angles(cls, joint, clock, angle, source="", channel="angle"):
@@ -152,6 +158,8 @@ def _k05_half_strokes(segment="legs_velocity"):
 
 #: clocks by name, built on demand
 CLOCKS = {"pitto2024_trunk": SegmentClock.pitto2024_trunk, "k05_legs": SegmentClock.kleshnev2005_legs,
+          # the same course without the ringing of its corner at the catch (SOURCES §287)
+          "pitto2024_trunk_tapered": lambda: dataclasses.replace(SegmentClock.pitto2024_trunk(), taper=True),
           # the recovery only: every source agrees the seat stays still longer after the finish (SOURCES §215)
           "k05_legs_recovery": lambda: dataclasses.replace(SegmentClock.kleshnev2005_legs(), phases="recovery")}
 

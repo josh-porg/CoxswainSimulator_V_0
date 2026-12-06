@@ -137,3 +137,32 @@ def test_a_recovery_only_clock_leaves_the_drive_alone():
     rest = (u > f + 0.1 * (1 - f)) & (u < 1 - 0.1 * (1 - f))
     assert np.max(np.abs(xr[drive] - x0[drive])) < 0.004 < np.max(np.abs(xf[drive] - x0[drive]))
     assert np.max(np.abs(xr[rest] - x0[rest])) > 0.01           # the recovery is retimed
+
+
+def test_a_tapered_clock_keeps_the_course_and_drops_the_ringing():
+    """§287: the T6 course turns round within +-20 ms of the catch; cut off at 24 harmonics the corner rang at
+    10-12 Hz through the whole stroke. Lanczos' sigma factors keep the harmonics and remove the ringing: the trunk moves
+    by less than the scan's +-1 deg, its highest harmonics carry several times less angular acceleration, and the
+    default clock is untouched (its signature too)."""
+    import dataclasses
+    from coxswain.crew.body_options import CLOCKS, SegmentClock
+    from coxswain.crew.kinematics import FourierProfile, _retime_to_course
+    from coxswain.crew.stroke import OnWaterTiming
+    timing = OnWaterTiming(31.0)
+    P, f = float(timing.period), float(timing.drive_fraction)
+    base = FourierProfile.from_catch_finish(np.radians(-25.0), np.radians(30.0), timing)
+    plain, tapered = SegmentClock.pitto2024_trunk(), CLOCKS["pitto2024_trunk_tapered"]()
+    assert tapered.taper and not plain.taper
+    assert plain.signature() == dataclasses.replace(tapered, taper=False).signature()
+    assert tapered.signature() == plain.signature() + ("taper",)
+    a, b = _retime_to_course(base, f, plain), _retime_to_course(base, f, tapered)
+    t = np.linspace(0.0, P, 2001)
+    va, vb = np.degrees(np.asarray(a(t).value, float)), np.degrees(np.asarray(b(t).value, float))
+    assert np.max(np.abs(va - vb)) < 1.0
+
+    def high(profile):                       # angular acceleration carried by harmonics 17-24
+        from numpy.fft import rfft
+        v = np.asarray(profile(np.arange(4096) / 4096.0 * P).value, float)
+        k = np.arange(17, 25)
+        return float(np.sum(2.0 * np.abs(rfft(v)[17:25] / 4096.0) * (k * 2.0 * np.pi / P) ** 2))
+    assert high(b) < 0.35 * high(a)

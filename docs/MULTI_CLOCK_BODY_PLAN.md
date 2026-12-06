@@ -113,3 +113,32 @@ The trunk's EMG-timed muscles became feasible once read on the anatomical hip (T
 ## Releasing the clocks: the oar angle as the second coordinate (§285)
 
 Stage A built and passed: `research/crew/rung2_arm.py` (`ArmClockSim`) makes the oar angle φ rung 2's second coordinate through the drive (the base simulator's own oar state; three derivative evaluations per stage solve τ″ and φ″ together). Driven by the reference's own Q_τ(τ) and Q_φ(τ), the free run returns the reference exactly ([CR06]: τ′ 0.996–1.002, φ − φ(τ) ≤ 0.022°; [BR24]: 0.998–1.000, ≤ 0.008°; speed / IVV / power unchanged). Stage B (next) couples the coordinates through the elbow: θ_e(τ, φ) closes |H(φ) − S(τ)| = r(θ_e); the elbow torque (Frey-Law flexors − extensors on Pitto's modules, plus the passive extension limit) enters Q_φ = τ_e ∂θ_e/∂φ and Q_τ += τ_e ∂θ_e/∂τ; the legs and trunk drive τ. Needed first: a passive elbow extension moment near full extension (candidates: Exp Brain Res 2003, doi 10.1007/s00221-003-1564-8; a TU Delft passive-impedance thesis), Frey-Law's strength below 15° (held), the shoulder track on the athlete's own body. Gates: elbow angle against Pitto's flexion; arm demand timing against the EMG; ladder speed, power and IVV in band. The reactive girdle is settled analytically (short-range yield is force-independent, ~11 mm): the force-limiting element is the retractors' eccentric force–velocity.
+
+## The catch spike was the placement; the body-generated drive passes the ladder (§286)
+
+The "catch spike" that this plan's arm steps were built around (the "Next" list's item 2, B3's girdle compliance, §285's stage B premise) was not the body. All of it sat in the 40 ms before rung 2 released the clock: the placement was imposed until the blade was buried, on a muscle check that had stayed on the rigid as-built oar (S17). With the clock released at the blade's first touch (H03 revised and adopted on the research forward crew) and the validated oar, the straight-arm stroke's handle force is a smooth bell (stretcher peak 2145 / 2503 → 852 / 1181 N). **The muscle studies run from here as `muscle_capacity.py --rung2 --catch-posture straight-arms --hand-terms thoracic scapular --research-oar --fv --catch entry`.**
+
+What changes in this plan:
+
+- **The baseline body is the straight-arm, body-generated drive** with the sourced thoracic and scapular reach. Through rung 2 on the research forward crew it passes every D criterion of the ladder with no athlete kinematics (H58; D5 0.034 / 0.014, D4 centre 0.49). The bent-arm body's 0.2 s early arm load is no longer the reference problem.
+- **§276's [CR06] arm match is withdrawn** (the drive window, S18). On the spike-free stroke both athletes show the same arm picture: flexors' centroid near the EMG's (49 / 65 % against 50 %) with the peak at the finish, triceps late, and the shoulder demand on the posterior deltoid's timing (r 0.77, EMG 45 ms ahead). H56 (the long head's shoulder role) is weakened.
+- **Knee:** on the spike-free stroke the extensors' centroid is 36 / 42 % against the EMG's 40 %, and [BR24]'s peak 40 % against 33 %.
+- **Stage B (the elbow as the coordinate joining τ and φ) keeps its machinery and loses its premise.** Its job is now the draw as an output (the flexors' finish peak and the late extension demand come from the prescribed draw and the generated arm's geometry), not absorbing a spike. The passive extension limit is still needed before it runs.
+
+Next, in order: (1) the muscle check on the ladder's own stroke (the split map; force centre 0.49 against the check's 0.55); (2) the generated drive's two blemishes (the catch-junction impulse, the recovery table's accelerations); (3) the generated drive on the athletes' own channels as a cross-check of the model's body; (4) stage B for the draw.
+
+## R2 adopted: the generated stroke is the baseline (§287)
+
+The user accepted R2 on 2026-12-06. The research profile's forward crew is now the body-generated stroke (held-arm catch, the hands on the model's shoulders, thoracic and scapular reach), with R1's own-body configuration as the cross-check (`rung2_population.py --research --crew own-body`). Both read 27 / 0 / 1 on the ladder.
+
+Of the previous section's "Next" list, item 2 is done:
+
+- **The catch-junction impulse was the scapular term's straight-line interpolation** (H59, S19): fixed, 164 / 339 N on the catch sample → 8 / −56 N, adopted with R2.
+- **The recovery's ringing is the trunk clock's corner at the catch** (H60): the remedy (a taper on the retimed trunk's harmonics) cuts the recovery's hand-force scatter by a third to a half and improves most of [BR24]'s rows, but puts his speed at +3.03 % against ±3. Not adopted; the user's call.
+
+What this plan now starts from:
+
+1. **[BR24]'s speed is the binding margin** (+2.6 % own-body, +3.0 % generated, at 1.6–4.2 % less than his measured power). Every further body change is run on the ladder before it is adopted; a change that is right but adds 1 mm/s fails. Explaining the +3 % (§264's remaining excess, the system mass, his oar) is now worth more than any single body refinement.
+2. The muscle check on the ladder's own stroke (the split map; `muscle_capacity.py` still runs its own rung 2).
+3. Stage B (the elbow joining τ and φ, the draw as an output) on the generated stroke; stage A (`rung2_arm.py`) still runs R1's configuration and moves first.
+4. R1's second stage (the stroke clock in the package), which R2 makes possible for a crew with no measured kinematics.

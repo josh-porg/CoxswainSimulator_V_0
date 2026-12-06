@@ -37,7 +37,7 @@ def demands(series):
     """The drive's demands on a uniform cycle grid (``LEO.N`` points), with the cycle scaled to Pitto's drive."""
     s = {k: np.asarray(v, float) for k, v in series.items()}
     t, F = s["t"], s["F"]
-    D = float(t[np.flatnonzero(F > 0.05 * F.max())[-1]])
+    D = float(t[LEO.drive_window(F)[1]])
     P = D / PITTO2024_FINISH
     tau = np.linspace(0.0, P, LEO.N, endpoint=False)
     on = (t >= 0.0) & (t <= D)

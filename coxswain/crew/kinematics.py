@@ -405,7 +405,8 @@ def _retime_to_course(profile: FourierProfile, drive_fraction: float, clock,
     original reaches the course's value, the original's branches made monotone by their running envelopes, as the
     own-body warp does (``research/biorow/measured_body.warp``). The time map is smoothed (its periodic part
     truncated at ``n_harmonics``) and the joint resampled and refitted at ``n_harmonics``: a representation change,
-    as for :func:`_warp_within_phase`.
+    as for :func:`_warp_within_phase`. A clock with ``taper`` has those harmonics weighted by Lanczos' sigma factors,
+    so a corner in the sourced course does not ring through the stroke (SOURCES §287).
     """
     f = float(drive_fraction)
     u = np.arange(n) / n
@@ -448,6 +449,9 @@ def _retime_to_course(profile: FourierProfile, drive_fraction: float, clock,
     cos_c[0] = spectrum[0].real
     cos_c[1:] = 2.0 * spectrum[1:n_harmonics + 1].real
     sin_c[1:] = -2.0 * spectrum[1:n_harmonics + 1].imag
+    if getattr(clock, "taper", False):              # Lanczos' sigma factors: no ringing from the course's corners
+        sigma = np.sinc(np.arange(n_harmonics + 1) / (n_harmonics + 1.0))
+        cos_c, sin_c = cos_c * sigma, sin_c * sigma
     return FourierProfile(cos_c, sin_c, profile.period)
 
 

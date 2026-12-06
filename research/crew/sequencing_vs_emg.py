@@ -22,6 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
 from coxswain.crew.excitation import Modules, PITTO2024_FINISH    # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from drive_window import drive_window                             # noqa: E402
 
 PAIRS = (("knee", "leg_extensors", "leg extensors (knee moment; EMG ergometer)"),
          ("hip_ext", "trunk_extensors", "trunk extensors (hip moment)"),
@@ -50,8 +52,7 @@ def main():
         F = np.asarray(s["F"], float)
         # the drive: from the catch (t = 0) to the last time the handle force exceeds 5 % of its peak (robust to an early
         # spike and dip at the catch, which a first-zero-after-peak rule mistakes for the finish)
-        live = np.flatnonzero(F > 0.05 * F.max())
-        t_drive = float(t[live[-1]]) if live.size else float(t[-1])
+        t_drive = float(t[drive_window(F)[1]])                   # drive_window: the run containing the peak (S18)
         print("\n%s: drive %.2f s (from the handle force)" % (a, t_drive))
         print("  %-36s | demand peak / 50 %% rise (of drive) | EMG peak / 50 %% rise | EMG lead at peak" % "group")
         for key, mod, label in PAIRS:

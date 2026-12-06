@@ -27,6 +27,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
 from coxswain.crew import joint_muscles as J                      # noqa: E402
 from coxswain.crew.excitation import Modules, PITTO2024_FINISH    # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from drive_window import drive_window                             # noqa: E402
 
 GROUP = {"cr06": "F18-25", "br24": "M18-25"}                      # as muscle_capacity.py
 SEX = {"cr06": "F", "br24": "M"}
@@ -61,8 +63,7 @@ def main():
             continue
         s = {k: np.asarray(v, float) for k, v in d[a]["series"].items()}
         t, F = s["t"], s["F"]
-        live = np.flatnonzero(F > 0.05 * F.max())
-        t_drive = float(t[live[-1]])
+        t_drive = float(t[drive_window(F)[1]])                   # drive_window: the run containing the peak (S18)
         on = t <= t_drive
         T_cycle = t_drive / PITTO2024_FINISH                       # the drive scaled onto the EMG's cycle
         phase = t / T_cycle

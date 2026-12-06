@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [HERE, ROOT]
 import trunk_excitation_optimisation as TEO                       # noqa: E402
+from drive_window import drive_window                             # noqa: E402
 
 from coxswain.crew import joint_muscles as J                      # noqa: E402
 from coxswain.crew.excitation import Modules, PITTO2024_FINISH    # noqa: E402
@@ -81,7 +82,7 @@ def main(path=None):
         s = {k: np.asarray(v, float) for k, v in d[a]["series"].items()}
         t = s["t"]
         F = s["F"]
-        D = float(t[np.flatnonzero(F > 0.05 * F.max())[-1]])          # the drive, as sequencing_vs_emg.py
+        D = float(t[drive_window(F)[1]])                               # the drive's end (drive_window; S18)
         P = D / PITTO2024_FINISH                                       # the cycle on the EMG's drive fraction
         ok = np.isfinite(s["knee"]) & np.isfinite(s["elbow"])
         t, s = t[ok], {k: v[ok] for k, v in s.items()}

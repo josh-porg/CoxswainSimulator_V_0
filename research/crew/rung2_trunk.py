@@ -296,7 +296,7 @@ class TrunkClockSim(C2.ClockSim):
             else:
                 p0 = p1 = self.tau_ff(tau)
             A = np.array([[r10 - r00, r01 - r00], [(M10 - M00) - (p1 - p0), M01 - M00]])
-            b = np.array([self.Q(tau) - r00, p0 + self.bias + fb - M00])
+            b = np.array([self._muscle(tau, td) - r00, p0 + self.bias + fb - M00])   # Q(tau) unless a force-velocity is set
             a1, a2 = np.linalg.solve(A, b)
             T = p0 + a1 * (p1 - p0) + self.bias + fb
             out = d00 + a1 * (d10 - d00) + a2 * (d01 - d00)
