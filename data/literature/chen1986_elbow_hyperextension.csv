@@ -1,0 +1,14 @@
+# Chen JY (1986) Determination of human joint articulation and motion-resistive properties. PhD dissertation, The Ohio State University (adviser A. E. Engin; USAF contract F33615-83-C-0150), open via OhioLINK ETD osu1487266691095932. Section 5.3, Table 5.3 (text p. 123): passive resistive moment beyond full elbow extension, ten men, forearm pronated and forced quasi-statically past full extension until discomfort, upper arm horizontal. f(alpha) = c1 + c2*alpha + c3*alpha^2 + c4*alpha^3 (eq. 5.3.1), alpha = degrees past full extension, f in N m (the moment component perpendicular to the forearm about the fitted joint centre, normalised to a 1 m arm; printed "N(N-M)"). Fitted range alpha = 0 to about 20 deg (Fig. 5.18); do not extrapolate. Typed from the table; the column means reproduce the printed sample mean to all printed digits. The printed sample variance of c4 rounds to 0.00000 (4.1e-6 from these rows). The published version is Engin AE, Chen SM (1987) J Biomech Eng 109(4):318-323, doi:10.1115/1.3138687. SOURCES 294.
+subject,c1,c2,c3,c4
+1,-0.29505,0.97641,-0.04239,0.00167
+2,2.62520,0.12251,-0.01258,0.00397
+3,1.21570,0.41974,0.04335,-0.00077
+4,0.99568,0.36091,0.06439,-0.00104
+5,0.97960,0.40776,-0.03570,0.00224
+6,2.99000,0.47401,0.03703,-0.00111
+7,-0.38531,0.81571,-0.01229,0.00029
+8,1.00290,0.48261,-0.00950,0.00143
+9,-0.28201,0.81601,-0.04942,0.00465
+10,1.25800,0.22501,-0.00158,0.00031
+mean,1.01047,0.51007,-0.00187,0.00116
+variance,1.32818,0.07543,0.00148,0.00000

@@ -17557,3 +17557,59 @@ surface forms on elbow and knee only). Isokinetic norms exist at single speeds: 
 60°/s (1.22 N·m/kg; a 1,647-man study cited second-hand, not verified), extension the strongest shoulder motion in a
 50-adult Cybex study. Against the ladder stroke's 148 / 233 N·m (both arms) that is the right order, but it has no
 angle dependence, and rowing's shoulder works from ~90° of flexion to behind the trunk. Added to DATA_REQUESTS #13.
+
+## 294. The elbow's passive moment past full extension, sourced: Chen (1986), Table 5.3 (2026-12-07)
+
+**The source.** DTIC (ADA182574) was still down for maintenance on 2026-12-07. The same work is open as the
+dissertation it came from: Chen, J. Y. (1986), *Determination of human joint articulation and motion-resistive
+properties*, PhD dissertation, The Ohio State University (adviser A. E. Engin; US Air Force contract
+F33615-83-C-0150), OhioLINK ETD osu1487266691095932. Downloaded to `data/local/literature/chen1986_passive_resistive/`.
+Engin & Chen (1987), *J. Biomech. Eng.* 109(4):318–323, is the published version. No email was needed.
+
+**Method (§5.3, text pp. 113–123).** Ten men sat with the torso tilted 11° so the upper arm was horizontal. The
+forearm was pronated and fully extended. A trolley-mounted force applicator at the wrist then pushed it past full
+extension quasi-statically until the subject felt discomfort, with the subject relaxed. The total moment about the
+best-fitted sphere's centre is M_total = M + r × F. Its component perpendicular to the forearm, normalised to a 1 m
+arm, is fitted for each subject by a cubic in the angle past full extension α (degrees):
+
+  f(α) = c₁ + c₂α + c₃α² + c₄α³   [N·m]   (eq. 5.3.1)
+
+The population mean f̄(α) uses the mean coefficients (eq. 5.3.2). The printed band is
+
+  s_f²(α) = s²_c₁ + s²_c₂ α² + s²_c₃ α⁴ + s²_c₄ α⁶   (eq. 5.3.3)
+
+This band ignores the covariances among the coefficients, so it is wider than the real spread between subjects
+(below). Table 5.3 is committed as `data/literature/chen1986_elbow_hyperextension.csv`. Its column means reproduce
+the printed sample mean to every printed digit, which checks the transcription.
+
+| α past full extension | 0° | 5° | 10° | 15° | 20° |
+|---|---|---|---|---|---|
+| mean f̄(α), N·m | 1.0 | 3.7 | 7.1 | 12.2 | 19.7 |
+| subjects' range, N·m | −0.4 – 3.0 | 2.4 – 6.1 | 3.7 – 10.3 | 5.3 – 17.4 | 7.6 – 33.5 |
+| SD across subjects, N·m | — | 1.1 | 2.3 | 4.1 | 8.4 |
+| printed s_f (eq. 5.3.3), N·m | 1.2 | 2.0 | 4.9 | 9.7 | 16.4 |
+| mean slope ∂f/∂α, N·m/rad | — | 33 | 47 | 71 | 105 |
+
+Chen's summary: human tolerance beyond full extension is "about 10 to 15 N(N-M) at about 10 to 15 degrees of
+hyperextension". The fit covers 0 to ~20° (Fig. 5.18). It is a quasi-static, elastic measurement; Chen names the
+viscous part as the next work.
+
+**What it means for stage B.** §293's fallback was a stiff one-sided stop at full extension ("bone on bone"). The
+data say otherwise. Up to the point of discomfort the end range is soft: about 7 N·m at 10°, 12 N·m at 15° and
+20 N·m at 20°, with a slope of 30–100 N·m/rad. The elbow's demands on the ladder stroke are 10–50 N·m (§292). Past
+full extension the passive tissues can therefore carry the smaller demands only by letting the elbow hyperextend
+10–20°. Rowers do not row with the elbow 15° past straight; Pitto et al. (2024) put the drive's elbow at about 6° of
+flexion. So in the leg drive the "long arms" are held mostly by muscle (the flexors, co-contracting), with the end
+range taking a share near full extension only. Stage B gets a sourced end range:
+
+- the mean cubic, f̄(α), for α ≥ 0;
+- with the subjects' spread (SD 1–8 N·m) as its uncertainty band;
+- zero below full extension, where Kodek & Munih (2003) put the passive moment within ±1–4 N·m, negligible (§293).
+
+Full extension itself (α = 0) is each person's own angle and is not in the table. It is an input to sweep, from 0 to
+about 5° of flexion. Beyond 20° nothing is measured, and stage B must not extrapolate the cubic. If the solver goes
+there, that is a failure to report, not a regime to model.
+
+**Not used.** A 2019 *Frontiers in Bioengineering and Biotechnology* paper (doi:10.3389/fbioe.2019.00419) reproduces
+an Engin-type passive elbow model as two exponentials. It is a second-hand form, and the primary table above is
+used instead.
