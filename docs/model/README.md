@@ -18,7 +18,7 @@ to the research profile).
 | [3 · Rower body and stroke](03_body_and_stroke.md) | the rungs; segments, segment clocks and the Lanczos taper; the held-arm catch and the hand chain; the stroke clock's virtual-work equation; muscles, force–velocity, takeover and handover; the cross-check | **written, 2026-12-07** |
 | [4 · Muscles, passive tissues and the muscle check](04_muscles.md) | strength surfaces; passive hip, lumbar and elbow moments; the anatomical hip; the muscle check; excitation optimisation; the EMG timing gate | **written (pilot), 2026-12-07** |
 | [5 · Validation](05_validation.md) | the ladder's layers, model under test, rules, criteria with current values and band use, its history, what it does not test | **written, 2026-12-07** |
-| 6 · Water, weather and courses | current and depth fields, wind, the Charles and other courses; the race-day product's physics | planned |
+| [6 · Water, weather and courses](06_water_weather_courses.md) | the three fields; the Charles survey, water body and depth; continuity current; wind at the boat's height and the sheltered bank; chop; bridges and the arch rules; the racing line as an optimal-control problem; what the stochastic problem samples | **written, 2026-12-07** |
 
 **Conventions for every chapter.**
 

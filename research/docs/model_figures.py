@@ -455,7 +455,50 @@ def fig_resistance():
           % (props.wetted_area, props.transverse_area, boat.length, water[i], still_air[i]))
 
 
-GROUPS = {"overview": (fig_coupled_system,), "hull": (fig_resistance,), "muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history)}
+# --------------------------------------------------------------------------------------------------- courses
+def fig_charles_reach():
+    """The surveyed Charles along the course spine: depth, the depth Froude number of a single and an eight at race
+    pace, and the continuity current at October's median and maximum monthly discharge. Bridges marked."""
+    from coxswain.river import charles as C
+    from coxswain.river.charles import ContinuityFlow
+
+    course = C.charles_course()
+    s = np.linspace(0.0, course.length, 600)
+    p = course.position_at(s)
+    depth = np.array([float(course.depth(x, y)) for x, y in p])
+    fig, (a, b, c) = plt.subplots(3, 1, figsize=(9.6, 6.6), sharex=True, gridspec_kw=dict(hspace=0.18))
+    a.fill_between(s / 1000, -depth, 0, color=CR06, alpha=0.25, lw=0)
+    a.plot(s / 1000, -depth, color=CR06, lw=1.4)
+    a.set(ylabel="depth on the spine (m)", title="The surveyed Charles (CRAB / MIT Sea Grant 2016-17) along the "
+          "course spine, downstream to the right")
+    g = 9.80665
+    for speed, col, name in ((4.5, CR06, "single, 4.5 m/s"), (5.5, BR24, "eight, 5.5 m/s")):
+        b.plot(s / 1000, speed / np.sqrt(g * depth), color=col, lw=1.4, label=name)
+    b.axhspan(0.0, 0.5, color=BAND, zorder=0)
+    b.text(0.1, 0.25, "Fr_h ≤ 0.5: as deep water [D11]", fontsize=7.5, color=INK2, va="center")
+    b.axhline(1.0, color=INK2, lw=0.8, ls="--")
+    b.set(ylabel="depth Froude number", ylim=(0, 1.8))
+    b.legend(loc="upper right", fontsize=7.5)
+    for month, stat, col, ls in ((10, "median", THIRD, "-"), (10, "max", THIRD, "--"), (3, "median", INK2, ":")):
+        q = C.monthly_discharge(month, stat)
+        flow = ContinuityFlow(course, discharge=q).as_current_field()
+        speed = np.array([float(np.hypot(*flow(x, y))) for x, y in p])
+        c.plot(s / 1000, 100 * speed, color=col, ls=ls, lw=1.4,
+               label="%s %s, %.1f m³/s" % ({10: "October", 3: "March"}[month], stat, q))
+    c.set(ylabel="current on the spine (cm/s)", xlabel="station along the spine (km)", ylim=(0, 40))
+    c.legend(loc="upper left", bbox_to_anchor=(0.6, 0.98), fontsize=7.5)
+    for name, ll in C.BRIDGES:
+        st, _ = C.landmark_station(ll)
+        for ax in (a, b, c):
+            ax.axvline(st / 1000, color=GRID, lw=1.0, zorder=0)
+        a.text(st / 1000, -9.8, name.replace(" Memorial", "").replace(" Footbridge", ""), rotation=90,
+               fontsize=7, color=INK2, ha="right", va="bottom")
+    save(fig, "courses_charles_reach.png")
+    print("   spine %.0f m; depth median %.2f m, 10th pct %.2f m" % (course.length, np.median(depth),
+                                                                      np.percentile(depth, 10)))
+
+
+GROUPS = {"overview": (fig_coupled_system,), "courses": (fig_charles_reach,), "hull": (fig_resistance,), "muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history)}
 
 
 def main():

@@ -143,6 +143,6 @@ recording.
 | how the oar and blade make thrust | chapter 2 |
 | how the stroke is generated | chapter 3, then 4 for whether a human could make it |
 | whether the model is right | chapter 5 |
-| the river, the wind and the courses | chapter 6 (planned) |
+| the river, the wind and the courses | chapter 6 |
 | how a result was found, or why something was replaced | the chapter's history table, then [SOURCES by topic](../SOURCES_INDEX.md) |
 | what is open, and who is being asked | [STATUS](../STATUS.md), [DATA_REQUESTS](../DATA_REQUESTS.md) |

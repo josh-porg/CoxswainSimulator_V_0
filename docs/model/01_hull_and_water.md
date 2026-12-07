@@ -255,7 +255,7 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
   act only on sideslip and heave velocity, not on the straight-line drag the ladder tests.
 - **Radiation damping is unverified.** Ā is chosen and no measured shell decay exists. An IMU in a four after a
   disturbance would settle it.
-- **The sea state** (chop, `chop.py`) and a stream field are outside this chapter: see chapter 6 (planned).
+- **The sea state** (chop) and the current are in chapter 6.
 - **Water temperature** is fixed at 15 °C. Drag rises 6 % at 0 °C (§289). The stochastic problem treats it as
   uncertain.
 
