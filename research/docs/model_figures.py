@@ -195,6 +195,64 @@ def fig_blade_law():
               title="Helmbold's low-AR lift slope", xlim=(0, 3), ylim=(0, 3.2))
     save(fig, "blade_force_coefficients.png")
 
+# -------------------------------------------------------------------------------------------------------- body
+def fig_generated_stroke(path=os.path.join(LOCAL, "rung2_population_s291b.json")):
+    """Rung 2's generated stroke, last stroke of the ladder run: the clock's rate and the boat's speed (model only)."""
+    if not os.path.exists(path):
+        print("skip generated stroke (no %s; run research/validation/run_ladder.sh)" % path)
+        return
+    d = json.load(open(path, encoding="utf-8"))
+    fig, ax = plt.subplots(1, 2, figsize=(9.6, 3.0))
+    fig.subplots_adjust(wspace=0.28)
+    for name, col, lab in (("cr06", CR06, "[CR06]"), ("br24", BR24, "[BR24]")):
+        r2 = d[name]["rung2"]
+        t, td = np.asarray(r2["trace"]["t"], float), np.asarray(r2["trace"]["tau_dot"], float)
+        ax[0].plot((t - t[0]) / (t[-1] - t[0]), td, color=col)
+        label_end(ax[0], (t - t[0]) / (t[-1] - t[0]), td, lab)
+        st = r2["speed_trace"]
+        ts, v = np.asarray(st["t"], float), np.asarray(st["v"], float)
+        x = (ts - ts[0]) / (ts[-1] - ts[0])
+        ax[1].plot(x, v, color=col)
+        label_end(ax[1], x, v, "%s, mean %.2f m/s" % (lab, r2["speed"]))
+    ax[0].axhline(1.0, color=INK2, lw=0.8, ls="--")
+    ax[0].text(0.01, 1.005, "planned rate (τ′ = 1)", color=INK2, fontsize=7.5, va="bottom")
+    ax[0].set(xlabel="fraction of the traced drive", ylabel="clock rate τ′", xlim=(0, 1.25),
+              title="The stroke clock's rate through the drive")
+    ax[1].set(xlabel="fraction of the stroke cycle", ylabel="boat speed, m/s", xlim=(0, 1.45),
+              title="Boat speed over the last stroke (model)")
+    save(fig, "body_generated_stroke.png")
+
+
+def fig_trunk_taper(n_harmonics=24):
+    """The trunk's sourced clock (Pitto et al. 2024, T6) through a 24-harmonic series, plain and Lanczos-tapered:
+    the course barely moves; the ringing in its acceleration goes (SOURCES §287, §290)."""
+    from coxswain.crew.body_options import SegmentClock
+    clk = SegmentClock.pitto2024_trunk()
+    n = 4096
+    g = np.arange(n) / n
+    c = np.asarray(clk.target(g), float)
+    spec = np.fft.rfft(c) / n
+    k = np.arange(len(spec))
+    fig, ax = plt.subplots(1, 2, figsize=(9.6, 3.0))
+    fig.subplots_adjust(wspace=0.28)
+    for taper, col, lab in ((False, BR24, "24 harmonics"), (True, CR06, "24 harmonics, Lanczos σ")):
+        w = np.where(k <= n_harmonics, 1.0, 0.0)
+        if taper:
+            w = w * np.where(k <= n_harmonics, np.sinc(k / (n_harmonics + 1.0)), 0.0)
+        y = np.fft.irfft(spec * w * n, n)
+        acc = np.fft.irfft(spec * w * n * -(2 * np.pi * k) ** 2, n)
+        ax[0].plot(g, y, color=col, lw=1.6)
+        ax[1].plot(g, acc, color=col, lw=1.2)
+        label_end(ax[1], g, acc, lab)
+    ax[0].plot(g[::64], c[::64], "o", ms=3, color=INK2)
+    ax[0].annotate("Pitto et al. 2024 T6 course (dots)", (g[64 * 5], c[64 * 5]), xytext=(10, -14),
+                   textcoords="offset points", fontsize=8, color=INK2)
+    ax[0].set(xlabel="split clock (0 catch, 0.5 finish)", ylabel="normalised trunk course",
+              title="The trunk clock: the course")
+    ax[1].set(xlabel="split clock (0 catch, 0.5 finish)", ylabel="d²/dg², normalised", xlim=(0, 1.35),
+              title="Its second derivative: the corner's ringing")
+    save(fig, "body_trunk_clock_taper.png")
+
 
 # ------------------------------------------------------------------------------------------------- validation
 def band_used(row):
@@ -286,7 +344,7 @@ def fig_ladder_history():
     save(fig, "validation_ladder_history.png")
 
 
-GROUPS = {"muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "validation": (fig_ladder, fig_ladder_history)}
+GROUPS = {"muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history)}
 
 
 def main():
