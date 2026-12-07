@@ -97,7 +97,7 @@ Still carried, not re-checked since October: drive time is boat-dependent (singl
 
 ## 6. Housekeeping
 
-- **Tests.** Fast lane result of 2026-12-07: *to be filled in when the run finishes.*
+- **Tests.** Fast lane (`pytest -m "not slow"`), 2026-12-07: **2240 passed**, 185 deselected (slow), 0 failed, in 12 min.
 - **Wanted, not a priority.** Bridge approach clearance between control points; a stream field (discharge loaded,
   current uniform); crew fatigue over 4.8 km; a measured rudder-step heading trace from a coxed eight (25° buys
   3.8–4.8× what 5° does, against a coxswain's ~3×); visualising a whole leg.

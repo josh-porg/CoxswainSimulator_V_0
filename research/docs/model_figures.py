@@ -344,7 +344,73 @@ def fig_ladder_history():
     save(fig, "validation_ladder_history.png")
 
 
-GROUPS = {"muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history)}
+# --------------------------------------------------------------------------------------------------- hull
+def resistance_breakdown(speeds, depth=float("inf")):
+    """The research single's steady resistance terms against speed, at its equilibrium waterline and level trim, by
+    the simulator's own ``hull_resistance`` call. Returns a dict of arrays (N) and the boat."""
+    from coxswain.boats.catalog import single_scull
+    from coxswain.hydro.resistance import hull_resistance
+    from coxswain.hydro.shallow import ShallowWaterModel
+    from coxswain.physics import resolve
+
+    boat = resolve("research").apply(single_scull())
+    props = boat.mesh.submerged(np.array([0.0, 0.0, boat.equilibrium_heave()]), np.zeros(3),
+                                rho=boat.water.density, gravity=9.80665, water_level=0.0)
+    out = {k: [] for k in ("shape", "viscous", "wave", "depth_factor")}
+    for u in speeds:
+        _, b = hull_resistance(np.array([float(u), 0.0, 0.0]), props, boat.length, boat.water, boat.resistance,
+                               ShallowWaterModel(depth=depth), wave_table=boat.wave_table)
+        for k in out:
+            out[k].append(b[k])
+    return {k: np.asarray(v) for k, v in out.items()}, boat, props
+
+
+def fig_resistance():
+    """Where a single's resistance goes: viscous, wave and shape terms against speed (deep water), the still air the
+    hull's build leaves out, and the finite-depth wave term at Charles-like depths."""
+    from coxswain.hydro.wind import AIR_DENSITY, AeroModel
+
+    u = np.linspace(1.0, 6.0, 51)
+    deep, boat, props = resistance_breakdown(u)
+    air = AeroModel.calibrate(boat)
+    still_air = 0.5 * AIR_DENSITY * air.total_area * u ** 2
+    fig, (a, b) = plt.subplots(1, 2, figsize=(9.6, 3.6), gridspec_kw=dict(width_ratios=[1.25, 1]))
+    layers = [("viscous (ITTC-57, form factor 1.0)", deep["viscous"], CR06),
+              ("wave (Sretenskii, deep)", deep["wave"], BR24),
+              ("shape (0.01 on the transverse area)", deep["shape"], THIRD)]
+    a.stackplot(u, *[l[1] for l in layers], colors=[l[2] for l in layers], alpha=0.85, edgecolor="white",
+                linewidth=1.0, labels=[l[0] for l in layers])
+    water = sum(l[1] for l in layers)
+    a.plot(u, water + still_air, color=INK, lw=1.2, ls="--", label="+ still air ([K13] 13 % at 5.2 m/s)")
+    a.axvspan(4.1, 4.8, color=BAND, zorder=0)
+    a.text(4.45, a.get_ylim()[1] * 0.97 if a.get_ylim()[1] else 1, "the athletes'\nmean speeds", ha="center",
+           va="top", fontsize=7.5, color=INK2)
+    a.set(xlabel="hull speed (m/s)", ylabel="steady resistance (N)", xlim=(1, 6),
+          title="Single scull, research profile: resistance by term")
+    a.legend(loc="upper left", fontsize=7.5)
+    i = int(np.argmin(abs(u - 4.5)))
+    a.annotate("at 4.5 m/s: viscous %.0f %%, wave %.0f %%, shape %.0f %%"
+               % tuple(100 * l[1][i] / water[i] for l in layers), (4.5, water[i]), xytext=(-150, 34),
+               textcoords="offset points", fontsize=7.5, color=INK, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6))
+    for depth, ls in ((5.0, "-"), (3.0, "--"), (2.0, ":")):
+        shallow, _, _ = resistance_breakdown(u, depth)
+        b.plot(u, shallow["wave"] / np.where(deep["wave"] > 0, deep["wave"], np.nan), color=BR24, ls=ls,
+               label="depth %.0f m" % depth)
+        crit = np.sqrt(9.80665 * depth)
+        if crit < 6.0:
+            b.axvline(crit, color=GRID, lw=1.0, zorder=0)
+            b.text(crit, 0.02, " $\\sqrt{gh}$ %.0f m" % depth, rotation=90, fontsize=7, color=INK2, va="bottom",
+                   transform=b.get_xaxis_transform())
+    b.axhline(1.0, color=INK2, lw=0.8)
+    b.set(xlabel="hull speed (m/s)", ylabel="wave term / deep-water wave term", xlim=(1, 6),
+          title="Finite depth: Sretenskii's wave term")
+    b.legend(loc="upper left", fontsize=7.5)
+    save(fig, "hull_resistance_breakdown.png")
+    print("   wetted %.2f m2, transverse %.4f m2, L %.2f m; at 4.5 m/s water %.1f N, still air %.1f N"
+          % (props.wetted_area, props.transverse_area, boat.length, water[i], still_air[i]))
+
+
+GROUPS = {"hull": (fig_resistance,), "muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history)}
 
 
 def main():

@@ -22,9 +22,9 @@ model is*, and SOURCES wins for *what was found*.
 
 | document | contents |
 |---|---|
-| [model/](model/README.md) | **the current research model, by subsystem**: equations, parameter tables, figures, results, limits, open questions, and a history table into SOURCES. Chapters 2–5 (oar and blade, body and stroke, muscles, validation) written; 0, 1, 6 planned |
+| [model/](model/README.md) | **the current research model, by subsystem**: equations, parameter tables, figures, results, limits, open questions, and a history table into SOURCES. Chapters 1–5 (hull and water, oar and blade, body and stroke, muscles, validation) written; 0 and 6 planned |
 | [figures/](figures/) | figures for the reference, drawn by `research/docs/model_figures.py` |
-| [DAMPING](DAMPING.md) | hull damping in six degrees of freedom (to be folded into chapter 1) |
+| [DAMPING](DAMPING.md) | hull damping in six degrees of freedom: the derivation and the defects it replaced; summarised in [chapter 1 §1.6](model/01_hull_and_water.md#16-damping) |
 | [VALIDATION_LADDER](VALIDATION_LADDER.md) | the ladder: model under test, rules (rule 5: every state change recorded), rungs and criteria, history |
 
 ## 2 · Evidence

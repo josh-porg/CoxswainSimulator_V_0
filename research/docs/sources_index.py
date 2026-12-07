@@ -40,7 +40,7 @@ TOPICS = [
                                                      "290", "291"]),
     ("Crew balance, synchronisation and the coxswain", "coxswain_performance",
      ["12", "15", "18", "19", "22", "143", "194", "195", "197"]),
-    ("Steering", "model ch. 1 (planned)", ["10", "36", "60", "61", "70", "125", "169"]),
+    ("Steering", "model ch. 1 §1.8", ["10", "36", "60", "61", "70", "125", "169"]),
     ("River, courses, bridges and wind", "model ch. 6; SCENERY",
      ["8", "9", "14", "20", "58", "59", "115", "116", "117", "120", "120a", "121", "135", "136"]),
     ("Race day: pacing, rules, results and lakes", "RACEDAY",

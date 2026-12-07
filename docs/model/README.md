@@ -13,7 +13,7 @@ to the research profile).
 | chapter | covers | state |
 |---|---|---|
 | 0 · Overview and notation | the coupled system (hull, oars, blades, crew, water); state variables; profiles; conventions and symbols used throughout | planned |
-| 1 · Hull and water | 6-DOF rigid hull; resistance (viscous, wave, shallow water); damping (from DAMPING.md); wind; the oars carried on the hull | planned |
+| [1 · Hull and water](01_hull_and_water.md) | the 6-DOF rigid hull and its equations; hydrostatics; resistance by term (viscous, shape, Sretenskii's finite-depth wave); added mass and the Munk moment; damping (summarising DAMPING); air and the still-air audit; the fins; the oars on the hull | **written, 2026-12-07** |
 | [2 · Oar and blade](02_oar_and_blade.md) | the oar as a state; the blade's velocity; the cross-flow normal law; entry, blade water, release; the dynamic flexible shaft; parameters; validation | **written, 2026-12-07** |
 | [3 · Rower body and stroke](03_body_and_stroke.md) | the rungs; segments, segment clocks and the Lanczos taper; the held-arm catch and the hand chain; the stroke clock's virtual-work equation; muscles, force–velocity, takeover and handover; the cross-check | **written, 2026-12-07** |
 | [4 · Muscles, passive tissues and the muscle check](04_muscles.md) | strength surfaces; passive hip, lumbar and elbow moments; the anatomical hip; the muscle check; excitation optimisation; the EMG timing gate | **written (pilot), 2026-12-07** |

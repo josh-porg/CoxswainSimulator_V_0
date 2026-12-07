@@ -13,7 +13,7 @@ A section marked *superseded* was corrected or replaced by a later one; it is ke
 | [Boat-speed fluctuation (IVV): the long investigation](#boat-speed-fluctuation-ivv-the-long-investigation) | 31 | model ch. 5 (D2); closed by the ladder |
 | [Validation](#validation) | 20 | model ch. 5; VALIDATION_LADDER |
 | [Crew balance, synchronisation and the coxswain](#crew-balance-synchronisation-and-the-coxswain) | 9 | coxswain_performance |
-| [Steering](#steering) | 7 | model ch. 1 (planned) |
+| [Steering](#steering) | 7 | model ch. 1 §1.8 |
 | [River, courses, bridges and wind](#river-courses-bridges-and-wind) | 14 | model ch. 6; SCENERY |
 | [Race day: pacing, rules, results and lakes](#race-day-pacing-rules-results-and-lakes) | 45 | RACEDAY |
 | [Scenery and the trainer](#scenery-and-the-trainer) | 21 | SCENERY; TRAINER |
@@ -288,7 +288,7 @@ A section marked *superseded* was corrected or replaced by a later one; it is ke
 
 ## Steering
 
-*Read with: model ch. 1 (planned).*
+*Read with: model ch. 1 §1.8.*
 
 | § | date | title | note |
 |---|---|---|---|
