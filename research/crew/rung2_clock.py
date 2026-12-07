@@ -50,6 +50,14 @@ G = 9.81
 #: the drive progress (fraction of the oar's arc) at which the dynamic clock hands over to the prescribed recovery
 #: curve, before the finish's turning point where the coordinate degenerates. A chosen number; swept in the test.
 HANDOVER = 0.95
+#: Hand over at the release itself (SOURCES §291). The base loop marks a blade out (``_handle_done``) after each step,
+#: and the wrapper below read it only after integrating the next one, so for one whole step the clock ran free with no
+#: blade load, near the finish where its inertia vanishes: the recovery inherited a rate inflated by that step, and
+#: halving the step changed [BR24]'s own-body IVV by 0.87 pt (§288 part 8). True: when every blade is out at the
+#: start of a step, the recovery starts there, before the step. False reproduces the one-step lag (results to §290).
+HANDOVER_AT_RELEASE = True
+#: Locate the release inside its step by the blades' normal velocity (§291); False: the step's end.
+RELEASE_LOCATE = True
 #: Oar travel past the catch angle, degrees, before the drive's clock becomes dynamic; ``None`` keeps it dynamic from
 #: the catch (rung 2 as first built). At the catch the hands reverse, the posture path's speed per unit tau is zero and
 #: the generalised inertia along tau vanishes, so the clock solve divides by ~0 (tau' spiked to 1.9-2.3 at entry,
@@ -150,6 +158,7 @@ class ClockSim(DynamicOarSimulator):
         orig = I.rk4_step
 
         def step(f, t, y, h):
+            self._handover_at_release(t, y)
             y2 = orig(f, t, y, h)
             c = t + h - self._stroke_start
             done = getattr(self, "_handle_done", None)
@@ -170,6 +179,10 @@ class ClockSim(DynamicOarSimulator):
             if self._rec is not None:                            # the recovery follows its curve exactly
                 y2[-2], y2[-1] = self._recovery_clock(c)[:2]
             self._clock = (float(y2[-2]), float(y2[-1]), 0.0)    # used by the reset that follows
+            if self._rec is None and not self._placing and HANDOVER_AT_RELEASE and RELEASE_LOCATE:
+                self._record_release_margin(c, y2)
+            elif self._rec is not None:
+                self._release_marks = None
             return y2
         I.rk4_step = step
         try:
@@ -196,6 +209,50 @@ class ClockSim(DynamicOarSimulator):
         return power
 
     # -- the period: the recovery retimed to end at the catch on the clock ------------------------------
+    def _handover_at_release(self, t, y):
+        """Before a step from ``(t, y)``: if every blade is already out, start the recovery at the release rather than
+        after one more step of the free clock with no blade load (SOURCES §291, STRUCTURAL_ISSUES S20). The release
+        fell inside the step just taken; with the blades' normal velocities recorded at both its ends
+        (``_record_release_margin``), the last blade's zero crossing is found by linear interpolation and the clock's
+        ``(c, tau, tau')`` is interpolated to it, so the recovery's starting rate does not depend on where the step
+        grid falls (the clock accelerates steeply into the finish). Without both ends, the step's end. Returns True
+        if it handed over."""
+        done = getattr(self, "_handle_done", None)
+        if (not HANDOVER_AT_RELEASE or self._rec is not None or getattr(self, "_placing", False) or done is None
+                or not np.all(done)):
+            return False
+        c1, tau1, td1 = t - self._stroke_start, float(y[-2]), float(y[-1])
+        marks = getattr(self, "_release_marks", None) or []
+        theta = 1.0
+        if RELEASE_LOCATE and len(marks) == 2 and abs(marks[1][0] - c1) < 1e-9:
+            (c0, tau0, td0, v0), (_c, _t, _d, v1) = marks
+            crossings = [float(a / (a - b)) for a, b in zip(v0, v1) if a < 0.0 <= b]   # driving -> not driving
+            if crossings:
+                theta = min(max(max(crossings), 0.0), 1.0)
+                c1, tau1, td1 = (c0 + theta * (c1 - c0), tau0 + theta * (tau1 - tau0), td0 + theta * (td1 - td0))
+        self._start_recovery(c1, tau1, td1)
+        self._release_theta = theta
+        return True
+
+    def _record_release_margin(self, c, y2):
+        """After a free step: the clock and each blade's normal velocity through the water (negative drives), as the
+        release test will read them, kept for the last two steps (``_handover_at_release``)."""
+        from coxswain.core.state import STATE_SIZE, State
+        n = self.n_oar_states
+        saved = None
+        if self.bend_dynamics is not None:                       # the release reads the bent blade, after the step
+            saved = (self._bend.copy(), self._bend_rate.copy())
+            self._bend[:], self._bend_rate[:] = self._bend_states(y2)
+        try:
+            angle, rate = self._sweep_pose(c)
+            state = State.from_vector(y2[:STATE_SIZE])
+            v = [float(self._normal_velocity(k, *self._blade_track(k, angle, rate), state)) for k in range(n)]
+        finally:
+            if saved is not None:
+                self._bend[:], self._bend_rate[:] = saved
+        marks = (getattr(self, "_release_marks", None) or [])[-1:]
+        self._release_marks = marks + [(float(c), float(y2[-2]), float(y2[-1]), v)]
+
     def _start_recovery(self, c0, tau0, td0):
         """From the release (clock c0, tau0, tau0') to the catch at (P, P, 1): a cubic Hermite in clock time,
         so tau and tau' are continuous (no impulse on the hull) and the next stroke starts on time."""

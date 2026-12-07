@@ -193,6 +193,15 @@ RUNG2 = False
 RESEARCH_OAR = False
 #: with RESEARCH_OAR, the forward crew's on-water handle force-velocity on rung 2's muscles (as the ladder's rung 2)
 HANDLE_FV = False
+CHECK_HIP = False
+#: the angle the hip's strength (Anderson 2007) is read on (§292, one definition with rung2_trunk_modules, §268 / H47):
+#: "anatomical" -- the trunk-thigh angle mapped onto Telfer et al. 2023's anatomical hip, Silder et al. 2007's passive
+#: hip credited (extensor-positive), as the trunk's muscle model reads it; "lumped" -- the trunk-thigh angle itself,
+#: lumbar spine and pelvis included, no passive hip (every muscle-check result up to SOURCES §291)
+HIP_ANGLE = "anatomical"
+#: beyond the strength data's tested angles: "held" -- each Anderson curve held at its last tested angle (placeholder
+#: B1, as the trunk modules hold the hip); "cosine" -- the fitted cosine carried on (it reaches zero, so "inf")
+BEYOND_TESTED = "held"
 _TABLES = {}
 
 
@@ -224,24 +233,106 @@ def rung2_sim(name, boat, strokes):
     return sim, k
 
 
+#: run the check on the validation ladder's own rung-2 stroke (rung2_population.athlete on the research profile's
+#: forward crew), not this module's own TrunkClockSim (SOURCES §292; STRUCTURAL_ISSUES S17)
+LADDER = False
+
+
+class HipMoment:
+    """The hip extensors' moment by inverse dynamics of the upper body, as ``rung2_trunk.TrunkClockSim._equations``
+    forms it with the trunk on its path: the handle's pull ``F`` at the hands' height above the hip, the trunk
+    segments' spin inertia times the trunk's angular acceleration, and the weight and inertia of the trunk and arms
+    about the hip (hull accelerations included). One formula for both paths, so the trunk simulator's own moment
+    checks it (``--check-hip``)."""
+
+    def __init__(self, rower, P, n=721):
+        from scipy.interpolate import CubicSpline
+        from coxswain.crew.kinematics import SEGMENT_ORDER
+        self.rower, self.P = rower, float(P)
+        grid = np.linspace(0.0, self.P, n)
+        A = []
+        for c in grid:
+            j = rower.joint_positions(float(c % self.P))
+            sh = j["shoulder"] - j["hip"]
+            A.append(np.arctan2(sh[2], sh[0]))
+        A = np.unwrap(np.array(A))
+        A[-1] = A[0]
+        self._aref = CubicSpline(grid, A, bc_type="periodic")
+        segs = rower._segments
+        self.spin_I = sum(float(segs[SEGMENT_ORDER[i]].inertia[0]) if SEGMENT_ORDER[i] in segs else 0.0
+                          for i in RT.TRUNK)
+        self.masses = np.asarray(rower.segment_masses, float)
+
+    def __call__(self, cc, td, tdd, F, ax, az):
+        cc = float(cc) % self.P
+        j = self.rower.joint_positions(cc)
+        hip, hand = j["hip"][[0, 2]], j["hand"][[0, 2]]
+        pos, vel, acc = self.rower.segment_state(cc)[:3]
+        acc = np.asarray(acc, float) * td * td + np.asarray(vel, float) * tdd
+        pos = np.asarray(pos, float)
+        M = (hand[1] - hip[1]) * F
+        M -= self.spin_I * (float(self._aref(cc, 2)) * td * td + float(self._aref(cc, 1)) * tdd)
+        for i in RT.TRUNK + RT.ARMS:
+            rx, rz = pos[i, 0] - hip[0], pos[i, 2] - hip[1]
+            m = self.masses[i]
+            M += rx * (-m * G) - (rx * m * (acc[i, 2] + az) - rz * m * (acc[i, 0] + ax))
+        return float(M)
+
+
+def ladder_stroke(name, strokes):
+    """The ladder's own rung-2 stroke for ``name``: ``(boat, run, log, hipM)`` in the form the analysis reads, from
+    ``rung2_population.athlete`` (the research profile's forward crew, its split force map and handover). The clock's
+    rate and the hull's accelerations are differentiated from the logged last stroke (the simulator's own clock state
+    after the run belongs to its last recovery)."""
+    s_p, (s_pop, q_drive, ph, q) = RP.population_tables(strokes)
+    RP.athlete(name, strokes, s_pop, q_drive, ph, q, s_p["power"])
+    sim, run = RP.LAST_RUN[name]
+    boat = sim.boat
+    t, y = run.last_time, run.last_states
+    tau, td = y[-2], y[-1]
+    tdd = np.gradient(td, t)
+    ax, az = np.gradient(y[6], t), np.gradient(y[8], t)
+    lever = float(boat.rig.seats[sim._seats[0]].oarlocks[0].oar.inboard)
+    F = np.array([-float(np.sum(sim.handle_torques(t[k], y[:, k], sim._air_mask[:, k]))) / lever
+                  for k in range(t.size)])
+    hip = HipMoment(boat.crew[0].rower, float(boat.timing.period))
+    log = [(float(t[k]), float(tau[k]), float(F[k]), float(ax[k]), float(az[k]), float(td[k]), float(tdd[k]))
+           for k in range(t.size)]
+    hipM = {round(float(t[k]), 9): hip(tau[k], td[k], tdd[k], F[k], ax[k], az[k]) for k in range(t.size)}
+    return boat, run, log, hipM
+
+
 def athlete(name, strokes):
     m = C2.R.V.ATHLETES[name][0]()
-    boat = C2.R.boat_for(name, m, "on-water", drive_law=True)
-    if RESEARCH_OAR:
-        boat = RP.with_oar(boat, **RP.OAR_OVERRIDES.get(name, {}))
+    if LADDER:                                        # the ladder's own stroke (§292)
+        boat, run, log, hipM = ladder_stroke(name, strokes)
+        print("%s: the ladder's rung-2 stroke (rung2_population, research profile)" % name, flush=True)
+    else:
+        boat = C2.R.boat_for(name, m, "on-water", drive_law=True)
+        if RESEARCH_OAR:
+            boat = RP.with_oar(boat, **RP.OAR_OVERRIDES.get(name, {}))
+        if RUNG2:                                     # rung 2's power-matched stroke, the hands an output
+            sim, k = rung2_sim(name, boat, strokes)
+            print("%s: rung 2, population muscles x %.3f" % (name, k), flush=True)
+        else:
+            sim = make(boat)
+        run = sim.run_strokes(strokes, surge_speed=4.3)
+        start = float(run.last_time[0])
+        log = [r for r in sim.caplog if r[0] >= start]
+        hipM = {round(t, 9): M for t, c, M in sim.mlog if t >= start}
+        if CHECK_HIP and RUNG2:                       # the inverse-dynamics hip against the trunk simulator's own
+            hip = HipMoment(boat.crew[0].rower, float(boat.timing.period))
+            pairs = [(hipM[round(r[0], 9)], hip(r[1], r[5], r[6], r[2], r[3], r[4])) for r in log
+                     if round(r[0], 9) in hipM]
+            a_, b_ = np.array(pairs).T
+            print("%s hip moment check: trunk simulator vs inverse dynamics, rms %.2f N.m of peak %.0f N.m (max %.2f)"
+                  % (name, float(np.sqrt(np.mean((a_ - b_) ** 2))), float(np.max(np.abs(a_))),
+                     float(np.max(np.abs(a_ - b_)))), flush=True)
     rower = boat.crew[0].rower
     mass, stature = float(rower.total_mass), float(rower.anthropometry.stature)
-    if RUNG2:                                         # rung 2's power-matched stroke, the hands an output
-        sim, k = rung2_sim(name, boat, strokes)
-        print("%s: rung 2, population muscles x %.3f" % (name, k), flush=True)
-    else:
-        sim = make(boat)
-    run = sim.run_strokes(strokes, surge_speed=4.3)
     P = float(boat.timing.period)
     D_drive = float(boat.timing.drive_fraction) * P            # drive progress for the foot direction
     start = float(run.last_time[0])
-    log = [r for r in sim.caplog if r[0] >= start]
-    hipM = {round(t, 9): M for t, c, M in sim.mlog if t >= start}
     grid, TH, W = geometry(rower, P)
     masses = np.asarray(rower.segment_masses, float)
     foot = 0.152 * stature if SEX[name] == "M" else 0.1484 * stature   # de Leva foot length (men / women)
@@ -306,10 +397,23 @@ def athlete(name, strokes):
     drive = drive_mask(R["F"])                                   # the run containing the peak (drive_window; S18)
     sgn = np.sign(np.nanmedian(R["hip"][drive]))
     R["hip_ext"] = sgn * R["hip"]
-    act = dict(hip=HE.activation_needed(R["hip_ext"], R["th_hip"], R["w_hip"]),
-               knee=KE.activation_needed(R["knee"], R["th_knee"], R["w_knee"]),
+    R["hip_passive"] = np.zeros_like(R["hip"])
+    if HIP_ANGLE == "anatomical":                                # §268's definition, the trunk modules' own (§292)
+        import rung2_trunk_modules as TM                         # (imports this module: not at the top)
+        R["th_hip_lumped"] = R["th_hip"]
+        R["th_hip"] = TM.anatomical_hip(R["th_hip_lumped"], TH["hip"])
+        R["w_hip"] = R["w_hip"] * TM.anatomical_hip_slope(TH["hip"])
+        R["hip_passive"] = np.asarray(TM.silder_passive_hip_extension(R["th_hip"], R["th_knee"]), float)
+
+    def read(k):                                                 # the angle each strength curve is read at
+        th = R["th_" + k]
+        return np.clip(th, *TESTED[k]) if BEYOND_TESTED == "held" and k != "elbow" else th
+    act = dict(hip=HE.activation_needed(R["hip_ext"] - R["hip_passive"], read("hip"), R["w_hip"]),
+               knee=KE.activation_needed(R["knee"], read("knee"), R["w_knee"]),
                elbow=EF.activation_needed(np.maximum(R["elbow"], 0.0), R["th_elbow"], R["w_elbow"]))
     out = dict(mass=mass, stature=stature, strength_group=GROUP[name], hip_moment_sign=float(sgn),
+               hip_angle=HIP_ANGLE, beyond_tested=BEYOND_TESTED,
+               hip_passive_peak=float(np.nanmax(np.abs(R["hip_passive"][drive]))),
                measured=dict(speed=m["speed"], ivv=m["ivv"], power=m["power"]), model=C2.summary(run))
     td = R["t"][drive]
     for k, a in act.items():
@@ -332,7 +436,7 @@ def athlete(name, strokes):
     out["shoulder"] = dict(peak_moment=float(np.nanmax(np.abs(R["shoulder"][drive]))))
     out["stretcher_peak"] = float(R["Fh"].max())
     out["series"] = {k: R[k][::4].round(4).tolist() for k in ("t", "c", "tau_dot", "tau_ddot", "F", "Fh", "Fv", "hip_ext", "knee", "elbow", "th_hip", "th_knee",
-                                                              "th_elbow", "w_hip", "w_knee", "w_elbow", "shoulder")}
+                                                              "th_elbow", "w_hip", "w_knee", "w_elbow", "shoulder", "hip_passive")}
     out["series"].update({"a_" + k: np.round(v[::4], 4).tolist() for k, v in act.items()})
     print("%s: model %.3f m/s at %.0f W (measured %.0f W); stretcher peak %.0f N; shoulder moment peak %.0f N.m (unsourced"
           " strength)" % (name, out["model"]["speed"], out["model"]["power"], m["power"], out["stretcher_peak"],
@@ -341,8 +445,10 @@ def athlete(name, strokes):
 
 
 def main():
+    global RUNG2, FOOT_DIRECTION, RESEARCH_OAR, HANDLE_FV, LADDER, CHECK_HIP, HIP_ANGLE, BEYOND_TESTED
     ap = argparse.ArgumentParser()
-    ap.add_argument("--strokes", type=int, default=8)
+    ap.add_argument("--strokes", type=int, default=None,
+                    help="strokes to settle (default 8; with --ladder, rung 2's own 10, as the ladder runs it)")
     ap.add_argument("--athletes", nargs="+", default=["cr06", "br24"])
     ap.add_argument("--catch-posture", default="as-built", choices=["as-built", "straight-arms"])
     ap.add_argument("--clocks", nargs="*", default=[], help="extra segment clocks (coxswain.crew.body_options.CLOCKS)")
@@ -360,8 +466,34 @@ def main():
                          "instead of the rigid as-built oar the check was first run on (SOURCES §286)")
     ap.add_argument("--fv", action="store_true",
                     help="with --research-oar and --rung2: the forward crew's handle force-velocity on the muscles")
+    ap.add_argument("--ladder", action="store_true",
+                    help="check the validation ladder's own rung-2 stroke (rung2_population on the research profile; "
+                         "SOURCES §292); the posture, catch, oar and fv flags are then the profile's and are refused")
+    ap.add_argument("--hip-angle", default=HIP_ANGLE, choices=["anatomical", "lumped"],
+                    help="the angle hip strength is read on: the anatomical hip with Silder's passive hip (SOURCES §268, "
+                         "§292; default) or the trunk-thigh angle, spine included (results to §291)")
+    ap.add_argument("--beyond-tested", default=BEYOND_TESTED, choices=["held", "cosine"],
+                    help="hip and knee strength beyond the tested angles: held at the last tested angle (placeholder B1; "
+                         "default) or the fitted cosine carried on")
+    ap.add_argument("--check-hip", action="store_true",
+                    help="with --rung2: compare the inverse-dynamics hip moment with the trunk simulator's own")
     a = ap.parse_args()
-    global RUNG2, FOOT_DIRECTION, RESEARCH_OAR, HANDLE_FV
+    LADDER, CHECK_HIP = bool(a.ladder), bool(a.check_hip)
+    HIP_ANGLE, BEYOND_TESTED = a.hip_angle, a.beyond_tested
+    print("hip strength read on the %s hip angle; hip and knee strength beyond the tested angles: %s"
+          % (HIP_ANGLE, BEYOND_TESTED), flush=True)
+    if a.strokes is None:
+        a.strokes = 10 if LADDER else 8
+    if LADDER:
+        if a.rung2 or a.research_oar or a.fv or a.clocks or a.hand_terms or a.catch_posture != "as-built" \
+                or a.catch != "buried":
+            ap.error("--ladder takes its stroke from the research profile: drop the posture, catch, oar and fv flags")
+        FOOT_DIRECTION = a.foot_direction
+        RP.research_configuration()
+        out = {n: athlete(n, a.strokes) for n in a.athletes}
+        json.dump(out, open(os.path.join(OUT, "muscle_capacity_ladder_foot%s%s.json" % (a.foot_direction, ("_lumped" if HIP_ANGLE == "lumped" else "") + ("_cosine" if BEYOND_TESTED == "cosine" else "") + a.tag)),
+                            "w"), indent=1, default=float)
+        return
     RESEARCH_OAR, HANDLE_FV = bool(a.research_oar), bool(a.fv)
     if HANDLE_FV and not (RESEARCH_OAR and a.rung2):
         ap.error("--fv needs --research-oar and --rung2")

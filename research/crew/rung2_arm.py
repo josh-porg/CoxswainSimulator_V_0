@@ -130,6 +130,7 @@ class ArmClockSim(C2.ClockSim):
         orig = I.rk4_step
 
         def step(f, t, y, h):
+            self._handover_at_release(t, y)                     # one path with rung2_clock (§291, S20)
             y2 = orig(f, t, y, h)
             c = t + h - self._stroke_start
             sw, tm = self.boat.oar_sweep, self.boat.timing

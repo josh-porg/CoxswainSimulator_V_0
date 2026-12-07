@@ -552,6 +552,9 @@ def main():
     ap.add_argument("--release-after", type=float, default=RELEASE_AFTER,
                     help="the arc fraction past the catch before the stopped-driving release may act (§226; default "
                          "0.5 since §227; 0 = anywhere, the old rule)")
+    ap.add_argument("--handover-lag", action="store_true",
+                    help="reproduce results to SOURCES §290: the recovery starts one step after the blade is out "
+                         "(rung2_clock.HANDOVER_AT_RELEASE False; §291)")
     ap.add_argument("--release-slip", type=float, default=RELEASE_SLIP,
                     help="the blade comes out over this much oar travel before the finish, deg (BioRow 16.6; §235; default since §252; 0 or less: none)")
     ap.add_argument("--channel-smoothing", default=CHANNEL_SMOOTHING, choices=["gcv", "as-built", "butter6"],
@@ -655,6 +658,9 @@ def main():
     C2.TAKEOVER_DEG = {"buried": C2.BIOROW_CATCH_TO_BURIED_DEG, "entry": "entry"}.get(a.catch)
     C2.R.CATCH_POSTURE = a.catch_posture
     C2.R.BODY_CLOCKS = tuple(a.clocks)
+    C2.HANDOVER_AT_RELEASE = not a.handover_lag
+    if a.handover_lag:
+        print("what-if: the recovery's handover one step after the release (results to §290)", flush=True)
     C2.R.HAND_TERMS = tuple(a.hand_terms)
     C2.R.BODY_TRAVEL = a.travel
     if a.research:                                               # the profile's options, one path (R1)
@@ -694,6 +700,7 @@ def main():
                                                             ("" if a.catch == "dynamic" else "_" + a.catch) + ("" if a.body == "model" else "_ownbody")
                                                             + ("" if a.catch_posture == "as-built" else "_straightarms")
                                                             + "".join("_" + c for c in a.clocks)
+                                                            + ("_handoverlag" if a.handover_lag else "")
                                                             + "".join("_" + t for t in a.hand_terms)
                                                             + ("_" + a.travel if a.travel else "")
                                                             + ("_bending" if a.bending else "")

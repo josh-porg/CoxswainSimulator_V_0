@@ -17406,3 +17406,100 @@ it. Stated with its limit: light air alone spans it; in a flat calm the other fi
 straight sum (+20 %) covers it. Three of the six ranges are assumptions, stated as such. The single sculler's
 agreement (k × 1.021) is inside the same budget. H62 is closed as within the recording's uncertainty, not as
 explained; a third recording with known conditions would test it.
+
+## 291. Rung 2's recovery handed over at the release, located inside its step; the still-air audit needs one paper (2026-12-07)
+
+**1. The cross-check's failure was a one-step lag** (§288 part 8: [BR24]'s own-body half-step IVV change 0.87 pt,
+band 0.5). `DynamicOarSimulator._integrate_sweep_catch` marks a blade out (`_handle_done`) *after* each step; the
+rung-2 clock's step wrapper (`rung2_clock`, copied in `rung2_arm`) read that flag only *after integrating the next
+step*. For one whole step after the release the stroke clock therefore ran free with no blade load, near the finish,
+where the posture path's inertia along τ goes to zero and τ'' is large; the recovery's Hermite curve then started
+from that step's end with its inflated rate. Own-body [BR24]: τ' 1.09 → 1.23 over the last three steps at the
+standard step, 1.13 at half of it, and the recovery's peak hull speed 5.712 against 5.754 m/s. The size of the error
+was the step's, hence the failure. A structural class: STRUCTURAL_ISSUES **S20**, an event set by one loop and read by
+another a step later.
+
+**2. The fix, in two parts** (`rung2_clock.ClockSim._handover_at_release`, `_record_release_margin`; one path for both
+wrappers). (a) When every blade is already out at the start of a step, the recovery starts there, before the step.
+(b) The release fell somewhere inside the step just taken, and the clock accelerates steeply into the finish even
+while the blade is loaded (about +1 in τ' per 0.1 s on the generated stroke), so the step's end is still an O(h)
+error in the recovery's starting rate. After each free step the wrapper records the clock and every blade's normal
+velocity through the water, as the release test reads it (the bent blade's track); at the handover the last blade's
+zero crossing is found by linear interpolation and (c, τ, τ') are interpolated to it. A release by the finish angle
+or the arc rule, with no crossing, starts at the step's end. `HANDOVER_AT_RELEASE` / `RELEASE_LOCATE`;
+`rung2_population.py --handover-lag` reproduces results to §290. `tests/unit/test_rung2_handover.py` (6 tests).
+`rung2_arm`'s own wrapper records no margins and hands over at the step's end.
+
+**3. What each part does to the half-step test** (speed % / IVV pt, the step and half of it):
+
+| | [CR06] | [BR24] | [CR06] own-body | [BR24] own-body |
+|---|---|---|---|---|
+| the lag (to §290) | 0.046 / 0.00 | 0.007 / 0.03 | 0.028 / 0.09 | 0.083 / **0.87** |
+| (a) at the release, the step's end | 0.045 / 0.08 | 0.022 / 0.32 | 0.032 / 0.03 | 0.090 / 0.17 |
+| (a) + (b) located in the step | 0.032 / 0.05 | 0.050 / 0.16 | 0.043 / 0.05 | 0.130 / **0.01** |
+
+The model under test's 0.03 pt before was a coincidence of grids: the half step's one-step lag put its handover at
+0.8563 s, exactly the standard step's grid point. Part (a) alone exposed the step-end error (0.32 pt); part (b)
+removes most of it.
+
+**4. Both ladders** (`ladder_2026-12-07_s291.log`, `ladder_2026-12-07_s291_ownbody.log`; rung 2
+`crew/rung2_population_s291b{,_half,_ownbody,_ownbody_half}.json`; B2s re-run, unchanged at 17.4 against 43.9; the
+other standing inputs do not use the rung-2 clock): **27 criteria, 0 fail, 0 expected fail on both.** Model under
+test: D1 −0.9 / +2.4 %, D2 +2.7 / −0.7 pt, D2b +0.42 / +0.61, D3 −1.3 / −4.4 %, D5 0.036 / 0.013, D4 0.48, 455 N,
+169 N, A3 0.03 % / 0.05 pt and 0.05 % / 0.16 pt.
+
+**5. The still-air audit** (MODELLING_ASSUMPTIONS, §288 part 4). The research hull (ITTC-1957 friction, form factor
+1.0, Michell's wave) is built without air, and the simulator charges only the air beyond still air; whether the model
+then carries a single's real water drag is a question for an absolute towing-tank measurement of a single. None is
+accessible here: [D11] (local) reports unsteady comparisons, not a steady curve; Day, Campbell, Clelland & Cichowicz
+(2011, Proc. IMechE P 225:282) towed a full-scale single, but its full text is paywalled and open copies refused
+automated fetches; the secondary sources disagree on still air's share ([K13]: about 13 % of total at racing speed;
+Dudhia's rowing-physics notes: "a few %" of water resistance). The same paper's abstract gives the one sourced
+unsteady figure, "around 3 per cent" on the total mean resistance, without saying relative to what: H64, a candidate,
+not adopted. The audit stays open on DATA_REQUESTS #20 (a library copy, or the author on the user's approval).
+
+## 292. The muscle check on the ladder's own stroke, with the hip read as §268 defined it (2026-12-07)
+
+**What was open.** Since §286 the muscle check (`research/crew/muscle_capacity.py`) had run its own approximation of
+rung 2 (the population force mapped by drive progress) on flags set one by one, not the stroke the ladder validates
+(S17). It also read Anderson et al. (2007)'s hip strength on the model's lumped trunk-to-thigh angle, which §268 had
+shown is not the anatomical hip (lumbar spine and pelvis included, 67–180°); the trunk's muscle model had moved to the
+anatomical angle there, the muscle check had not (one quantity, two definitions).
+
+**1. The stroke.** `muscle_capacity.py --ladder` takes the ladder's rung 2 itself: `rung2_population` on
+`research_configuration()`, 10 strokes, the last stroke's log (clock, handle force, hull acceleration) through the
+inverse dynamics. The inverse-dynamics hip moment was checked against the trunk simulator's own on the older path
+(`--check-hip`): rms 0.00 N·m of a 326 N·m peak. The posture, catch, oar and force-velocity flags are refused with
+`--ladder`: they are the profile's.
+
+**2. The hip, one definition.** `rung2_trunk_modules.anatomical_hip` (Telfer et al. 2023's finish and catch, 41.4° and
+120.8°, mapped linearly from the stroke's trunk-thigh range) is now a module function; the trunk modules and the muscle
+check both call it, and the muscle check credits Silder et al. (2007)'s passive hip on it (extensor-positive, knee
+flexion included; 52 N·m peak at the catch). Beyond each Anderson curve's tested angle the strength is held at the last
+tested value (placeholder B1, as the trunk modules hold the hip); `--hip-angle lumped` and `--beyond-tested cosine`
+reproduce the older readings. Pinned by `tests/unit/test_hip_angle_one_definition.py`.
+
+**3. Results on the ladder's stroke** (required activation, 1 = maximal voluntary; `muscle_ladder_s292_*.log`,
+`crew/muscle_capacity_ladder_footseat{,_lumped,_cosine}.json`):
+
+| reading | [CR06] hip | knee | elbow | [BR24] hip | knee | elbow |
+|---|---|---|---|---|---|---|
+| lumped angle, cosine beyond tested (as run to §291) | 2.06 (76 %) | 1.46 (1 %) | 0.59 | inf (85 %) | inf (12 %) | 0.19 |
+| lumped angle, held | 1.32 (23 %) | 0.16 | 0.59 | 1.73 (36 %) | 0.26 | 0.19 |
+| anatomical angle + passive hip, cosine | 0.98 | 1.46 (1 %) | 0.59 | 1.54 (47 %) | inf (12 %) | 0.19 |
+| **anatomical angle + passive hip, held (the sourced definition)** | **0.95** | **0.16** | **0.59** | **1.33 (19 %)** | **0.26** | **0.19** |
+
+Peak (share of the drive above 1). Hip moments 315 / 493 N·m, both at mid-drive (0.54 / 0.53 s); stretcher peaks
+706 / 1084 N; shoulder 148 / 234 N·m (its strength unsourced).
+
+**Reading.** The "infinite" activations were the cosine strength fits carried past their tested angles to zero (the
+knee at the catch, 139–145° against data to 103°), and the hip's 2.06 was §268's definition mismatch again. On the
+sourced definition **the single sculler's stroke is feasible in every group** (hip 0.95 at mid-drive). **The stronger
+athlete's hip needs up to 1.33× the population-mean strength of his group for 19 % of the drive.** That strength is a
+population mean (Anderson's young men, scaled by weight × height), while the ladder drives him with the population's
+muscles × 1.393 to his measured power; a strength 1.33× the group mean in a man whose measured power is 1.39× the
+population's drive law is plausible, but no measurement of his strength exists and none is fitted (the rule against
+single-athlete fits). Both readings still rest on hip angles 76–80 % outside Anderson's tested range (to 75°) and
+the knee 42 % outside its range: **the strength data at a rower's catch angles (DATA_REQUESTS #13) remain the binding
+item**, now for the hip at mid-drive rather than an extrapolation artefact at the catch. S17's muscle-check instance
+is closed: the check runs on the validated stroke.

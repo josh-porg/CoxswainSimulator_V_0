@@ -136,6 +136,20 @@ def silder_passive_hip_extension(h, k, sides=2):
     return -sides * flexor
 
 
+def anatomical_hip_slope(th_stroke):
+    """d(anatomical hip)/d(trunk-thigh angle) of :func:`anatomical_hip` along a stroke's trunk-thigh angles."""
+    lo, hi = float(np.min(th_stroke)), float(np.max(th_stroke))
+    return np.radians(TELFER_HIP_CATCH_DEG - TELFER_HIP_FINISH_DEG) / max(hi - lo, 1e-9)
+
+
+def anatomical_hip(h, th_stroke):
+    """The model's trunk-thigh angle ``h`` mapped onto the population's anatomical hip (§268, H47): linear from the
+    stroke's smallest to largest trunk-thigh angle (``th_stroke``) onto Telfer et al. 2023's hip at the finish and at
+    the catch. The one definition: the trunk modules and the muscle check both read it (§292)."""
+    return np.radians(TELFER_HIP_FINISH_DEG) + (np.asarray(h, float) - float(np.min(th_stroke))) * \
+        anatomical_hip_slope(th_stroke)
+
+
 class TrunkMuscles:
     """The hip moment from the trunk extensor and flexor modules, calibrated on a reference hip moment; with
     ``PASSIVE`` the passive hip moment (Silder et al. 2007) acts too and the modules are calibrated on the rest."""
@@ -213,14 +227,10 @@ class TrunkMuscles:
         return 25.0 + (full - 25.0) * (np.exp(DOLAN_K * f) - 1.0) / (np.exp(DOLAN_K) - 1.0)
 
     def _anat_slope(self):
-        lo, hi = float(np.min(self.th)), float(np.max(self.th))
-        return np.radians(TELFER_HIP_CATCH_DEG - TELFER_HIP_FINISH_DEG) / max(hi - lo, 1e-9)
+        return anatomical_hip_slope(self.th)
 
     def anatomical_hip(self, h):
-        """The model's trunk-thigh angle mapped onto the population's anatomical hip (§268, H47): linear from the
-        stroke's smallest to largest trunk-thigh angle onto Telfer et al. 2023's hip at the finish and at the catch."""
-        lo = float(np.min(self.th))
-        return np.radians(TELFER_HIP_FINISH_DEG) + (h - lo) * self._anat_slope()
+        return anatomical_hip(h, self.th)
 
     def __call__(self, tau, c, td):
         cols = self._cols(tau, c, td)
