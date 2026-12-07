@@ -1,0 +1,35 @@
+# The model reference
+
+**What the research model is today**, one chapter per subsystem: its equations, parameters with their sources,
+figures, results, limits and open questions. It is the place to read the mathematics. Chapters are rewritten when the
+model changes; they are not appended to. The chronological record of how each part was found, tested and replaced
+stays in [SOURCES](../SOURCES.md). Each chapter ends with a history table pointing into it, marking which sections
+are current and which are superseded.
+
+**Shipped game vs research model.** The frozen shipped trainer uses the `shipped` physics profile. Everything here is
+the `research` profile unless a chapter says otherwise (`coxswain/physics.py`, `PhysicsProfile`; accuracy fixes go
+to the research profile).
+
+| chapter | covers | state |
+|---|---|---|
+| 0 · Overview and notation | the coupled system (hull, oars, blades, crew, water); state variables; profiles; conventions and symbols used throughout | planned |
+| 1 · Hull and water | 6-DOF rigid hull; resistance (viscous, wave, shallow water); damping (from DAMPING.md); wind; the oars carried on the hull | planned |
+| 2 · Oar and blade | the dynamic oar; shaft bending; the blade law (cross-flow normal, slip); entry and exit; blade areas | planned |
+| 3 · Rower body and stroke | the multi-clock body; rungs 1–2; segment clocks, travels and the hand chain; the generated stroke; the recovery handover | planned |
+| [4 · Muscles, passive tissues and the muscle check](04_muscles.md) | strength surfaces; passive hip, lumbar and elbow moments; the anatomical hip; the muscle check; excitation optimisation; the EMG timing gate | **written (pilot), 2026-12-07** |
+| 5 · Validation | the ladder's criteria, bands and current state, with figures; the scorecard; what each criterion tests | planned |
+| 6 · Water, weather and courses | current and depth fields, wind, the Charles and other courses; the race-day product's physics | planned |
+
+**Conventions for every chapter.**
+
+- **Opening box.** State date and the last SOURCES section folded in; code, data and tests.
+- **Equations in display maths.** Use `$$ … $$`, which GitHub renders. Every symbol goes in the chapter's notation
+  table or chapter 0's.
+- **Parameter tables.** Columns: value · source · SOURCES § · class (sourced / derived / fitted / chosen; the classes
+  of [PROVENANCE](../PROVENANCE.md)).
+- **Figures.** Each one is drawn by `research/docs/model_figures.py` from the code's own functions or a regenerable
+  result, never by hand, and is regenerated when the model changes. Athletes appear as [CR06] (single sculler) and
+  [BR24] (stronger athlete). Plotted curves are model outputs or published data, never a private recording.
+- **Results tables.** They quote the SOURCES section they come from.
+- **Open questions.** Point to OPEN_ITEMS_REVIEW, DATA_REQUESTS or the user's pending decisions.
+- **History table.** Lists the SOURCES sections behind the chapter, each marked current, superseded or context.

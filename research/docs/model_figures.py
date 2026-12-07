@@ -1,0 +1,177 @@
+"""Figures for the model reference (docs/model/). Each figure is drawn from the code's own functions or from a committed
+or regenerable result, so a figure changes when the model does: rerun after any change it depicts.
+
+    PYTHONPATH=. .venv/Scripts/python.exe research/docs/model_figures.py [--only muscles]
+
+Writes PNGs to docs/figures/. Inputs from data/local are model outputs (derived numbers), never athlete recordings.
+"""
+import argparse
+import json
+import os
+import sys
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "research", "crew"), os.path.join(ROOT, "research", "biorow"),
+                os.path.join(ROOT, "research", "blade")]
+OUT = os.path.join(ROOT, "docs", "figures")
+LOCAL = os.path.join(ROOT, "data", "local", "crew")
+
+# one categorical order everywhere (validated reference palette, slots 1-3); text in ink, never in series colour
+CR06, BR24, THIRD = "#257de0", "#f47230", "#00b894"
+INK, INK2, GRID, BAND = "#191919", "#666666", "#e6e6e6", "#f1f1f1"
+plt.rcParams.update({
+    "font.size": 9, "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2,
+    "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.spines.top": False,
+    "axes.spines.right": False, "lines.linewidth": 2.0, "savefig.dpi": 160, "savefig.bbox": "tight",
+    "legend.frameon": False, "axes.titlesize": 9.5, "axes.titleweight": "bold", "axes.titlelocation": "left"})
+
+
+def save(fig, name):
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, name)
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+    print("->", os.path.relpath(path, ROOT))
+
+
+def label_end(ax, x, y, text, color=INK):
+    ax.annotate(text, (x[-1], y[-1]), xytext=(4, 0), textcoords="offset points", va="center", color=color, fontsize=8.5)
+
+
+# --------------------------------------------------------------------------------------------------- muscles
+def fig_strength():
+    """Anderson et al. (2007): the torque-angle and torque-velocity factors, with the tested angle range."""
+    from coxswain.crew import joint_muscles as J
+    import muscle_capacity as MC
+    fig, ax = plt.subplots(1, 2, figsize=(8.4, 3.0))
+    th = np.linspace(-0.6, 2.4, 300)
+    for ex, col, lab in (("HE", CR06, "hip extension"), ("KE", BR24, "knee extension")):
+        jt = J.anderson(ex, "M18-25", 75.0, 1.80, passive=False)
+        ax[0].plot(np.degrees(th), jt.angle_factor(th), color=col)
+        label_end(ax[0], np.degrees(th), jt.angle_factor(th), lab)
+    for joint, y in (("hip", 1.13), ("knee", 1.07)):
+        lo, hi = MC.TESTED[joint]
+        ax[0].plot([np.degrees(lo), np.degrees(hi)], [y, y], color=INK2, lw=4, solid_capstyle="butt", alpha=0.45)
+        ax[0].text(np.degrees(hi) + 3, y, "%s: angles tested" % joint, color=INK2, fontsize=7.5, va="center")
+    ax[0].set(xlabel="joint flexion, deg (0 = anatomical)", ylabel="cos C₂(θ − C₃), floored at 0", ylim=(0, 1.2),
+              xlim=(-35, 205), title="Torque–angle factor (men 18–25)")
+    w = np.linspace(-3, 8, 300)
+    for ex, col in (("HE", CR06), ("KE", BR24)):
+        jt = J.anderson(ex, "M18-25", 75.0, 1.80, passive=False)
+        ax[1].plot(w, jt.velocity_factor(w), color=col)
+        label_end(ax[1], w, jt.velocity_factor(w), {"HE": "hip ext.", "KE": "knee ext."}[ex])
+    ax[1].axvline(0, color=INK2, lw=0.8)
+    ax[1].text(-2.9, 0.08, "eccentric", color=INK2, fontsize=7.5)
+    ax[1].text(0.2, 0.08, "concentric", color=INK2, fontsize=7.5)
+    ax[1].set(xlabel="joint speed ω, rad/s (+ shortening)", ylabel="f(ω)", ylim=(0, 1.2), xlim=(-3, 10),
+              title="Torque–velocity factor (eqs 8–9)")
+    save(fig, "muscles_strength_factors.png")
+
+
+def fig_passive():
+    """The three sourced passive moments: Silder's hip, Dolan's lumbar spine, Chen's elbow end range."""
+    import rung2_trunk_modules as TM
+    import csv
+    fig, ax = plt.subplots(1, 3, figsize=(11.4, 3.1))
+    fig.subplots_adjust(wspace=0.38)
+    hm, hx = np.radians(np.linspace(30, 100, 150)), np.radians(np.linspace(100, 125, 60))
+    for kdeg, col, lab in ((30.0, CR06, "knee 30°"), (120.0, BR24, "knee 120°")):
+        m = TM.silder_passive_hip_extension(hm, np.radians(kdeg))
+        ax[0].plot(np.degrees(hm), m, color=col)
+        mx = TM.silder_passive_hip_extension(hx, np.radians(kdeg))
+        ax[0].plot(np.degrees(hx), mx, color=col, ls=":")
+        label_end(ax[0], np.degrees(hx), np.minimum(mx, 290), lab)
+    ax[0].axvspan(100, 125, color=BAND, lw=0)
+    ax[0].text(101, 280, "fit\nextrapolated", color=INK2, fontsize=7.5, va="top")
+    ax[0].set(xlabel="anatomical hip flexion, deg", ylabel="N·m, extensor +, both legs", xlim=(30, 150),
+              ylim=(-40, 300), title="Hip (Silder et al. 2007)")
+    f = np.linspace(0, 1, 200)
+    for sex, col, lab in (("M", BR24, "men"), ("F", CR06, "women")):
+        full = TM.DOLAN1994_FULL_FLEXION_NM[sex]
+        m = 25.0 + (full - 25.0) * (np.exp(TM.DOLAN_K * f) - 1.0) / (np.exp(TM.DOLAN_K) - 1.0)
+        ax[1].plot(100 * f, m, color=col)
+        label_end(ax[1], 100 * f, m, lab)
+    ax[1].axvspan(100 * TM.LUMBAR_FRACTION_FINISH, 100 * TM.LUMBAR_FRACTION_CATCH, color=BAND, lw=0)
+    ax[1].text(42, 105, "the stroke's\nrange (catch 90 %)", color=INK2, fontsize=7.5, va="top")
+    ax[1].set(xlabel="lumbar flexion, % of full", ylabel="N·m, extensor +", xlim=(0, 118), ylim=(0, 130),
+              title="Lumbar spine (Dolan et al. 1994)")
+    rows = [r for r in csv.DictReader(l for l in open(os.path.join(ROOT, "data", "literature",
+                                                                    "chen1986_elbow_hyperextension.csv"),
+                                                       encoding="utf-8") if not l.startswith("#"))]
+    a = np.linspace(0, 20, 100)
+    P = np.vstack([np.ones_like(a), a, a ** 2, a ** 3])
+    subj = np.array([[float(r[k]) for k in ("c1", "c2", "c3", "c4")] for r in rows if r["subject"].isdigit()])
+    curves = subj @ P
+    ax[2].fill_between(a, curves.min(0), curves.max(0), color=CR06, alpha=0.15, lw=0)
+    mean = np.array([float(rows[-2][k]) for k in ("c1", "c2", "c3", "c4")]) @ P
+    ax[2].plot(a, mean, color=CR06)
+    ax[2].annotate("mean of 10 men", (a[60], mean[60]), xytext=(-70, 22), textcoords="offset points", color=INK,
+                   fontsize=8.5, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6))
+    ax[2].annotate("subjects' range", (a[85], curves.max(0)[85]), xytext=(-85, 6), textcoords="offset points",
+                   color=INK2, fontsize=8)
+    ax[2].set(xlabel="angle past full extension α, deg", ylabel="N·m, flexor +", xlim=(0, 20), ylim=(0, 35),
+              title="Elbow end range (Chen 1986)")
+    save(fig, "muscles_passive_moments.png")
+
+
+def fig_hip_stroke(path=os.path.join(LOCAL, "muscle_capacity_ladder_footseat.json")):
+    """The hip on the ladder's own stroke: the demand, the passive hip, and what passive plus full activation gives."""
+    if not os.path.exists(path):
+        print("skip hip stroke (no %s; run muscle_capacity.py --ladder)" % path)
+        return
+    d = json.load(open(path, encoding="utf-8"))
+    fig, ax = plt.subplots(1, 2, figsize=(9.0, 3.1), sharey=True)
+    for i, (name, col, title) in enumerate((("cr06", CR06, "[CR06], single sculler"),
+                                            ("br24", BR24, "[BR24], stronger athlete"))):
+        s = d[name]["series"]
+        t = np.asarray(s["t"], float)
+        x = (t - t[0]) / (t[-1] - t[0])
+        M, Ph, a = (np.asarray(s[k], float) for k in ("hip_ext", "hip_passive", "a_hip"))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            C = np.where(np.abs(a) > 1e-6, (M - Ph) / a, np.nan)
+        ok = np.isfinite(C)
+        C = np.interp(np.arange(len(C)), np.flatnonzero(ok), C[ok])
+        A = ax[i]
+        A.plot(x, Ph + C, color=INK2, lw=1.2, ls="--")
+        A.plot(x, M, color=col)
+        A.plot(x, Ph, color=THIRD, lw=1.5)
+        over = M > Ph + C
+        A.fill_between(x, Ph + C, M, where=over, color=col, alpha=0.25, lw=0)
+        A.axhline(0, color=INK2, lw=0.8)
+        A.set(title=title, xlabel="fraction of the stroke cycle (from the catch)", xlim=(0, 1))
+        k = int(np.argmax(M))
+        A.annotate("demand M", (x[k], M[k]), xytext=(-62, 2), textcoords="offset points", fontsize=8.5, color=INK)
+        j = int(np.argmin(np.abs(x - 0.75)))
+        A.annotate("passive hip", (x[j], Ph[j]), xytext=(0, 8), textcoords="offset points", fontsize=8, color=INK)
+        j = int(np.argmin(np.abs(x - 0.62)))
+        A.annotate("passive + full activation", (x[j], (Ph + C)[j]), xytext=(-20, 10), textcoords="offset points",
+                   fontsize=8, color=INK2)
+        hip = d[name]["hip"]
+        A.text(0.98, 0.04, "peak activation %.2f" % hip["peak_activation"], transform=A.transAxes, ha="right",
+               color=INK, fontsize=8)
+    ax[0].set_ylabel("hip extensor moment, N·m (both sides)")
+    save(fig, "muscles_hip_on_ladder_stroke.png")
+
+
+GROUPS = {"muscles": (fig_strength, fig_passive, fig_hip_stroke)}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--only", choices=sorted(GROUPS), default=None)
+    a = ap.parse_args()
+    for g, fns in GROUPS.items():
+        if a.only in (None, g):
+            for fn in fns:
+                fn()
+
+
+if __name__ == "__main__":
+    main()

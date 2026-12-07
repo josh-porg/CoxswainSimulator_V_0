@@ -1,5 +1,8 @@
 # Project management — the master index
 
+*For a reader's map of the documents, by layer, see [docs/README.md](README.md) (2026-12-07). This file is the
+record-keeping side: what to update when work happens.*
+
 *Read this first. It says which document holds what, who keeps it current, and what
 has to be updated when work happens. Last reviewed 2026-10-25.*
 
