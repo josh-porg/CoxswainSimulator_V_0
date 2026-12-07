@@ -17550,3 +17550,10 @@ swept to show the result does not depend on it.
 trunk one rigid segment, the trunk-thigh moment passes through the hip and the lumbar joint in series: each joint's
 structures carry it whole, so the lumbar passive moment relieves the lumbar extensors, not the hip's. The muscle
 check (§292) credits only the hip's passive moment. Recorded in OPEN_ITEMS_REVIEW for a decision on the trunk modules.
+
+**Shoulder-extension strength, searched (2026-12-07).** No torque–angle–velocity surface for shoulder extension was
+found (Frey-Law's group published the knee and elbow, 2012, the wrist and ankle later; Looft & Frey-Law 2015 compare
+surface forms on elbow and knee only). Isokinetic norms exist at single speeds: young men about 99 N·m per side at
+60°/s (1.22 N·m/kg; a 1,647-man study cited second-hand, not verified), extension the strongest shoulder motion in a
+50-adult Cybex study. Against the ladder stroke's 148 / 233 N·m (both arms) that is the right order, but it has no
+angle dependence, and rowing's shoulder works from ~90° of flexion to behind the trunk. Added to DATA_REQUESTS #13.
