@@ -17503,3 +17503,50 @@ single-athlete fits). Both readings still rest on hip angles 76–80 % outside A
 the knee 42 % outside its range: **the strength data at a rower's catch angles (DATA_REQUESTS #13) remain the binding
 item**, now for the hip at mid-drive rather than an extrapolation artefact at the catch. S17's muscle-check instance
 is closed: the check runs on the validated stroke.
+
+## 293. Stage 3's timing gate read on the ladder's own stroke; the elbow's passive moment: the central range sourced, the end range not yet (2026-12-07)
+
+**1. The gate on the stroke the ladder validates.** Stage 3's gate is that legs, trunk and arms each follow their EMG
+by 50–100 ms (an excitation-to-force delay). Every earlier timing result (§274–286) used the muscle check's own
+approximation of rung 2; §292 put the check on the ladder's stroke, so the demands are now the validated stroke's
+(`muscle_capacity_ladder_footseat.json`). Excitations solved per joint (agonist and antagonist, first-order
+activation, nothing fitted to EMG; `limb_excitation_optimisation.py`, `trunk_excitation_optimisation.py --demands`
+(new: the ladder stroke's hip moment on §292's anatomical angle with Silder's passive hip), `triceps_long_head.py`),
+compared with Pitto et al. 2024's on-water EMG and Vieira et al. 2020's vasti; [CR06] / [BR24]:
+
+| group | demand or solved excitation: centroid in the drive | EMG centroid | best r, EMG lead | gate |
+|---|---|---|---|---|
+| shoulder extension vs posterior deltoid | 59 / 60 % | 52 % | 0.77 / 0.79 at 77 / 83 ms | **within** |
+| trunk extensors | 48 / 51 % | 39 % | 0.91 / 0.87 at 175 / 198 ms | shape right, ~100 ms late |
+| knee extensors | 23 / 31 % | 40 % | none positive at any lag | early, shape wrong |
+| elbow flexors | 47 / 27 % | 50 % | 0.63 / 0.54 at +420 / +384 ms | no |
+| elbow extensors | 74 / 77 % | 34 % | 0.90 / 0.85 at +413 / +384 ms | late |
+
+Logs `crew/logs/limb_s293_ladder.log`, `trunk_s293_ladder.log`, `triceps_s293_ladder.log`. **Reading.** The shoulder,
+which carries the handle force, passes. The legs load at the catch (the knee demand peaks there) and the trunk about
+100 ms after its EMG: on the ladder's stroke the sequence is legs early, trunk late. The elbow's demand follows the
+prescribed draw (Pitto et al.'s elbow law), which is what stage B releases. The gate stays open.
+
+**2. Stage B's design, corrected.** §285 designed the elbow as the coordinate joining τ and φ with
+Q_φ = τ_e ∂θ_e/∂φ. With the shoulder on τ and the hand on the handle's arc, the arm's remaining freedom is φ, and the
+generalised force along it is **τ_e ∂θ_e/∂φ + τ_s ∂θ_s/∂φ**: the shoulder's extensors (posterior deltoid, latissimus)
+act too, and they are what carries the handle force (part 1: 148 / 233 N·m peak, timed on the deltoid's EMG). The
+elbow alone would put the whole handle force through a frictionless shoulder. Stage B therefore needs a sourced
+shoulder-extension strength as well (the muscle check reports that moment with its strength unsourced).
+
+**3. The elbow's passive moment.** Downloaded (open; `data/local/literature/kodek_munih_passive_elbow/`): Kodek & Munih
+(2003), *Technology and Health Care* 11(2):89–103, 6 healthy men, an industrial robot moving the relaxed arm at
+≤ 0.3 rad/s, EMG confirming no activity. Elbow passive moment over ~10–105° of flexion: within about ±1–4 N·m,
+dependent on the shoulder angle (two-joint biceps and triceps), standard deviation 0.4–1.1 N·m. Against the elbow's
+10–50 N·m demands it is negligible in the central range. Their motions **never reached the joint's limits**, so the
+end-range stiffening at full extension (the "arms held long" of the leg drive) is not in it. Engin & Chen (1987),
+*J. Biomech. Eng.* 109(4):318–323 (doi:10.1115/1.3138687), measured exactly that (ten men, resistance past full
+extension, a functional form for body models) but is paywalled; the same group's US Air Force report (DTIC ADA182574,
+"Human Joint Articulation and Motion-Resistive Properties") may carry it openly, but DTIC was down for maintenance
+(2026-12-07): retry. Until then, the extension limit can be a stiff one-sided stop (bone on bone), with its stiffness
+swept to show the result does not depend on it.
+
+**Observation, not changed.** The trunk modules (§271) credit the lumbar spine's passive moment at the hip. With the
+trunk one rigid segment, the trunk-thigh moment passes through the hip and the lumbar joint in series: each joint's
+structures carry it whole, so the lumbar passive moment relieves the lumbar extensors, not the hip's. The muscle
+check (§292) credits only the hip's passive moment. Recorded in OPEN_ITEMS_REVIEW for a decision on the trunk modules.

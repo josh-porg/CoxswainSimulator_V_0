@@ -82,6 +82,43 @@ def solve(name, boat, M):
                 P=P, D=float(boat.timing.drive_fraction) * P)
 
 
+def solve_demands(name, d):
+    """As :func:`solve`, on a muscle check's logged stroke (``muscle_capacity.py --ladder``: the ladder's own rung 2;
+    §293): its inverse-dynamics hip moment (extensor-positive), the anatomical hip angle and Silder's passive hip as that
+    check defines them (§292). The lumbar spine's passive moment (§271) is not credited: it acts at the lumbar joint,
+    in series with the hip, not at the hip."""
+    from coxswain.crew import joint_muscles as J
+    from drive_window import drive_window
+    s = {k: np.asarray(v, float) for k, v in d["series"].items()}
+    ok = np.isfinite(s["hip_ext"])
+    s = {k: v[ok] for k, v in s.items()}
+    t = s["t"]
+    D = float(t[drive_window(s["F"])[1]])
+    P = D / PITTO2024_FINISH                                       # the cycle on the EMG's drive fraction
+    g = TM.RM.MC.GROUP[name]
+    HE = J.anderson("HE", g, d["mass"], d["stature"], passive=False)
+    HF = J.anderson("HF", g, d["mass"], d["stature"], passive=False)
+    taus = np.linspace(0.0, P, N, endpoint=False)
+    th = np.clip(np.interp(taus, t, s["th_hip"], period=P), *TM.RM.TESTED["hip"])
+    w = -np.interp(taus, t, s["w_hip"], period=P)                  # d(flexion)/dt (w_hip is extension-positive)
+    TE = np.array([float(np.ravel(HE.max_active(a, -b))[0]) for a, b in zip(th, w)])
+    TF = np.array([float(np.ravel(HF.max_active(a, b))[0]) for a, b in zip(th, w)])
+    PAS = np.interp(taus, t, s["hip_passive"], period=P)
+    Y = np.interp(taus, t, s["hip_ext"], period=P)
+    L = activation_matrix(N, P / N, TAU_ACT)
+    sc = max(np.std(Y), 1.0)
+    eps = 1e-3
+    A = np.vstack([np.hstack([TE[:, None] * L, -TF[:, None] * L]) / sc, np.sqrt(eps) * np.eye(2 * N)])
+    b = np.concatenate([(Y - PAS) / sc, np.zeros(2 * N)])
+    res = lsq_linear(A, b, bounds=(0.0, 1.0), method="trf", lsmr_tol="auto", max_iter=2000)
+    eE, eF = res.x[:N], res.x[N:]
+    aE, aF = L @ eE, L @ eF
+    Mfit = aE * TE - aF * TF + PAS
+    r2 = 1.0 - np.sum((Y - Mfit) ** 2) / np.sum((Y - Y.mean()) ** 2)
+    return dict(taus=taus, eE=eE, eF=eF, aE=aE, aF=aF, TE=TE, TF=TF, PAS=PAS, Y=Y, Mfit=Mfit, r2=float(r2), sigma=1.0,
+                P=P, D=D)
+
+
 def validate(sol):
     """The solved excitations against Pitto et al. 2024's EMG: peak, centroid, correlation at the best lag."""
     mods = Modules.pitto2024()
@@ -176,7 +213,28 @@ def main():
     ap.add_argument("--strokes", type=int, default=8)
     ap.add_argument("--delays", type=float, nargs="+", default=[0.0, 0.1])
     ap.add_argument("--athletes", nargs="+", default=["cr06", "br24"])
+    ap.add_argument("--demands", default=None,
+                    help="solve on a muscle check's logged stroke instead (e.g. data/local/crew/"
+                         "muscle_capacity_ladder_footseat.json, the ladder's own rung 2; §293); no forward gate")
     a = ap.parse_args()
+    if a.demands:
+        d = json.load(open(a.demands))
+        res = {}
+        for n in a.athletes:
+            sol = solve_demands(n, d[n])
+            val = validate(sol)
+            print("%s: solved excitations reproduce the ladder stroke's hip moment to r^2 %.3f; peak activations "
+                  "extensors %.2f, flexors %.2f" % (n, sol["r2"], sol["aE"].max(), sol["aF"].max()), flush=True)
+            for mod, v in val.items():
+                print("   %-16s solved peak %3.0f %% / centroid %3.0f %% of the drive; EMG peak %3.0f %% / centroid "
+                      "%3.0f %%; r %.2f at zero lag, %.2f at %+.0f ms" % (
+                          mod, 100 * v["peak"], 100 * v["centroid"], 100 * v["emg_peak"], 100 * v["emg_centroid"],
+                          v["r_zero"], v["r_best"], v["lag_ms"]), flush=True)
+            res[n] = dict(r2=sol["r2"], validation=val, peak_activation=(float(sol["aE"].max()), float(sol["aF"].max())))
+        path = os.path.join(RT.OUT, "trunk_excitation_optimisation_%s" % os.path.basename(a.demands))
+        json.dump(res, open(path, "w"), indent=1, default=float)
+        print("wrote", path)
+        return
     TM.ANATOMICAL, TM.PASSIVE, TM.PASSIVE_LUMBAR = True, True, True
     res = {n: athlete(n, a.strokes, a.delays) for n in a.athletes}
     path = os.path.join(RT.OUT, "trunk_excitation_optimisation.json")
