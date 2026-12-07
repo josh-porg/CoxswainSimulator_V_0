@@ -229,7 +229,7 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 
 | setting | value | source | class | SOURCES |
 |---|---|---|---|---|
-| equations of motion | Formaggia eq. (14), generalised to 6-DOF | [F09] | sourced | §1 |
+| equations of motion | Formaggia eq. (14), generalised to 6-DOF | [F09] | derived | §1 |
 | single hull | 8.20 × 0.285 × 0.125 m, 15 kg, 66 kg·m² pitch | [F09] §7 | sourced (validation hull) | §1, §5 |
 | shape coefficient C_dX | 0.01 | [F09] §6.1 | sourced | §5 |
 | friction line | ITTC 1957 | ITTC | sourced | §5 |
@@ -237,12 +237,12 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 | wave term | Sretenskii's finite-depth integral on the offsets | Wehausen & Laitone eq. 20.69 | derived | §66, §166 |
 | cross-flow C_D | lateral 0.60, vertical 0.80 | `ResistanceCoefficients` defaults | chosen (not traced) | — |
 | added mass | strip theory, semi-elliptic sections; Lamb's k₁ in surge | Lamb; Newman; Korotkin | derived | §35 |
-| Munk factor | 0.50 | literature; refitted 0.49–0.50 | sourced, re-checked | §36, §169 |
+| Munk factor | 0.50 | the literature value; refitted to a coxswain's ~3 deg/s full-helm authority, 0.49–0.50 | fitted ([CALIBRATION_REGISTER](../CALIBRATION_REGISTER.md)) | §36, §169 |
 | radiation amplitude ratio Ā | 0.55 | Faltinsen's curves (0.4–0.7) | chosen | §110, §166 |
 | roll damping | Ikeda lift + Kato friction (printed) | Falzarano et al. 2015's reprint | sourced | §110, §166 |
 | air | [K13] split 50/35/15; areas from still air 13 % at 5.2 m/s; only the excess over still air charged | [K13] | sourced | §69, §176, §291 |
 | fin law | Whicker & Fehlner eq. [1], reflection 2.0, C_Dc 0.80 | [WF58] | sourced | §168, §169 |
-| oars on the hull | the rig's oar mass in M_t and the displacement | — | physical | §288 |
+| oars on the hull | the rig's oar mass in M_t and the displacement | — | derived | §288 |
 | water | fresh, 15 °C | — | chosen | §289 |
 
 ## 1.10 Open questions

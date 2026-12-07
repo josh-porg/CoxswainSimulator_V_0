@@ -344,6 +344,51 @@ def fig_ladder_history():
     save(fig, "validation_ladder_history.png")
 
 
+# --------------------------------------------------------------------------------------------------- overview
+def fig_coupled_system():
+    """The research model as a coupled system: the subsystems, what passes between them, and the chapter for each."""
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+
+    fig, ax = plt.subplots(figsize=(9.6, 5.4))
+    ax.set(xlim=(0, 100), ylim=(0, 60))
+    ax.axis("off")
+    boxes = {  # name: (x, y, w, h, title, lines, chapter)
+        "env": (2, 44, 30, 13, "Water, weather, course", "depth h(x, y) · current\nwind at 10 m · temperature", "ch. 6"),
+        "hull": (36, 22, 28, 16, "Hull", "rigid body, 6 DOF\nstate: G_h, attitude, v, ω", "ch. 1"),
+        "oar": (70, 40, 28, 17, "Oars and blades", "angle φ, rate φ̇ per oar\nshaft bend · blade wetting", "ch. 2"),
+        "crew": (70, 3, 28, 17, "Crew", "joint chain on segment clocks\nstroke clock τ, τ′ (rung 2)", "ch. 3"),
+        "mus": (36, 3, 28, 13, "Muscles (diagnostic)", "joint demands vs strength\nEMG timing gate", "ch. 4"),
+        "val": (2, 3, 30, 13, "Validation ladder", "27 criteria on two athletes\nband use, baseline", "ch. 5"),
+    }
+    ink = {"env": THIRD, "hull": CR06, "oar": BR24, "crew": INK, "mus": INK2, "val": INK2}
+    for k, (x, y, w, h, title, lines, ch) in boxes.items():
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3,rounding_size=1.2", fc="white",
+                                    ec=ink[k], lw=1.6))
+        ax.text(x + 1.2, y + h - 2.2, title, fontsize=9.5, fontweight="bold", color=INK, va="top")
+        ax.text(x + w - 1.0, y + h - 2.2, ch, fontsize=8, color=INK2, va="top", ha="right")
+        ax.text(x + 1.2, y + h - 6.0, lines, fontsize=8, color=INK, va="top", linespacing=1.35)
+
+    def arrow(p, q, text, xy, rad=0.0, ls="-", ha="center"):
+        ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=11, lw=1.1, color=INK2, ls=ls,
+                                     connectionstyle="arc3,rad=%s" % rad))
+        ax.text(*xy, text, fontsize=7.5, color=INK, ha=ha, va="center",
+                bbox=dict(fc="white", ec="none", pad=0.6))
+
+    arrow((32, 49), (44, 38.6), "resistance R(u, h), added mass,\ndamping, air on relative wind", (27, 39.5))
+    arrow((69.5, 45), (64.5, 34), "oarlock force\n(pin reaction)", (73, 34.5), ha="left")
+    arrow((64.5, 30), (69.5, 50), "", (0, 0), rad=-0.35)
+    ax.text(57.5, 46.5, "oarlock velocity\nthrough the water", fontsize=7.5, color=INK, ha="center",
+            bbox=dict(fc="white", ec="none", pad=0.6))
+    arrow((84, 20.5), (84, 39.5), "hands on the handle:\nhandle torque  ↔  φ", (85, 30), ha="left")
+    arrow((69.5, 12), (64.5, 24), "stretcher and seat forces,\nsegments' inertial reactions", (57, 19.5), ha="center")
+    arrow((32, 52), (69.5, 53), "current at the blade", (51, 55.2))
+    arrow((69.5, 8), (64.8, 8), "", (0, 0))
+    ax.text(67.2, 0.6, "joint moments", fontsize=7.5, color=INK, ha="center", va="center")
+    arrow((37, 24), (24, 16.8), "speed, IVV, power, force:\nmodel outputs, never fitted", (21, 22.5), ls="--")
+    ax.set_title("The research model: subsystems, couplings, and where each is described", loc="left")
+    save(fig, "overview_coupled_system.png")
+
+
 # --------------------------------------------------------------------------------------------------- hull
 def resistance_breakdown(speeds, depth=float("inf")):
     """The research single's steady resistance terms against speed, at its equilibrium waterline and level trim, by
@@ -410,7 +455,7 @@ def fig_resistance():
           % (props.wetted_area, props.transverse_area, boat.length, water[i], still_air[i]))
 
 
-GROUPS = {"hull": (fig_resistance,), "muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history)}
+GROUPS = {"overview": (fig_coupled_system,), "hull": (fig_resistance,), "muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history)}
 
 
 def main():
