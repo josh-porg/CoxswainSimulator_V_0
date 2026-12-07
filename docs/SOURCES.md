@@ -17613,3 +17613,38 @@ there, that is a failure to report, not a regime to model.
 **Not used.** A 2019 *Frontiers in Bioengineering and Biotechnology* paper (doi:10.3389/fbioe.2019.00419) reproduces
 an Engin-type passive elbow model as two exponentials. It is a second-hand form, and the primary table above is
 used instead.
+
+## 295. The lumbar passive moment at the hip: what the choice changes (2026-12-07; for the user's decision, nothing changed)
+
+§293 noted that the trunk modules (§271) subtract the lumbar spine's passive moment (Dolan, Mannion & Adams 1994)
+from the hip moment, as if hip and lumbar joint were in parallel. With a rigid trunk they are in series. The user
+asked for more information before deciding. `research/crew/trunk_series_lumbar.py` reads the muscle check's ladder
+stroke (§292) three ways. Lumbar flexion at the catch is bracketed at 80 / 90 / 100 % of full; 90 % is the default.
+
+| | [CR06] | [BR24] |
+|---|---|---|
+| trunk-thigh moment M, peak | 314 N·m | 492 N·m |
+| Silder's passive hip: catch / drive mean | 46 / 33 N·m | 52 / 33 N·m |
+| Dolan's passive lumbar: catch / drive mean (80–100 %) | 34–69 / 31–51 N·m | 44–120 / 36–73 N·m |
+| hip activation peak, hip passive only (series; the muscle check) | 0.94 | 1.33 (18 % of drive > 1) |
+| hip activation peak, both passives (lumped; §271) | 0.83–0.84 | 1.21–1.24 (13 % > 1) |
+| back extensors' active share in series, M − P_lumbar, peak | 275–285 N·m | 451–461 N·m |
+
+**Readings.**
+1. On the hip's feasibility the choice is worth about 0.1 of activation. It does not change either verdict.
+2. The choice matters for the trunk's timing. Without the lumbar credit, the active demand peaks earlier, at the
+   catch. §293 measured the trunk extensors' EMG leading that demand by 175 / 198 ms, about 100 ms beyond the gate.
+   With the credit, §271 and §274 put the lead at 69–97 ms.
+3. The trunk-extensor module is mixed. Its timing comes from Pitto et al.'s thoracic and lumbar erector spinae and
+   gluteus maximus (`coxswain/crew/excitation.MODULE_MUSCLES`). Its strength is Anderson's hip extension.
+   Flexion-relaxation is the erector spinae's phenomenon. The lumbar credit is therefore physically right for two of
+   the module's three muscles, but it is applied against the hip's equation and the hip's strength.
+4. In series, the lumbar joint needs its own moment. That moment is smaller than M by about the horizontal spine force
+   times the joints' separation. With L5/S1 about 0.1 m above the hip (an assumption, unsourced here), that is
+   69 / 107 N·m at the peak, leaving roughly 210 / 350 N·m for the back extensors. Judging that needs a lumbar
+   extension strength, which the repository does not have.
+5. Dolan's 25 N·m floor is applied through the whole stroke, including the lay-back and the recovery (about
+   27–41 N·m mean). There the moment M is a flexor one (minimum −122 / −217 N·m), so the floor adds to the flexors'
+   demand. The paper (not in `data/local/literature/`) should be checked for what it gives at about 40 % of full
+   flexion.
+6. The ladder does not read the trunk modules, so no criterion changes under any option.
