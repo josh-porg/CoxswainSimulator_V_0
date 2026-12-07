@@ -199,7 +199,7 @@ twice and put an eight 9 % above its reference. In a dead calm the air term is z
 factor 1.0 and the thin-ship wave integral are all water-only. So on a still day the research model charges no air
 at all, about 10 N on a single at 4.5 m/s (Figure 1.1, dashed). Whether the model then carries a single's real total
 drag needs an absolute full-scale steady towing curve. Day, Campbell, Clelland & Cichowicz 2011 towed one; the paper
-is requested (DATA_REQUESTS #20). The secondary sources disagree on still air's share: about 13 % of the total in
+is requested (DATA_REQUESTS #21). The secondary sources disagree on still air's share: about 13 % of the total in
 [K13], "a few per cent" in Dudhia's notes. [CR06]'s drag constant agrees with the model's within 1 % (§1.4), which
 bounds the combined error for one athlete but does not separate water from air.
 

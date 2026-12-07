@@ -7,36 +7,38 @@ ladder).*
 
 ## The model under test
 
-**Since 2026-12-06 (R2, SOURCES §287) the model under test is the body-generated stroke**: `rung2_population.py
---research` reads the research profile's forward crew, in which the footboard is set for a held-arm catch and the
-hands follow the model's own shoulders (Pitto et al.'s elbow law, the sourced thoracic and scapular reach); no
-athlete's measured kinematics enter, and the population supplies the muscles only. R1's configuration, described in
-the next paragraph, is the cross-check (`--research --crew own-body`; `ladder_2026-12-06_s286.log`). The standing
-command is `research/validation/run_ladder.sh`; a change is moved onto the profile only when
-`research/validation/same_numbers.py` shows the profile reproducing the what-if.
+*Current as of 2026-12-07 (SOURCES §291). Every change to it is in the history below; the model itself is described in
+[chapters 2–3](model/README.md) of the model reference.*
 
-**Since SOURCES §288 (2026-12-06) every research hull carries its oars' mass** (`PhysicsProfile.oars_on_hull`; the
-stated boat masses leave the oars out). The ladder's hull-dependent standing inputs were regenerated under it: the
-four population runs, C1 (`c1_handle_force_s288.json`) and the scorecard (`scorecard_research_2026-12-06.log`, made by
-`research/validation/scorecard_log.py`); `run_ladder.sh` names them. A profile change that alters every boat cannot be
-gated number for number against a what-if on two boats: its gate is the full ladder on regenerated inputs.
-`rung2_population.py --research --oars off-hull` reproduces R2 as adopted in §287.
+Rung 2 of the research profile's forward crew (R2): `DynamicOarSimulator(crew="handle")` driven by the stroke clock,
+run by `research/crew/rung2_population.py --research`.
 
-**Since SOURCES §290 (2026-12-06) the trunk clock is tapered** (`body_clocks=("pitto2024_trunk_tapered",)`, the
-user's decision; H60) and **B2s scores the model under test**: the population's own rower through rung 2 on the
-scullers' hands (`population_rung2.py --pop-drive rbn2023-scull`, flexible then rigid), comparative as before. The
-imposed-hands form (2026-11-19 to 2026-12-06, an expected failure) is retired. The standing inputs were regenerated
-under the taper (`c1_handle_force_s290.json`, `scorecard_research_2026-12-06_s290.log`, the four population runs and
-the two `population_rung2_generated_*_rbn2023-scull.json`); `run_ladder.sh` names them.
+| part | setting | since |
+|---|---|---|
+| stroke | **body-generated**: the footboard set for a held-arm catch; the hands from the model's own shoulders (Pitto et al.'s elbow law, the sourced thoracic and scapular reach); no athlete's kinematics; the population supplies the muscles only | R2, 2026-12-06 (§287) |
+| population | RBN 2023/12's reference curves (`POP_DRIVE = "rbn2023"`) | 2026-11-13 (§237) |
+| muscles' force | the population's force by drive progress, scaled by power; the on-water handle force–velocity (Nordez et al. 2025, V₀ 4.53 m/s) on the rower's own pace | §222 |
+| trunk clock | Pitto et al. 2024's T6 course, Lanczos-tapered | 2026-12-06 (§290, H60) |
+| catch | the clock released at the blade's first touch | 2026-12-06 (§286) |
+| finish | the second-half release (`release_after` 0.5); extraction over BioRow's 16.6° release slip; the recovery handed over at the release, located inside its step | §227, §252, §291 |
+| recovery | the sculling averages at the boat's rate | 2026-11-23 (§265) |
+| blade | the research cross-flow normal law in strips; its water at κ 0.1 of Patton's added mass | §202, §228 |
+| oar | [L14]'s measured scull shaft as a dynamic hinge (`BendDynamics`: blade mass, structural damping; grip damping 0.14 out of the water) | §224, §252 |
+| hull | the research hull, carrying its oars' mass | 2026-12-06 (§288) |
 
-`DynamicOarSimulator(crew="handle")` driven by rung 2's stroke clock (`research/crew/rung2_population.py`): the
-athlete's own body timing, the population's muscles handed over split (own body part + population handle part, scaled
-to the athlete's oar timing), the on-water handle force–velocity (Nordez et al. 2025, V0 4.53 m/s) on the rower's own
-pace, the research cross-flow blade (normal load), the catch's clock released at the blade's first touch (since 2026-12-06, §286; once buried, 6°, before), the second-half release; the oar is [L14]'s
-measured scull shaft as a dynamic hinge (`BendDynamics`: blade mass, measured structural damping) carrying the blade's
-added mass (κ 0.1 of Patton's since §228). The athletes' body channels are GCV-smoothed (§232). **The population whose
-muscles and planned hand motion are borrowed is RBN 2023/12's reference curves since 2026-11-13** (`POP_DRIVE =
-"rbn2023"`, SOURCES §237; [K05] Fig. 1 before). Each rung names any setting it changes.
+**The cross-check.** R1's own-body configuration must pass the same ladder (`--research --crew own-body`): each
+athlete's legs and back on their own channels (GCV-smoothed, §232; low-passed at 6 Hz, §240), the rig as built, and
+the population's handle law split into the athlete's own body part and the population's handle part.
+
+**Command and standing inputs.** `research/validation/run_ladder.sh`. The hull-dependent standing inputs (the four
+population runs, C1's `c1_handle_force_s290.json`, the scorecard `scorecard_research_2026-12-06_s290.log`, and B2s's
+`population_rung2_generated_*_rbn2023-scull.json`) were regenerated when the oars went on the hull (§288) and under
+the taper (§290); `run_ladder.sh` names them. A change moves onto the profile only when
+`research/validation/same_numbers.py` shows the profile reproducing the what-if. A change that alters every boat is
+gated by the full ladder on regenerated inputs. `--oars off-hull` reproduces R2 as adopted in §287.
+
+**Adopted state: 27 criteria, 0 fail, 0 expected fail**, recorded in `research/validation/ladder_baseline.json`
+(rule 5).
 
 ## Rules
 
@@ -170,6 +172,7 @@ angle. Both athletes are held-out tests: nothing in the model was fitted to eith
 - **2026-11-30, the stronger athlete's blade from Concept2** (SOURCES §279; `ladder_2026-11-30.log`): Concept2's own Smoothie2 area (0.0815 m², edge unknown) replaces the photograph estimate. **27 criteria, 0 fail, 2 expected fail**; [BR24] D1 +2.7 %, D2 +0.6 pt, C2 19.0 % (rigid 24.1). C1 at Concept2's Big Blade area (0.0779 m²) is 14.0 % (passes) but stays expected-fail until her blade type is known. Bands unchanged.
 - **2026-11-30, C1 closed** (SOURCES §280; `ladder_2026-11-30_s280.log`): Concept2's Big Blade area for [CR06] (user's decision). **27 criteria, 0 fail, 1 expected fail (B2s).** C1 14.0 %; C2 [CR06] open loop 7.3 % (rigid 17.4). Bands unchanged.
 - **2026-12-05, R1: rung 2 from the research profile** (SOURCES §283; `ladder_2026-12-05_r1.log`): the validated configuration moved into `PROFILES["research"].forward_crew`; `rung2_population.py --research` (the documented command from now on, with `--dt 0.003125` for A3) reproduces both inputs number for number (2416 / 4736 numbers, maximum difference 0). **27 criteria, 0 fail, 1 expected fail (B2s)**, every row identical. Bands unchanged.
+- **2026-12-05, the stronger athlete's blade edge confirmed** (SOURCES §281; `ladder_2026-12-05_s281.log`): Smoothie2 Plain Edge (Kleshnev), Concept2's 0.0822 m² for the mean 0.0815. **27 criteria, 0 fail, 1 expected fail (B2s).** [BR24] D1 +2.8 % (band ±3 %), C2 18.7 % (rigid 23.8). Bands unchanged.
 - **2026-12-06, the catch takeover moved to the blade's first touch** (SOURCES §286; `ladder_2026-12-06_s286.log`): rung 2 held the clock at its entry rate until the blade was buried, an imposed placement; on the straight-arm body that produced the "catch spike" of §254–285. The clock is now dynamic from the blade's first touch (`ForwardCrew.takeover = "entry"`, H03 revised; adopted under the user's rule: sourced, more physical, non-failing). `rung2_population.py --research` reproduces the what-if number for number (2416 / 4736 numbers, maximum difference 0). **27 criteria, 0 fail, 1 expected fail (B2s).** Against R1: D1 −1.0 / +2.6 % (−0.9 / +2.8), D2 +3.9 / +1.0 pt (+3.7 / +0.6), D2b +1.06 / +0.78 (+1.04 / +0.74), D3 −0.4 / −1.6 % (−0.3 / −1.2), D5 0.031 / 0.026 (0.030 / 0.027), D4 0.50, 450 N, 107 N (0.50, 452, 110); A3 0.04 % / 0.11 pt. `--takeover buried` reproduces R1. Bands unchanged.
 - **2026-12-06, a second configuration passes: the body-generated drive** (SOURCES §286, H58; `ladder_2026-12-06_whatif_generated.log`; not the model under test, recorded as a what-if until the user decides R2): straight arms, the handle law generated by the model's own body with the sourced thoracic and scapular reach, no athlete kinematics, the oar and muscles as above (`rung2_population.py --research --catch-posture straight-arms --hand-terms thoracic scapular`). **27 criteria, 0 fail, 1 expected fail (B2s)** on its rung-2 rows: A3 0.02 % / 0.24 pt and 0.02 % / 0.14 pt; D1 −0.5 / +2.9 %; D2 +4.7 / +1.1 pt; D2b +0.79 / +0.94; D3 −0.9 / −4.5 %; D5 0.034 / 0.014; D4 centre 0.49, 479 N, least 162 N. Thin margins: [BR24]'s speed (+2.9 against ±3) and peak force (479 against 488). Rungs A1, B, C, E are the oar's and unchanged. Bands unchanged.
 - **2026-12-06, R2 adopted: the body-generated stroke is the model under test** (user: "we accept the new R2 improvements"; SOURCES §287, H58, H59; `ladder_2026-12-06_r2.log`). Adopted with the scapular reach term smooth round the cycle (straight-line interpolation had left rate jumps of 4–9 deg/s at the catch, the finish and every digitised point: the one-sample 164 / 339 N impulse at the catch, now 8 / −56 N). Gate: `--research` reproduces the what-if and `--research --crew own-body` reproduces R1's files, number for number (maximum difference 0). D1 −0.5 / **+3.0 %** (+2.997), D2 +4.6 / +0.6 pt, D2b +0.78 / +0.91, D3 −0.9 / −4.2 %, D5 0.034 / 0.014, D4 0.48, 470 N, 162 N; A3 0.02 % / 0.04 pt and 0.06 % / **0.48 pt**. **27 criteria, 0 fail, 1 expected fail (B2s).** [BR24]'s speed and half-step IVV change are at their bands' edges; bands unchanged.
@@ -179,8 +182,7 @@ angle. Both athletes are held-out tests: nothing in the model was fitted to eith
 - **2026-12-06, the hull carries its oars: adopted** (SOURCES §288, H63, under the adopt rule; `ladder_2026-12-06_s288.log`). Every stated boat mass is the boat without its oars, so 2.4 / 2.75 kg of the athletes' singles displaced no water (+1.0 % drag). Rung 2 at both steps, the four population runs, C1 and the scorecard regenerated under the changed profile: **27 criteria, 0 fail, 1 expected fail (B2s).** D1 −1.0 / +2.5 % (was −0.5 / +3.0), D2 +3.4 / −0.5 pt (+4.6 / +0.6), D2b +0.45 / +0.60, D3 −1.1 / −4.3 %, D5 0.035 / 0.014, D4 0.48, 465 N, 165 N, A3 0.06 % / 0.07 pt and 0.03 % / 0.10 pt (0.48), C1 13.6 %, B2 9.5 pt (rigid 22.7), B2s 23.5 pt (rigid 12.1), E1 10 of 10. Bands unchanged. The what-if on the athletes' hulls alone (`ladder_2026-12-06_whatif_oarsonhull.log`) read the same within 0.3 pt. Why it was looked for: [BR24]'s own thrust implies 10 % more drag per speed² than the model's hull, [CR06]'s agrees within 1 % (`thrust_balance.py`, H62); the oars are the one sourced piece of that, about a tenth of it.
 - **2026-12-06, what-if: the trunk clock tapered now passes** (SOURCES §288 part 7, H60; `ladder_2026-12-06_s288_whatif_tapered.log`): 27 criteria, 0 fail, 1 expected fail; D1 −0.9 / +2.5 % (it failed at +3.03 % in §287), D2 +2.7 / −0.9 pt, D4 454 N, A3 0.04 % / 0.01 pt and 0.01 % / 0.03 pt. Not adopted: the user's decision.
 - **2026-12-06, the trunk clock tapered: adopted; B2s redefined on the model under test; the stronger athlete's residual closed within uncertainty** (the user: "adopt the now passing. yes refine the xfail test to reflect the model"; SOURCES §290, H60, H61, H62; `ladder_2026-12-06_s290.log`). **27 criteria, 0 fail, 0 expected fail.** D1 −0.9 / +2.5 %, D2 +2.7 / −0.9 pt, D2b +0.43 / +0.60, D3 −1.3 / −4.4 %, D5 0.036 / 0.013, D4 0.48 / 454 N / 169 N, A3 0.05 % / 0.00 pt and 0.01 % / 0.03 pt, B2 9.5 pt (rigid 22.4), **B2s 17.4 pt (rigid 43.9)**, C1 13.6 % / 4.4°, E1 10 of 10. The adopted profile reproduces the what-if to 0.004 % in speed (the profile's clock now also reaches the population's rower). Bands unchanged; the criterion's rule (flexible < rigid) unchanged, its model changed by the user's decision.
+- **2026-12-06, the own-body cross-check under the changed profile: one failure** (SOURCES §288 part 8; `ladder_2026-12-06_s288_ownbody.log`): D1 −1.4 / +2.1 %, D2 +2.8 / −0.7 pt, D3 −0.4 / −1.7 %, D4 0.50 and 447 N, but **A3 [BR24] half-step IVV change 0.87 pt (band 0.5; 0.11 in §286)**, in the recovery's peak hull speed. The cross-check is not the model under test; open, not investigated.
 - **2026-12-07, rung 2's recovery handed over at the release, located inside its step** (SOURCES §291, STRUCTURAL_ISSUES S20; `ladder_2026-12-07_s291.log`, `ladder_2026-12-07_s291_ownbody.log`). The clock ran one step free after the release before the recovery took over; fixed and the release interpolated within its step. **27 criteria, 0 fail, 0 expected fail on both the model under test and the own-body cross-check** (the cross-check's A3 [BR24] IVV 0.87 → 0.01 pt). D1 −0.9 / +2.4 %, A3 0.03 % / 0.05 pt and 0.05 % / 0.16 pt. Bands unchanged.
 - **2026-12-07, the adopted state recorded** (rule 5; user: "now we have 0 x fails make sure if something changes it gets noted correctly"). Both §291 ladders re-run from their inputs with `--record-baseline`: identical to their logs, 27 / 0 / 0. A what-if dropping five criteria was reported as STATE CHANGED, as intended.
 - **2026-12-07, the muscle check on the ladder's own stroke** (SOURCES §292; not a ladder criterion, no band). `muscle_capacity.py --ladder` reads the rung-2 stroke the ladder validates; hip strength on §268's anatomical angle with the passive hip. [CR06] feasible in every group (peak 0.95); [BR24]'s hip up to 1.33× his group's mean strength for 19 % of the drive. Rests on strength data past their tested angles (DATA_REQUESTS #13).
-- **2026-12-06, the own-body cross-check under the changed profile: one failure** (SOURCES §288 part 8; `ladder_2026-12-06_s288_ownbody.log`): D1 −1.4 / +2.1 %, D2 +2.8 / −0.7 pt, D3 −0.4 / −1.7 %, D4 0.50 and 447 N, but **A3 [BR24] half-step IVV change 0.87 pt (band 0.5; 0.11 in §286)**, in the recovery's peak hull speed. The cross-check is not the model under test; open, not investigated.
-- **2026-12-05, the stronger athlete's blade edge confirmed** (SOURCES §281; `ladder_2026-12-05_s281.log`): Smoothie2 Plain Edge (Kleshnev), Concept2's 0.0822 m² for the mean 0.0815. **27 criteria, 0 fail, 1 expected fail (B2s).** [BR24] D1 +2.8 % (band ±3 %), C2 18.7 % (rigid 23.8). Bands unchanged.

@@ -1,59 +1,75 @@
-# Data requests: rower motion through the stroke
+# Data requests: data the model needs from other people
 
-## Status at a glance (2026-11-23)
+**How this file is organised.** The table below gives each request's current state. *Why these requests* says what
+data would move the model now. Each request then has its own numbered section, numbered in the order it was added
+(1–21), with its draft and record. After them come the replies received and the contact addresses. Follow-ups for
+Gmail threads are drafted by the `outreach-followups` task after 14 days and are never sent without the user's
+approval. Addresses come only from the paper or an official page (see *Addresses*).
+
+## Status at a glance (2026-12-07)
+
+**Waiting on a reply**
+
+| § | who | asked for | sent | reply | next |
+|---|---|---|---|---|---|
+| 21 | Day, Campbell, Clelland & Cichowicz (2011), *An experimental study of unsteady hydrodynamics of a single scull*, Proc. IMechE Part M 225(3):282–294, doi:10.1177/1475090211406775 | the full text: the full-scale single's **steady** towing-tank resistance curve (absolute N against speed, displacement, water temperature) and what its "unsteady effects add around 3 per cent to the total mean resistance" is measured against (steady resistance at the mean speed, or the quasi-steady sum) | **2026-12-07** (Gmail, to the Strathclyde research portal address; the user's approval) | waiting | follow-up after 2026-12-21 (draft only); a library copy meanwhile |
+| 13.3 | E. J. Perreault (Northwestern; the address printed in Hu, Murray & Perreault 2011) | shoulder or endpoint stiffness at 400–500 N pulling forces, or the scapulothoracic contribution | **2026-12-06** (the user's approval) | waiting | follow-up after 2026-12-20, at most one |
+| 19 | Dr Volker Nolte (Western University; vnolte@uwo.ca from Western's athletics page, now emeritus) | the on-water force/acceleration time series from Laschowski's thesis trials with soft and medium scull shafts (tests B2s, the early-loading gap) | **sent 2026-11-23** (user's instruction) | **answered 2026-11-23**: retired, no data; copied Brock Laschowski (the thesis author) | reply to Laschowski **sent 2026-11-24** on the user's approval; await his reply |
+| 12 | Barré & Kobus | their 2010 paper (paywalled) | **2026-11-05** (Gmail, to Barré) | waiting | draft below; the closest prior work for the blade-law paper (review §4a) |
+| 11e | Vieira & Giacomozzi | centre of pressure through the drive | 2026-10-24 | **Vieira declined 2026-10-26**: the raw insole data were collected by Giacomozzi, out of touch for ten years | reply asking him for her current address **sent 2026-10-26**; no verified address for her found; figures digitised meanwhile |
+| 20 | four public data providers (the lake pages) | Lake Sammamish fog data | 2026-12-03 (the user's approval) | see §20 | the lake workstream |
+
+**Answered or closed**
+
+| § | who | asked for | sent | reply | next |
+|---|---|---|---|---|---|
+| 2 | Kleshnev (BioRow) | seat and trunk time series | 2026-09-19 | **data received 2026-09-25** ([BR24]) | follow-up (7 questions, new-address note) **sent 2026-10-25**; **answered 2026-10-28** (SOURCES §233: SD/mean fluctuation, trunk channel confirmed, handle force at 0.06 m from the top, two newsletters); reply **drafted 2026-11-10, revised after reading his newsletters (SOURCES §234), with background and an open invitation to advise or collaborate; **sent by the user 2026-11-10**: asks for the 2023/12 reference curves as numbers, other rates, per-point velocity SDs; **answered 2026-11-12**: sculling averages as numbers (rates 32/36/40; SOURCES §239); asked which athlete the other two requests meant. **Reply SENT 2026-11-19 (user's approval); ANSWERED 2026-11-22 (SOURCES §258): Concept2 Smoothie blades on Skinny medium shafts (unmeasured); angle sensor clamped ~0.40 m inboard (refutes H33); channels synchronised; pre-catch / post-finish force not horizontal (sensor turns with the feathering); [CR06]'s 2006 recordings lost; cite Kleshnev (2020); requests 2–3 unanswered**; **follow-up SENT 2026-11-30** (user's approval; updated with Concept2's areas): Smoothie2 edge type, and [CR06]'s 2006 blade type (confirms the Big Blade assumption, §280): correction (a), the M1x file identified, questions (b) (now including blade type and area), requests 2–3 repeated, and **new: the original 51.9 Hz recordings of the women's single sculler in Cabrera, Ruina & Kleshnev (2006) and those oars' shaft and blade type** — the data that resolves the ladder's expected failure C1 and [CR06]'s speed-swing excess (SOURCES §241). Earlier notes: (a) the sent email states the force comparison on drive *length*; his Fig. 1 is against drive *time* (SOURCES §237) — a one-line correction; (b) questions SOURCES §238 raises about the M1x file: which oars (make, shaft stiffness, mass), where the horizontal oar angle is sensed, and how the channels are filtered and aligned (his handle force at 10 % of the drive exceeds what a non-slipping blade on a medium shaft could carry on the measured angle and boat speed). **2026-12-03, answered:** the M1x blades were Smoothie2 **Plain Edge** (no Vortex): [BR24] 0.0822 m² (SOURCES §281); the 2006 sculler's blade type cannot be recalled, so [CR06] stays on the Big Blade (H40, §280). Closed: no follow-up due. **2026-12-06 (SOURCES §288), one question held, not drafted or sent (the user's approval first):** the conditions of the M1x file — wind and water temperature on the day, the hull's make and size class, and how boat speed was sensed (impeller or GNSS). His own handle force implies about 13 % more drag per speed² than [CR06]'s boat carried to his displacement **§289:** no model term can account for it without breaking [CR06], so the answer to this question decides it; the file's header adds the date (5 Feb 2024) and an 18 kg boat. **Withdrawn 2026-12-06 (the user's decision; SOURCES §290):** not asked; the deviation is stated as within the recording's plausible uncertainty |
+| 4 | Formaggia et al. | added-mass and damping matrices | 2026-09-19 | answered 2026-09-19: partly declined, better than the ask | closed |
+| 18 | Concept2 (info@concept2.com, from their sculls page) | scull blade face areas (Smoothie2 PE/VE, Big Blade, Fat2, Comp) and their definition; how the blade length is measured; a Skinny medium scull's mass and balance point; whether the Big Blade changed since the mid-2000s (SOURCES §259; H39, H40) | **sent 2026-11-23** (user's instruction; with the photograph areas) | **answered 2026-11-30** (Concept2 oar production): scull blade surface areas SM2 Plain 821.7, SM2 Vortex 807.3, Fat2 855.5, Comp 672.4, Big Blade 779.3 cm²; length along the shaft centreline; mass and balance not catalogued; Big Blade dimensions unchanged over the years (2016: thickness 5 → 3 mm) (SOURCES §279) | done |
+| 11c | Buckeridge → McGregor | foot-force direction | 2026-09-19; McGregor 2026-10-21 | Buckeridge referred on 2026-09-25; **McGregor declined 2026-10-21** | direction now sourced from [BU15] (SOURCES §177) |
+| 9 | Grift, Tummers & Westerweel | digitised force and drag curves | 2026-09-19 | none; his open thesis supplies the figures (SOURCES §159); **2026-10-27: the 2021 paper's motion and F_n, F_t traces extracted from its vector figures** (SOURCES §184) | the tabulated immersion and entrainment numbers only |
+
+**Sent 2026-09-19, no reply**
 
 | § | who | asked for | sent | reply | next |
 |---|---|---|---|---|---|
 | 1 | Cloud, Hubbard & Moore | rower-mounted sensor orientation in their 2019 dataset | 2026-09-19 | none | — |
-| 2 | Kleshnev (BioRow) | seat and trunk time series | 2026-09-19 | **data received 2026-09-25** ([BR24]) | follow-up (7 questions, new-address note) **sent 2026-10-25**; **answered 2026-10-28** (SOURCES §233: SD/mean fluctuation, trunk channel confirmed, handle force at 0.06 m from the top, two newsletters); reply **drafted 2026-11-10, revised after reading his newsletters (SOURCES §234), with background and an open invitation to advise or collaborate; **sent by the user 2026-11-10**: asks for the 2023/12 reference curves as numbers, other rates, per-point velocity SDs; **answered 2026-11-12**: sculling averages as numbers (rates 32/36/40; SOURCES §239); asked which athlete the other two requests meant. **Reply SENT 2026-11-19 (user's approval); ANSWERED 2026-11-22 (SOURCES §258): Concept2 Smoothie blades on Skinny medium shafts (unmeasured); angle sensor clamped ~0.40 m inboard (refutes H33); channels synchronised; pre-catch / post-finish force not horizontal (sensor turns with the feathering); [CR06]'s 2006 recordings lost; cite Kleshnev (2020); requests 2–3 unanswered**; **follow-up SENT 2026-11-30** (user's approval; updated with Concept2's areas): Smoothie2 edge type, and [CR06]'s 2006 blade type (confirms the Big Blade assumption, §280): correction (a), the M1x file identified, questions (b) (now including blade type and area), requests 2–3 repeated, and **new: the original 51.9 Hz recordings of the women's single sculler in Cabrera, Ruina & Kleshnev (2006) and those oars' shaft and blade type** — the data that resolves the ladder's expected failure C1 and [CR06]'s speed-swing excess (SOURCES §241). Earlier notes: (a) the sent email states the force comparison on drive *length*; his Fig. 1 is against drive *time* (SOURCES §237) — a one-line correction; (b) questions SOURCES §238 raises about the M1x file: which oars (make, shaft stiffness, mass), where the horizontal oar angle is sensed, and how the channels are filtered and aligned (his handle force at 10 % of the drive exceeds what a non-slipping blade on a medium shaft could carry on the measured angle and boat speed). **2026-12-03, answered:** the M1x blades were Smoothie2 **Plain Edge** (no Vortex): [BR24] 0.0822 m² (SOURCES §281); the 2006 sculler's blade type cannot be recalled, so [CR06] stays on the Big Blade (H40, §280). Closed: no follow-up due. **2026-12-06 (SOURCES §288), one question held, not drafted or sent (the user's approval first):** the conditions of the M1x file — wind and water temperature on the day, the hull's make and size class, and how boat speed was sensed (impeller or GNSS). His own handle force implies about 13 % more drag per speed² than [CR06]'s boat carried to his displacement **§289:** no model term can account for it without breaking [CR06], so the answer to this question decides it; the file's header adds the date (5 Feb 2024) and an 18 kg boat. **Withdrawn 2026-12-06 (the user's decision; SOURCES §290):** not asked; the deviation is stated as within the recording's plausible uncertainty |
-| 17 | Mpimis, Gikas & Gourgoulis (NTUA / DUTh; Sensors 2023, 23:6150) | on-water single-scull seat, hip angle and GNSS/INS boat acceleration (to test the body model's leg geometry, SOURCES §232) | — | **drafted 2026-11-10; revised 2026-11-19 with the recipient from the paper's correspondence line (ampimis@central.ntua.gr, via the Europe PMC full text) and the catch-approach test as the purpose; **SENT 2026-11-19 (user approved); awaiting reply** (SOURCES §245) | the paper states the data are restricted for privacy; the draft asks for a small de-identified extract |
-| 18 | Concept2 (info@concept2.com, from their sculls page) | scull blade face areas (Smoothie2 PE/VE, Big Blade, Fat2, Comp) and their definition; how the blade length is measured; a Skinny medium scull's mass and balance point; whether the Big Blade changed since the mid-2000s (SOURCES §259; H39, H40) | **sent 2026-11-23** (user's instruction; with the photograph areas) | **answered 2026-11-30** (Concept2 oar production): scull blade surface areas SM2 Plain 821.7, SM2 Vortex 807.3, Fat2 855.5, Comp 672.4, Big Blade 779.3 cm²; length along the shaft centreline; mass and balance not catalogued; Big Blade dimensions unchanged over the years (2016: thickness 5 → 3 mm) (SOURCES §279) | done |
-| 19 | Dr Volker Nolte (Western University; vnolte@uwo.ca from Western's athletics page, now emeritus) | the on-water force/acceleration time series from Laschowski's thesis trials with soft and medium scull shafts (tests B2s, the early-loading gap) | **sent 2026-11-23** (user's instruction) | **answered 2026-11-23**: retired, no data; copied Brock Laschowski (the thesis author) | reply to Laschowski **sent 2026-11-24** on the user's approval; await his reply |
-| 20 | Day, Campbell, Clelland & Cichowicz (2011), *An experimental study of unsteady hydrodynamics of a single scull*, Proc. IMechE P 225(3):282–294, doi:10.1177/1475090211406775 | the full text: the full-scale single's **steady** towing-tank resistance curve (absolute N against speed, displacement, water temperature) and what its "unsteady effects add around 3 per cent to the total mean resistance" is measured against (steady resistance at the mean speed, or the quasi-steady sum) | — | — | **drafted 2026-12-07** in Gmail to Sandy Day (Strathclyde research portal address; emeritus), on the user's request: the paper, the steady resistance curve, and the basis of the 3 %; **sent 2026-12-07** on the user's approval; awaiting reply. **Raised 2026-12-07 (SOURCES §291)**: it decides the still-air audit (does the model's hull, ITTC-1957 + Michell with no air, carry a single's water drag?) and H64. Paywalled; open copies refused automated fetches. Route: a library copy (the user), or the corresponding author on the user's approval (address in the table below, possibly stale). Nothing drafted |
 | 3 | Caplan & Gardner | time series behind their 2010 joint angles | 2026-09-19 | none | — |
-| 4 | Formaggia et al. | added-mass and damping matrices | 2026-09-19 | answered 2026-09-19: partly declined, better than the ask | closed |
 | 5 | Day, Campbell & Clelland | unsteady towing-tank data | 2026-09-19 | none (address may be dead) | — |
 | 6 | Cuijpers, de Poel & Zaal | ergometer displacement and crew centre of mass | 2026-09-19 | none | — |
 | 7 | Sliasas & Tullis | blade force and boat velocity coupling | 2026-09-19 | none | — |
 | 8 | Knarr & Kwoun | IMU series, ergometer vs water | 2026-09-19 | none | — |
-| 9 | Grift, Tummers & Westerweel | digitised force and drag curves | 2026-09-19 | none; his open thesis supplies the figures (SOURCES §159); **2026-10-27: the 2021 paper's motion and F_n, F_t traces extracted from its vector figures** (SOURCES §184) | the tabulated immersion and entrainment numbers only |
-| 12 | Barré & Kobus | their 2010 paper (paywalled) | **2026-11-05** (Gmail, to Barré) | waiting | draft below; the closest prior work for the blade-law paper (review §4a) |
 | 10 | Hill & Fahrig | boat speeds with their drive durations | 2026-09-19 | none | — |
 | 11a, 11b, 11d | Sinclair; Baca; Smith & Loschner | foot-stretcher force components | 2026-09-19 | none | Draper route (below) not yet tried |
-| 11c | Buckeridge → McGregor | foot-force direction | 2026-09-19; McGregor 2026-10-21 | Buckeridge referred on 2026-09-25; **McGregor declined 2026-10-21** | direction now sourced from [BU15] (SOURCES §177) |
-| 11e | Vieira & Giacomozzi | centre of pressure through the drive | 2026-10-24 | **Vieira declined 2026-10-26**: the raw insole data were collected by Giacomozzi, out of touch for ten years | reply asking him for her current address **sent 2026-10-26**; no verified address for her found; figures digitised meanwhile |
 
-Follow-ups for Gmail threads are drafted by the `outreach-followups` task after 14 days and never sent without approval.
+**Not sent**
 
-## Why this data, specifically
+| § | who | asked for | sent | reply | next |
+|---|---|---|---|---|---|
+| 17 | Mpimis, Gikas & Gourgoulis (NTUA / DUTh; Sensors 2023, 23:6150) | on-water single-scull seat, hip angle and GNSS/INS boat acceleration (to test the body model's leg geometry, SOURCES §232) | — | **drafted 2026-11-10; revised 2026-11-19 with the recipient from the paper's correspondence line (ampimis@central.ntua.gr, via the Europe PMC full text) and the catch-approach test as the purpose; **SENT 2026-11-19 (user approved); awaiting reply** (SOURCES §245) | the paper states the data are restricted for privacy; the draft asks for a small de-identified extract |
+| 13 (1, 2, 4, 5) | no target yet | knee extension at 110–145°; hip and lumbar extension with the knee flexed; shoulder extension against angle and speed; lumbar extension strength and the L5/S1 offset | — | — | literature searches; item 5 blocks the self-consistent trunk |
+| 14 | no target yet | an on-water seat time course against time | — | — | a cost decision for the user |
+| 15 | no target yet | a scull's inboard stiffness; a sweep oar's on-water bend; rowing's handle force–velocity full texts | — | — | — |
 
-The simulator reproduces boat speed, steering response, directional
-stability and within-stroke attitude against independent anchors (15 of
-17 checks in `scripts/validate.py`). The one quantity it still gets wrong
-is **intracycle velocity variation**: 56% against 37–41% measured.
+*Numbering note: the request to Day et al. for the 2011 paper is #21. SOURCES §291 and TRACKING's rows of 2026-12-07
+cite it as #20, a number already taken by the fog request of 2026-12-03.*
 
-Section 39 of `SOURCES.md` records six candidate causes that have been
-eliminated, including an implementation bug in the crew–hull momentum
-coupling (the identity holds to 0.24 m/s², correlation 0.9993). The crew
-reaction term dominates the hull's acceleration by nearly three to one,
-and every crew kinematic quantity checks out *individually* — trunk swing,
-seat travel, segment masses. What cannot be checked is how the segment
-excursions **combine through the stroke**, because the driving dataset
-gives four instants per cycle.
+## Why these requests
 
-**So the ask is narrow: densely sampled rower kinematics through the
-stroke, ideally synchronised with hull velocity.** Four keyframes cannot
-determine the shape of the traverse, and the shape is what sets the boat's
-speed variation.
+*Rewritten 2026-12-07. The first requests (2026-09-19) were written when the model's boat-speed fluctuation was 56 %
+against 37–41 % measured and the crew moved on ergometer kinematics. That problem is closed: the ladder's D2 passes on
+both athletes (SOURCES §228–291; [chapter 5](model/05_validation.md)), and the stroke is now generated by the model's
+own body. The original ask (densely sampled rower kinematics with hull velocity) is in git history.*
 
-Useful in descending order:
-
-1. Full segment kinematics (seat, hip, shoulder, elbow, hand, knee, ankle)
-   at ≥50 Hz through complete strokes, on water.
-2. Seat position and trunk angle time series alone — already enough.
-3. Hull velocity or acceleration recorded simultaneously with (1) or (2).
-4. Ergometer equivalents, as a fallback: the crew-mass motion is the
-   quantity of interest and much of it survives the transfer.
+| what would move the model now | why | request |
+|---|---|---|
+| strength at a rower's joint angles: knee extension at 110–145°, hip extension at deep flexion, shoulder extension, lumbar extension | the muscle layer checks whether a human could make the generated stroke, and the strength surfaces stop short of the catch ([chapter 4](model/04_muscles.md)) | #13 (items 1, 2, 4, 5) |
+| the L5/S1 position relative to the hip | the self-consistent trunk (a pelvis segment) needs it | #13.5 |
+| the shoulder girdle's stiffness at rowing forces | the unsourced 19 % of the arm-chain stretch (B3) | #13.3 (Perreault) |
+| an absolute steady towing curve for a full-scale single | the still-air audit: whether the model carries a single's real total drag ([chapter 1 §1.7](model/01_hull_and_water.md#17-air)) | #21 (Day et al.) |
+| more athletes: synchronised kinematics, handle force and boat speed | the ladder rests on two athletes | #1, #2, #17, #19 |
+| a crew boat recorded on the water with force and kinematics | every on-water criterion is a single | no target yet |
+| an on-water seat (legs) time course against time | the legs' time course is still an input | #14 |
 
 ## Addresses
 
@@ -981,3 +997,21 @@ The fog model's weakest point is fog truth at the north end, especially when the
 | 20c | Lake Sammamish State Park | OK to sample the boat-launch camera (numbers only); refresh rate; archive | sent 2026-12-03 |
 | 20d | UW Atmospheric Sciences real-time WRF (the contacts on its information page) | Archived 1⅓ km output over the lake, fog seasons: 2 m T/RH, 10 m wind, PBL height, near-surface cloud water, lake temperature | sent 2026-12-03 |
 | 20e | MADIS Support (NOAA NCEP), after the online application failed at its CAPTCHA | Account by email: real-time and archive; METAR, Integrated Mesonet, 1-min ASOS, Profiles at Airports, Hydrological Surface; password access from cloud jobs with changing addresses | sent 2026-12-05 |
+
+## 21. A. H. Day, I. Campbell, D. Clelland & J. Cichowicz — University of Strathclyde *(added 2026-12-07; sent 2026-12-07)*
+
+**What.** The full text of Day, Campbell, Clelland & Cichowicz (2011), *An experimental study of unsteady
+hydrodynamics of a single scull*, Proc. IMechE Part M (J. Engineering for the Maritime Environment) 225(3):282–294,
+doi:10.1177/1475090211406775 (journal checked against Crossref 2026-12-07; earlier pages and SOURCES §291 say "Part P"). In particular the full-scale single's **steady** towing-tank resistance curve (absolute
+N against speed, with displacement and water temperature), and what the abstract's "unsteady effects add around 3
+per cent to the total mean resistance" is measured against.
+
+**Why.** The still-air audit ([chapter 1 §1.7](model/01_hull_and_water.md#17-air); SOURCES §291). The research
+hull is built from water-only sources and charges no still air, so whether the model carries a single's real total
+drag needs an absolute full-scale steady curve. [D11] (in hand) reports the unsteady comparisons, not a steady curve.
+Also H64 (the unsteady viscous excess, a candidate).
+
+**Record.** The paper is paywalled and open copies refused automated fetches. The 2026-09-19 request to the same
+group (§5) used an address that may be dead; the current address was taken from the University of Strathclyde's
+research portal. Drafted 2026-12-07 on the user's request; **sent 2026-12-07 with the user's approval** (Gmail thread
+1a251ffdd92a395e). Follow-up after 2026-12-21, drafted only. Meanwhile a library copy would answer it.
