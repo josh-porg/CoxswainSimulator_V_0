@@ -49,6 +49,70 @@ ATHLETES = ("cr06", "br24")
 XFAIL = {}
 #: [BR24]'s rig (BioRow file header) and BioRow's sculling force point from the handle's top (the data's author)
 BIOROW_INBOARD, BIOROW_FORCE_POINT = 0.875, 0.06
+#: The adopted ladder's state, committed (statuses only, no data): every run is compared with it, and any change of a
+#: criterion's status, any criterion added or lost, or any change in the count of failures or expected failures is
+#: printed as STATE CHANGED and kept in ladder.json. Re-record it (--record-baseline "SOURCES §N") only once the change
+#: is written up (SOURCES, the VALIDATION_LADDER history, STATUS) and, for a new expected failure, signed off by the user.
+BASELINE = os.path.join(HERE, "ladder_baseline.json")
+
+
+def keyed(rows):
+    """A stable key per row (its labels carry values): the rung, the athlete when the row names one, and its order."""
+    seen = {}
+    for r in rows:
+        w = r["what"].lower()
+        who = next((n for n in ATHLETES if w.startswith(n) or w.startswith("[" + n)), "")
+        base = r["rung"] + (" " + who if who else "")
+        seen[base] = seen.get(base, 0) + 1
+        r["key"] = "%s #%d" % (base, seen[base])
+    return rows
+
+
+def state(rows):
+    """The ladder's state: the counts and each criterion's status, by key."""
+    return dict(n_criteria=len(rows), n_fail=sum(r["status"] == "FAIL" for r in rows),
+                n_xfail=sum(r["status"] == "XFAIL" for r in rows), n_xpass=sum(r["status"] == "XPASS" for r in rows),
+                status={r["key"]: r["status"] for r in rows})
+
+
+def compare(now, base):
+    """Every difference between a run's state and the recorded baseline, one line each; empty when unchanged."""
+    out = []
+    for k in sorted(set(now["status"]) | set(base["status"])):
+        a, b = base["status"].get(k), now["status"].get(k)
+        if a != b:
+            out.append("%-12s %s -> %s" % (k, a or "(absent)", b or "(absent)"))
+    for f in ("n_criteria", "n_fail", "n_xfail", "n_xpass"):
+        if now[f] != base[f]:
+            out.append("%-12s %d -> %d" % (f, base[f], now[f]))
+    return out
+
+
+def report_state(rows, record=None, label="", path=BASELINE):
+    """Compare with the baseline and print the outcome; with ``record``, write this run as the new baseline."""
+    now = state(rows)
+    changes = None
+    if os.path.exists(path):
+        base = json.load(open(path, encoding="utf-8"))
+        changes = compare(now, base)
+        if changes:
+            print("\nSTATE CHANGED against the recorded baseline (%s, %s: %d criteria, %d fail, %d expected fail):"
+                  % (base["recorded"], base["source"], base["n_criteria"], base["n_fail"], base["n_xfail"]))
+            for c in changes:
+                print("  " + c)
+            print("Record the change in SOURCES, the VALIDATION_LADDER history and STATUS (a new expected failure needs "
+                  "the user's sign-off), then re-record with --record-baseline.")
+        else:
+            print("state unchanged from the recorded baseline (%s, %s)" % (base["recorded"], base["source"]))
+    else:
+        print("no recorded baseline (%s)" % path)
+    if record:
+        import datetime
+        json.dump(dict(recorded=datetime.date.today().isoformat(), source=record, label=label,
+                       xfail=sorted("%s | %s" % k for k in XFAIL), **now),
+                  open(path, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        print("baseline recorded:", path)
+    return changes
 
 
 def row(rung, what, value, band, ok, note=""):
@@ -222,6 +286,11 @@ def main():
     ap.add_argument("--open-loop", default=None, help="open_loop_shaft.json (rung C2)")
     ap.add_argument("--tests", action="store_true")
     ap.add_argument("--label", default="")
+    ap.add_argument("--record-baseline", default=None, metavar="SOURCE",
+                    help="write this run's state as the adopted baseline, citing its write-up (e.g. 'SOURCES §291')")
+    ap.add_argument("--baseline", default=BASELINE,
+                    help="the recorded state to compare with: the model under test's (default) or a cross-check's, "
+                         "e.g. research/validation/ladder_baseline_ownbody.json")
     a = ap.parse_args()
     main_r, half_r = json.load(open(a.rung2)), json.load(open(a.rung2_half))
     rows = rung_a1()
@@ -239,6 +308,7 @@ def main():
     rows += rung_d(main_r)
     if a.scorecard:
         rows += rung_e1(a.scorecard)
+    keyed(rows)
     print("validation ladder %s (docs/VALIDATION_LADDER.md)\n" % a.label)
     w = max(len(r["what"]) for r in rows)
     for r in rows:
@@ -249,7 +319,8 @@ def main():
     print("\n%d criteria, %d fail, %d expected fail%s" % (len(rows), n_fail, n_xfail,
                                                          ", %d unexpectedly pass" % n_xpass if n_xpass else ""))
     json.dump(dict(label=a.label, inputs=vars(a), bands=BANDS, xfail={"%s | %s" % k: v for k, v in XFAIL.items()},
-                   rows=rows, passed=n_fail == 0, n_fail=n_fail, n_xfail=n_xfail, n_xpass=n_xpass),
+                   rows=rows, passed=n_fail == 0, n_fail=n_fail, n_xfail=n_xfail, n_xpass=n_xpass,
+                   changes_from_baseline=report_state(rows, a.record_baseline, a.label, a.baseline)),
               open(os.path.join(ROOT, "data", "local", "validation", "ladder.json"), "w"), indent=1)
 
 
