@@ -160,6 +160,42 @@ def fig_hip_stroke(path=os.path.join(LOCAL, "muscle_capacity_ladder_footseat.jso
     save(fig, "muscles_hip_on_ladder_stroke.png")
 
 
+# ------------------------------------------------------------------------------------------------------- blade
+def fig_blade_law():
+    """The research blade's normal coefficient against attack angle, beside the laws it replaced; Helmbold's slope."""
+    from coxswain.crew.liftdrag import LiftDragBlade
+    from coxswain.hydro.appendages import polhamus_helmbold_slope
+    fig, ax = plt.subplots(1, 2, figsize=(9.6, 3.1), gridspec_kw=dict(width_ratios=[1.5, 1]))
+    fig.subplots_adjust(wspace=0.3)
+    a = np.radians(np.linspace(0.5, 90, 300))
+    blades = (("cross-flow, normal only (research, §201)",
+               LiftDragBlade.crossflow(1.9, 0.0779, 0.43, 2.2, tangential=False), CR06, "-"),
+              ("tier 2 flat plate, [CG07] flume (§163)", LiftDragBlade.big_blade(1.9, 0.0779), BR24, "-"))
+    for lab, b, col, ls in blades:
+        cn = np.array([b.coefficients(x)[0] for x in a])
+        ct = np.array([b.coefficients(x)[1] for x in a])
+        ax[0].plot(np.degrees(a), cn, color=col, ls=ls)
+        ax[0].plot(np.degrees(a), ct, color=col, ls=":", lw=1.5)
+        label_end(ax[0], np.degrees(a), cn, lab.split(",")[0] if "cross" in lab else "tier 2 flat plate")
+    ax[0].plot(np.degrees(a), 2.2 * np.sin(a) ** 2, color=INK2, lw=1.2, ls="--")
+    ax[0].annotate("slip law's form, C_N ∝ sin²α (retired)", (60, 2.2 * np.sin(np.radians(60)) ** 2),
+                   xytext=(8, -70), textcoords="offset points", fontsize=7.5, color=INK2,
+                   arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6))
+    ax[0].annotate("dotted: tangential C_T", (40, -0.25), fontsize=7.5, color=INK2)
+    ax[0].axhline(0, color=INK2, lw=0.8)
+    ax[0].set(xlabel="attack angle α, deg (90 = face-on)", ylabel="coefficient on the blade's area",
+              xlim=(0, 112), ylim=(-0.5, 2.6), title="Blade force coefficients, scull Big Blade (0.0779 m²)")
+    AR = np.linspace(0.1, 3, 200)
+    ax[1].plot(AR, [polhamus_helmbold_slope(x) for x in AR], color=CR06)
+    ar = 0.0779 / 0.43 ** 2
+    ax[1].plot([ar], [polhamus_helmbold_slope(ar)], "o", color=CR06, ms=8, mec="white", mew=2)
+    ax[1].annotate("scull blade, AR = A/L² = %.2f" % ar, (ar, polhamus_helmbold_slope(ar)), xytext=(10, -4),
+                   textcoords="offset points", fontsize=8, color=INK)
+    ax[1].set(xlabel="aspect ratio (along-shaft flow)", ylabel="C_Lα, per rad",
+              title="Helmbold's low-AR lift slope", xlim=(0, 3), ylim=(0, 3.2))
+    save(fig, "blade_force_coefficients.png")
+
+
 # ------------------------------------------------------------------------------------------------- validation
 def band_used(row):
     """How much of its band a criterion uses: 0 at the band's centre (or a perfect score), 1 at its edge. None if the
@@ -250,7 +286,7 @@ def fig_ladder_history():
     save(fig, "validation_ladder_history.png")
 
 
-GROUPS = {"muscles": (fig_strength, fig_passive, fig_hip_stroke), "validation": (fig_ladder, fig_ladder_history)}
+GROUPS = {"muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "validation": (fig_ladder, fig_ladder_history)}
 
 
 def main():

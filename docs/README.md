@@ -22,7 +22,7 @@ model is*, and SOURCES wins for *what was found*.
 
 | document | contents |
 |---|---|
-| [model/](model/README.md) | **the current research model, by subsystem**: equations, parameter tables, figures, results, limits, open questions, and a history table into SOURCES. Chapters 4 (muscles) and 5 (validation) written; 0–3, 6 planned |
+| [model/](model/README.md) | **the current research model, by subsystem**: equations, parameter tables, figures, results, limits, open questions, and a history table into SOURCES. Chapters 2 (oar and blade), 4 (muscles) and 5 (validation) written; 0, 1, 3, 6 planned |
 | [figures/](figures/) | figures for the reference, drawn by `research/docs/model_figures.py` |
 | [DAMPING](DAMPING.md) | hull damping in six degrees of freedom (to be folded into chapter 1) |
 | [VALIDATION_LADDER](VALIDATION_LADDER.md) | the ladder: model under test, rules (rule 5: every state change recorded), rungs and criteria, history |
