@@ -1,5 +1,10 @@
 # Sources
 
+> **How to read this file (2026-12-07).** This is the project's lab notebook: §1–§11 are the founding
+> references by subject; from §12 on, every section is one piece of work, appended in date order and never rewritten.
+> To find a subject, use [SOURCES_INDEX](SOURCES_INDEX.md) (sections grouped by topic, with the corrections between
+> them). For what the model *is* now, with its equations and figures, read [docs/model/](model/README.md).
+
 Every number in this model that is not derived from first principles comes
 from one of the references below. Each entry records what was taken from
 it, where that lands in the code, and — where it matters — what the source
