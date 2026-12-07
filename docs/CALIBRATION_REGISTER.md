@@ -88,3 +88,10 @@ either athlete. Re-check if a source measures a surface-piercing blade's added m
   (0.124 m, athlete-measured) excluded oar bending because the misread stiffness bent the inboard ~6 mm at 500 N; a
   uniform shaft at [L14]'s EI would bend it ~5 cm. The inboard's EI is unmeasured; until it is, s₀ may include the oar.
   The face-on C_Dc (tank data on rigid plates) is unaffected.
+- 2026-12-06: the research and learned profiles' hulls carry their oars' mass (`PhysicsProfile.oars_on_hull`, SOURCES
+  §288; adopted under the adopt rule). Every value in this register was fitted or chosen with the system 2.4–2.75 kg
+  lighter on a single (21.6 kg on an eight). Re-check triggers met: the matched torque (`total_mass` is in
+  `_match_key`), the validation scorecard (regenerated 2026-12-06, 10 of 10 scored targets) and the ladder
+  (27 / 0 / 1). The face-on C_Dc (tank data) and the shaft's values do not depend on the hull. Not re-checked: the
+  chosen hull values (form factor 1.0, the wave coefficient), which the still-air audit (MODELLING_ASSUMPTIONS A5) puts
+  in question.

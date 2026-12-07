@@ -254,6 +254,11 @@ class Boat:
         self.mesh = HullMesh(offsets, n_girth=n_girth)
         self.rig = rig
         self.hull_mass = float(hull_mass)
+        #: The hull carries its oars: their mass is in ``total_mass`` (displacement and surge inertia). Off as
+        #: built -- the catalogue's hull masses are the class minimum boat weights, which leave the oars out, and
+        #: the shipped game is frozen on that. Set by a physics profile (``PhysicsProfile.oars_on_hull``;
+        #: docs/SOURCES.md sec. 288).
+        self.oars_on_hull = False
         self.hull_inertia = np.asarray(hull_inertia, dtype=float)
         self.timing = timing
         self.appendages = tuple(appendages)
@@ -497,9 +502,19 @@ class Boat:
         return float(self.rig.coxswain_mass)
 
     @property
+    def carried_oar_mass(self) -> float:
+        """The oars' mass the hull carries, kg: every oar on the rig as it is now, when ``oars_on_hull``; else 0.
+
+        Read from the rig each time, so an oar replaced after the profile was applied is carried at its new mass
+        (docs/STRUCTURAL_ISSUES.md: one path)."""
+        if not getattr(self, "oars_on_hull", False):
+            return 0.0
+        return float(sum(float(lock.oar.mass) for seat in self.rig.seats for lock in seat.oarlocks))
+
+    @property
     def total_mass(self) -> float:
-        """``M_t`` of the paper: hull + crew + coxswain."""
-        return self.hull_mass + self.crew_mass + self.coxswain_mass
+        """``M_t`` of the paper: hull + crew + coxswain; with ``oars_on_hull``, the oars as well."""
+        return self.hull_mass + self.crew_mass + self.coxswain_mass + self.carried_oar_mass
 
     @property
     def length(self) -> float:

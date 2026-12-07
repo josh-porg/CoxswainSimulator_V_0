@@ -114,6 +114,11 @@ class PhysicsProfile:
     #: scull at 1.2 kg.  The shipped game reads oar mass for recovery roll
     #: authority, so the correction lives here and not in the catalogue.
     scull_mass: Optional[float] = None
+    #: The hull carries its oars' mass (``Boat.oars_on_hull``): displacement and surge inertia. The stated boat
+    #: masses (the class minimum weights of the catalogue; [CR06] Table 1's rigged boat; [BR24]'s 18 kg boat) leave
+    #: the oars out, so without this 2.4-2.75 kg of a single and 21.6 kg of an eight displace no water
+    #: (docs/SOURCES.md sec. 288; +1.0 % drag on a single). Research; the shipped game is frozen without it.
+    oars_on_hull: bool = False
     #: Equivalent blade force coefficient for *sculling* blades, N s^2/m^2,
     #: or ``None`` to keep :class:`~coxswain.crew.oarlock.BladeModel`'s
     #: computed 58.7.  [CR06] computed that value as ``(1/2) rho C0 A0``;
@@ -360,6 +365,7 @@ class PhysicsProfile:
                 boat.wave_table = wave_table_for(offsets)
         if self.scull_mass is not None:
             _set_scull_mass(boat, float(self.scull_mass))
+        boat.oars_on_hull = bool(self.oars_on_hull)
         # Read by OarDynamics.from_boat when it builds the sculling blade.
         # Left unset on sweep rigs and on profiles that do not ask for it, so
         # a boat carries the attribute only where it changes something.
@@ -554,6 +560,8 @@ PROFILES: Dict[str, PhysicsProfile] = {
         # scull inherits the sweep oar's 2.7 kg.  +0.5% speed on the 1x at
         # equal torque, stable at the default step.
         scull_mass=1.2,
+        # the hull carries its oars (SOURCES sec. 288; adopted 2026-12-06 under the adopt rule): +1.0 % drag on a single
+        oars_on_hull=True,
         # The blade since 2026-10-31 (SOURCES sec. 199-202): the fins' cross-flow
         # law on the blade, normal load only (Helmbold's low-AR lift slope and a
         # face-on cross-flow coefficient, 2.2 below Froude ~0.9), integrated in
@@ -607,6 +615,7 @@ PROFILES: Dict[str, PhysicsProfile] = {
         wave="sretenskii",
         catch="sweep",
         scull_mass=1.2,
+        oars_on_hull=True,
         blade_law="liftdrag",
         blade_coefficients="crossflow-normal@2.2",
         blade_strips=True,

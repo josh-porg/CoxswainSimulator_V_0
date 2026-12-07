@@ -50,7 +50,7 @@ only structurally; a sourced grip (Dong et al. 2007) damps it 4–8× faster.
 | [BR24]'s trunk travel scaled, legs not | fixed (§240) |
 | the arms follow the model's hand law, not the athlete's measured hands | open — a deliberate rung design; recorded (§242: not the excess) |
 | [CR06]'s boat mass: Table 1's 19.7 kg against the paper's 15.8 kg rigged boat | checked: 19.7 = 15.8 rigged + 3.9 kg of telemetry (`validate_blade.CR06_HULL`; SOURCES line ~210) — consistent |
-| the implied-impulse check's system mass leaves out the oars | recorded (§242); asked — Kleshnev did not measure them (§258); Concept2 asked (#18) |
+| the implied-impulse check's system mass leaves out the oars | recorded (§242); asked — Kleshnev did not measure them (§258); Concept2 asked (#18); **the model's own total now carries them (§288, class A5)** |
 | [BR24]'s blade: Concept2 Smoothie2 Plain Edge, 0.0822 m² (Kleshnev 2026-12-03 confirms the edge; Concept2's surface area) | **resolved (§279, §281, H39)**: ladder 27 / 0 / 1 |
 | [CR06]'s blade: Concept2's Big Blade, 0.0779 m², over the 2006 paper's 0.0903 (larger than any Concept2 scull blade) | **assumption adopted by the user (§280, H40)**; the data's author cannot recall her blade (2026-12-03), so it stays an assumption |
 
@@ -59,6 +59,20 @@ only structurally; a sourced grip (Dong et al. 2007) damps it 4–8× faster.
 | instance | status |
 |---|---|
 | the population stroke: [CR06]'s rig, [K05]'s body, Kleshnev's hands, a fixed rate | recorded (§240, §244); its rigs' arc split matters for the rigid oar (§245) |
+
+## A5. A total that leaves out a part modelled elsewhere, or a load folded into a coefficient (added 2026-12-06, §288)
+
+Found from [BR24]'s speed: his own thrust implies 10 % more drag per speed² than the model's hull. The class: a
+bookkeeping total (a mass, a resistance) that every consumer reads, narrower than the physical quantity.
+
+| instance | what reality has | evidence | status | priority |
+|---|---|---|---|---|
+| `Boat.total_mass` = hull + crew + coxswain: the oars (2.4–2.75 kg a single, 21.6 kg an eight) displaced no water and carried no surge momentum; every stated boat mass is without oars | the hull carries them | +1.0 % drag on a single; ladder 27 / 0 / 1 with them, D1 −1.0 / +2.5 % | **fixed for research and learned** (`PhysicsProfile.oars_on_hull`, H63); shipped frozen without | H |
+| the oar's centre of mass moves fore and aft relative to the hull as it swings; only its rotation about the pin is modelled | a reaction on the pin, roughly 8 % of the rower's own mass × travel and opposite in sign | not run | open | M |
+| still-air drag: the simulator charges only the excess over still air, on the ground that the resistance coefficients contain it; the friction line (ITTC-1957, form factor 1.0) and Michell's wave do not, and the constant wave coefficient was calibrated to an eight's total | [K13]: about 13 % of total resistance at racing speed (+15 % of a single's water drag) | [BR24]'s thrust is matched within 3 % with it and [CR06]'s overshot by 12 %; without it [CR06]'s is matched within 1 % and [BR24]'s is 10 % short: the two athletes point opposite ways | **open audit**; not changed on two athletes | H |
+| water at 15 °C for every run (`FRESH_WATER`) | 5–25 °C on the water | +4.0 % drag at 5 °C, −3.2 % at 25 °C on a single | recorded; neither athlete's file gives it (asked for [BR24]) | M |
+| wind on the athletes' days taken as calm | unknown | 2 m/s of headwind doubles a single's air drag | recorded; asked for [BR24] | M |
+| the telemetry's mass: [CR06]'s 3.9 kg is in her boat mass; [BR24]'s 18 kg boat is as stated in his file | — | consistent as far as stated | recorded | L |
 
 ## How to use this file
 

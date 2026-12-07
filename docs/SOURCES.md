@@ -17177,3 +17177,184 @@ On the generated stroke the early deficit B2s names is gone at 10 % (38 / 33 aga
 | B2s as defined: imposed sculling hands, flexible / rigid | | | | | | | | | | | | 22.4 / 12.5 | |
 
 Speeds and power are the population's own (4.498 m/s, 308 W against rung 1's 4.473 and 310); the clock ranges 0.67–1.25 with no overruns. **On the model under test the flexible shaft is not the worse one: 9.7 against 41.7 (15.1 against 40.3 on the scullers' hand data), and 9.7 is below even the old rigid figure of 12.5.** B2s's comparative rule (flexible < rigid) is met on both variants. What B2s measured is what imposed hands do to a flexible shaft: the hands' speed is fixed, so the shaft's bend delays the blade and the force comes late; when the muscles time the stroke the body slows as the blade loads and the force arrives on time. The rigid shaft is now the bad one because on the generated stroke it carries §286's catch spike (1357 N at 15 %). Not settled: the result depends on which hand data the muscles are read from (9.7 against 15.1; on the scullers' data the early drive is still slow, 37 and 59 at 20–30 % against 67 and 84, and the peak late at 55 %). H61. **B2s as defined is unchanged and still an expected failure**; redefining it on the model under test (which would make it pass) changes a criterion, and that is the user's decision.
+
+## 288. [BR24]'s extra speed is the hull's side, not the blade's or the stroke's; the hull carries its oars (2026-12-06)
+
+*Scripts: `research/validation/thrust_balance.py` (new), `research/validation/scorecard_log.py` (new),
+`research/crew/rung2_population.py` (`--oars off-hull`). Core: `Boat.oars_on_hull`, `Boat.carried_oar_mass`,
+`PhysicsProfile.oars_on_hull` (research and learned; the shipped profile is unchanged). Tests
+`tests/test_research_oars_on_hull.py`. Data `data/local/validation/thrust_balance*.json`,
+`ladder_2026-12-06_s288.log`.*
+
+**1. The question.** R2 left [BR24] at +2.997 % of a ±3 % speed band, on 4.2 % *less* than his measured power, in both
+configurations (own-body +2.6 %); a sound refinement of the trunk clock failed by 0.03 % (§287, H60). Which side of the
+boat is too generous: the blade (too little slip) or the hull (too little drag)?
+
+**2. Two numbers read from a measured cycle, with no model beyond one lever.** With the blade force normal to the shaft
+at the blade's centre, `r` from the pin, and `T` the oar's torque at the handle, `A` its angle from square-off, `w` its
+rate and `v` the boat's speed:
+
+* the blade's energy efficiency over the drive, Kleshnev's definition (the simulator's `k07`):
+  `e = sum(T v cos A) / (r sum(T w))`;
+* the mean drag: over a periodic cycle the whole system's momentum returns, so mean thrust = mean drag,
+  `D = sum over oars of mean(T cos A) / r`, and `k = D / mean(v^2)`.
+
+Measured torque: BioRow's handle force is the inboard bending torque expressed 0.06 m from the handle's top (S12), so
+`T = H (inboard − 0.06)`; [CR06]'s Fig. 3 force is both hands together at her force point, 0.83 m. Levers 1.795 m
+([BR24]: 2.885 − 0.875 − 0.215) and 1.805 m ([CR06] Table 1). The same two numbers are read off the model's last
+stroke with its own gate angle and rate, handle torque, speed and lever. Check on the definition: [BR24]'s torque × rate
+over the drive is 434 W against the file's 432 W.
+
+| | speed m/s | handle power W | blade efficiency | mean thrust N | k = D / ⟨v²⟩ |
+|---|---|---|---|---|---|
+| [BR24] measured | 4.641 | 434 | 0.823 | 89.7 | **4.059** |
+| model, rung 2, generated stroke (R2) | 4.782 | 416 | 0.798 | 85.7 | **3.641** |
+| model, rung 2, own-body cross-check | 4.768 | 429 | 0.806 | 85.6 | 3.659 |
+| [CR06] measured | 4.191 | 251 | 0.843 | 59.7 | **3.309** |
+| model, rung 2, generated stroke (R2) | 4.171 | 259 | 0.795 | 59.9 | **3.347** |
+
+Moving the lever ±0.05 m moves the measured efficiency ∓0.023 and the measured k ∓2.8 % (4.175 / 3.949; 3.403 / 3.220).
+The simulator's own figures on the same strokes: `k07` 0.782 / 0.799 ([BR24] / [CR06]; on the bent blade's track 0.757 /
+0.781).
+
+**3. What it says.**
+- **Not the blade.** The model's blade is 3 % ([BR24]) and 6 % ([CR06]) *less* efficient than the athletes' own strokes
+  read the same way; a blade that slipped as little as theirs would make the model faster, not slower. (Both measured
+  figures sit at or above the top of Kleshnev's 0.75–0.82 band, and depend on the lever as above.)
+- **Not the stroke.** The generated stroke and the own-body cross-check give the same hull number (k × 0.897 and
+  × 0.901 of his).
+- **The hull's side, and only his.** Speed² goes as thrust / k. [BR24]: the model makes 4.5 % less thrust than he does
+  (as its 4 % less power would) and its hull and air take **10.3 % less drag per speed squared than his thrust
+  implies**: √(0.955 / 0.897) = 1.032, the run's 1.030. [CR06]: thrust × 1.003, k × 1.011, speed × 0.995: her hull
+  agrees with the model's.
+- **The two measured boats disagree with each other.** Their own k are 3.31 and 4.06, a ratio of 1.227; the model's
+  hull, carried from her displacement to his, gives 1.088. About 13 % of his drag is in neither the displacement nor
+  the model.
+
+**4. What could carry 13 %, sized with the model's own functions at his speed** (steady water drag 75.4 N: friction
+63.4 on the ITTC-1957 line with form factor 1.0, Michell wave 10.0, shape 2.0):
+
+| candidate | size | status |
+|---|---|---|
+| the oars' weight, which the hull never carried (2.75 kg on 115 kg) | +1.0 % drag (wetted area +1.1 %) | sourced; **adopted**, part 5 |
+| water temperature (the model's is 15 °C) | +4.0 % at 5 °C, −3.2 % at 25 °C | not in the file |
+| still-air drag, [K13]'s 13 % of total (the aero model's calibrated 0.846 m²: 11.2 N) | +14.8 % of the water drag | the simulator charges only the *excess* over still air, on the ground that the resistance coefficients already contain it; the friction line and Michell's wave do not |
+| the lever to the blade's centre of pressure, ±0.05 m | ∓2.8 % of the measured k | geometric centre used |
+| wind on the day, the hull's make and size, the speed sensor | unknown | asked (DATA_REQUESTS) |
+
+With still air charged in full the model would sit 3 % under his thrust and 12 % over hers: no one constant serves
+both boats, and no term above is sourced for one boat and not the other. **Nothing here is fitted to him.** The
+finding is the diagnosis: his +3 % is drag his boat met that day and the model's hull does not carry, most of it
+unidentified until his conditions are known (H62). The still-air question is recorded as an open audit of the hull's
+coefficients (MODELLING_ASSUMPTIONS), not changed on two athletes who point opposite ways.
+
+**5. The hull carries its oars** (H63). Every stated boat mass is the boat without its oars: the catalogue's hull masses
+are the class minimum weights; [CR06] Table 1 gives 15.8 kg rigged + 3.9 kg of telemetry with the oars (1.2 kg each)
+beside it; [BR24]'s file gives an 18 kg boat, his sculls 1.375 kg each (§260, §279). `Boat.total_mass` was hull + crew
++ coxswain, so 2.4–2.75 kg of a single and 21.6 kg of an eight displaced no water and carried no surge momentum (the
+oar's rotation about the pin was always there; its translation with the hull was not). The research profiles now
+count them (`PhysicsProfile.oars_on_hull`; `Boat.carried_oar_mass` reads the rig as it is, so an oar swapped after the
+profile is carried at its new mass). The shipped profile is unchanged, number for number. What is still left out: the
+oar's centre of mass moving fore and aft relative to the hull as it swings (roughly 8 % of the rower's own
+mass-times-travel, and opposite to it).
+
+**6. On the ladder.** First as a what-if on the two athletes' hulls alone (`ladder_2026-12-06_whatif_oarsonhull.log`:
+27 criteria, 0 fail, 1 expected fail; D1 −1.0 / +2.5 %), then through the profile, where every research boat carries
+its oars: the population's boat and the scorecard's eight and four as well. Every ladder input that has a hull in it
+was regenerated under the changed profile: rung 2 for both athletes at the full and the half step, the four
+population runs (last generated 2026-11-23; the previous files kept as `*_pre_s288.json`), C1
+(`c1_handle_force_s288.json`) and the research scorecard (`scorecard_log.py`; 10 targets scored, 0 fail). The tank
+trial (no boat) and the open-loop runs (measured motion) do not see the hull. `ladder_2026-12-06_s288.log`:
+**27 criteria, 0 fail, 1 expected fail (B2s).**
+
+| criterion ([CR06] / [BR24]) | R2 as adopted (§287) | with the oars on the hull |
+|---|---|---|
+| D1 speed | −0.5 / +3.0 % (+2.997) | **−1.0 / +2.5 %** (4.150 / 4.757 m/s) |
+| D2 IVV | +4.6 / +0.6 pt | +3.4 / −0.5 pt |
+| D2b velocity CV | +0.78 / +0.91 pt | +0.45 / +0.60 pt |
+| D3 power | −0.9 / −4.2 % | −1.1 / −4.3 % |
+| D5 oar progress rms | 0.034 / 0.014 | 0.035 / 0.014 |
+| D4 [BR24] force centre, peak, least | 0.48, 470 N, 162 N | 0.48, 465 N, 165 N |
+| A3 half step, speed / IVV | 0.02 % / 0.04 pt; 0.06 % / 0.48 pt | 0.06 % / 0.07 pt; 0.03 % / 0.10 pt |
+| C1 [CR06] rung-1 force rms, peak angle | 14.0 %, 4.4° | 13.6 %, 4.4° |
+| B2 population force rms (rigid) | 9.2 pt (23.2) | 9.5 pt (22.7) |
+| B2s (expected failure) | 22.4 pt (rigid 12.5) | 23.5 pt (rigid 12.1) |
+| E1 scorecard | 10 of 10 (2026-11-09 log) | 10 of 10 (regenerated) |
+
+[BR24]'s speed margin goes from 0.003 to 0.5 points of the band, his half-step IVV change from 0.48 to 0.10 of 0.5, and
+both athletes' speed swings move toward their measured ones; [CR06]'s speed moves away by 0.5 point and stays well
+inside. **Adopted under the adopt rule (user, 2026-11-19: sourced, physically real, non-failing).** It is one flag:
+`PhysicsProfile.oars_on_hull`; `rung2_population.py --research --oars off-hull` takes the oars off every hull again and
+reproduces R2 as adopted in §287. The population rows move for a second reason as well: those inputs had not been
+regenerated since 2026-11-23, so they also pick up what the profile gained in between.
+
+**7. The trunk clock's taper now passes** (H60; `--clocks pitto2024_trunk_tapered`;
+`ladder_2026-12-06_s288_whatif_tapered.log`): 27 criteria, 0 fail, 1 expected fail. D1 −0.9 / +2.5 % (it failed at
++3.03 % in §287), D2 +2.7 / −0.9 pt, D2b +0.43 / +0.60, D3 −1.3 / −4.4 %, D5 0.036 / 0.013, D4 0.48, 454 N, 169 N, and
+the smallest half-step changes of any configuration (0.04 % / 0.01 pt; 0.01 % / 0.03 pt). Not adopted here: the trunk
+clock is a user decision (2026-11-02) and the taper was put to the user in §287.
+
+**8. The own-body cross-check under the changed profile** (`--crew own-body`;
+`ladder_2026-12-06_s288_ownbody.log`): D1 −1.4 / +2.1 %, D2 +2.8 / −0.7 pt, D3 −0.4 / −1.7 %, D5 0.031 / 0.025, D4 0.50,
+447 N — and **one failure: [BR24]'s half-step IVV change is 0.87 pt (band 0.5; it was 0.11 in §286).** The two step
+sizes differ in the recovery's peak hull speed (5.712 against 5.754 m/s at 1.58 s of the stroke), not in the drive.
+Not the model under test, so the ladder's count is unaffected; recorded as open and not investigated.
+
+**9. The balance again, with the oars on the hull** (`thrust_balance.py --model`, the changed profile;
+`thrust_balance_br24.json`, `thrust_balance_cr06.json`; the runs of part 2 kept as `*_pre_s288.json`). [BR24]: the
+model's k 3.673, × 0.905 of his (it was × 0.897); thrust × 0.953; √(0.953 / 0.905) = 1.026, the run 1.025. [CR06]:
+k 3.380, × 1.021 of hers (× 1.011); thrust × 1.003; speed × 0.990. The oars moved both hulls up by 1 %, as the steady
+figure said; nine of his ten points remain, and hers is now 2 % over. Blade efficiencies unchanged (0.798 / 0.795).
+
+## 289. [BR24]'s missing drag is his recording's, not a model term (2026-12-06)
+
+**1. The question** (the user, 6 Dec: is it the hull and its conditions, or something real in the model?). §288 found
+the stronger athlete's boat met about 10 % more drag per speed squared than the model's hull, while the single
+sculler's matches within 2 %. Every term of the model's drag is the same physics for both athletes, scaled only by
+each one's mass and speed, so the two readings can be told apart: a term wrong *in the model* moves both athletes by
+its share of each one's drag; a cause that belongs to *one recording* moves only that one.
+
+**2. The model's drag taken apart** (`research/validation/drag_attribution.py`, research profile, each athlete's
+measured speed; `data/local/validation/drag_attribution.json`):
+
+| | speed | Froude | mass | water drag | viscous | wave | shape | still air |
+|---|---|---|---|---|---|---|---|---|
+| [BR24] | 4.641 m/s | 0.517 | 117.8 kg | 76.1 N | 84 % | 13 % | 3 % | 15 % of water |
+| [CR06] | 4.191 m/s | 0.467 | 97.1 kg | 58.6 N | 83 % | 14 % | 2 % | 14 % of water |
+
+Each term's share is nearly the same for both: the two boats are the same kind of object at nearby Froude numbers.
+
+**3. No model-wide term can do it.** Closing his +10.5 % with any one term moves her by as much:
+
+| term scaled by f | f that closes [BR24] | [CR06]'s drag then | [CR06]'s D1 then | largest f with [CR06] in band | [BR24]'s D1 at that f |
+|---|---|---|---|---|---|
+| viscous (friction, form factor) | 1.12 | +10.4 % | −5.8 % (fails) | 1.05 | +0.4 % |
+| Michell wave | 1.80 | +11.4 % | −6.2 % (fails) | 1.29 | +0.6 % |
+| shape | 4.93 | +9.4 % | −5.3 % (fails) | 2.74 | +0.2 % |
+| still air added (×f of the aero model's) | 1.71 | +10.2 % | −5.7 % (fails) | 1.29 | +0.4 % |
+
+The athletes' own ratio of k is 1.227; the model's 1.087. A model-wide correction would have to grow the model's
+ratio by 12.9 %, and no term's share differs between them by more than about one point. A wave term steep enough
+(×1.8 at Froude 0.517 while ×0.85 at 0.467) is far beyond Michell's own growth between them (8.4 → 10.0 N) and any
+reported error of the thin-ship integral for slender hulls. Each term could still be a few per cent off for both
+athletes (the last two columns): that is the same question as the still-air audit, and it does not separate them.
+
+**4. What one recording would need, alone** (the data's own header: recorded 5 February 2024; rower 1.91 m, 97 kg;
+boat 18 kg against the class's 14 kg minimum; the model's water is fresh at 15 °C):
+
+* **water temperature**: drag × 1.063 / 1.040 / 1.019 at 0 / 5 / 10 °C. Colder water alone cannot close it, but a
+  February row in a northern winter supplies up to 4–6 points;
+* **a current against him on a speed over ground** (a GPS speed reads over the ground, drag acts through the water):
+  0.24 m/s, 5.1 % of his speed; equivalently a speed sensor reading 4.9 % low;
+* **a head wind** on top of still air: 1.4 m/s on the aero model's area;
+* **his hull**: 12 % more wetted area than the model's hull at his displacement; the 18 kg boat is not a minimum-weight
+  racing single, and the model knows only its mass, not its make or size.
+
+Any one of these is an ordinary condition of a single on-water recording, and two or three together (cold water, a
+light head wind, a heavier hull of another make) reach 10 % without any being unusual.
+
+**5. Reading.** The difference is his recording's — its water, wind or current, his hull, or the speed sensor — not
+something the model's physics leaves out. This rests on two athletes; a third recording with known conditions would
+make it firm. Nothing is fitted to him (the no-single-athlete-fits rule); his conditions remain the question held for the
+data's author (DATA_REQUESTS #2), to be drafted only on the user's approval. H62 moves from "supported" to
+"supported; recording-specific".

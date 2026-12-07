@@ -142,3 +142,16 @@ What this plan now starts from:
 2. The muscle check on the ladder's own stroke (the split map; `muscle_capacity.py` still runs its own rung 2).
 3. Stage B (the elbow joining τ and φ, the draw as an output) on the generated stroke; stage A (`rung2_arm.py`) still runs R1's configuration and moves first.
 4. R1's second stage (the stroke clock in the package), which R2 makes possible for a crew with no measured kinematics.
+
+## The binding margin explained and eased (§288)
+
+Item 1 above is answered as far as the data allow. [BR24]'s excess is not in the body or the blade: the generated
+stroke and the own-body cross-check give the same hull number, and the model's blade is less efficient than his. His
+own thrust implies 10 % more drag per speed² than the model's hull carries ([CR06]'s agrees within 1 %), most of it
+unidentified until his conditions are known (H62). The sourced part, the oars' mass on the hull (H63), is in the
+research profile since 2026-12-06 and moves him from +2.997 % to +2.5 % (ladder 27 / 0 / 1), so a body refinement no
+longer fails on a millimetre per second: the trunk clock's taper passes (27 / 0 / 1) and waits on the user.
+
+The order from here: (1) the user's decision on the taper; (2) the muscle check on the ladder's own stroke; (3) stage B
+on the generated stroke; (4) R1's second stage. Beside the plan: the cross-check's half-step IVV for [BR24] (0.87 pt),
+and the still-air audit of the hull's coefficients.

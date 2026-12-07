@@ -1502,6 +1502,18 @@ the boat speeds that go with their drive durations).
   - *Next:* [BR24]'s +3 % speed is the binding margin of the generated stroke (own-body +2.6): explain it before
   further body refinements; the taper is the user's call; the muscle check on the ladder's own stroke; stage B and
   R1 stage 2 on the generated stroke.
+  - **2026-12-06, [BR24]'s +3 % is the hull's side; the hull carries its oars (§288).** Read from each athlete's own
+  torque, oar angle and boat speed (`thrust_balance.py`): the model's blade is 3–6 % *less* efficient than theirs, and
+  its hull takes 10.3 % less drag per speed² than [BR24]'s thrust implies, while [CR06]'s thrust agrees with it within
+  1 % (H62). The two boats differ by 13 % more than their displacements explain; water temperature (±4 %), still air
+  (+15 % if it is not already in the coefficients), the blade lever (∓2.8 %), wind and the hull itself are the sized
+  candidates, none sourced for his day, so nothing is fitted. One piece is sourced: no stated boat mass includes the
+  oars. `PhysicsProfile.oars_on_hull` (research, learned) puts them in the displacement and the surge inertia (H63;
+  +1.0 % drag on a single); every hull-dependent ladder input regenerated: 27 / 0 / 1, D1 −1.0 / +2.5 %. The trunk
+  taper (H60) now passes and waits on the user. The own-body cross-check fails A3 for [BR24] (0.87 pt), open.
+  - *Next:* [BR24]'s conditions from the data's author (a held question); the still-air audit of the hull's
+  coefficients (does the calibrated wave term stand in for the air?); the cross-check's half-step IVV; the muscle check
+  on the ladder's own stroke; stage B and R1 stage 2 on the generated stroke.
 
 ## Calibration and validation data from the squad's own boats (noted 2026-10-08)
 

@@ -211,6 +211,17 @@ OWN_BODY_JOINTS = ("shank", "thigh", "trunk")
 #: replaces the two-edge mean. [CR06]'s blade type is not recalled by the data's author; the Big Blade stays (§280).
 OAR_OVERRIDES = {"br24": {"blade_area": 0.0822, "mass": 1.375, "centre_of_mass": 0.665},
                  "cr06": {"blade_area": 0.0779}}
+#: The hull carries its oars since SOURCES §288 (the research profile's ``oars_on_hull``: each stated boat mass is the
+#: boat without its oars). ``False``: a what-if that takes them off again, on the athletes' boats and the population's,
+#: to reproduce the runs before it (R2 as adopted, §287). ``None``: as the profile leaves the boat.
+OARS_ON_HULL = None
+
+
+def carried(boat):
+    """``boat`` with the oars-on-hull what-if applied (``OARS_ON_HULL``)."""
+    if OARS_ON_HULL is not None:
+        boat.oars_on_hull = bool(OARS_ON_HULL)
+    return boat
 
 
 def with_oar(boat, **changes):
@@ -238,7 +249,7 @@ def athlete_boat(name, m):
     boat = C2.R.boat_for(name, m, "on-water",
                          drive_law=POP_DRIVE if (POP_DRIVE.startswith("rbn2023") and not generated) else True,
                          own_joints=OWN_BODY_JOINTS if BODY == "own" else ())
-    return with_oar(boat, **OAR_OVERRIDES.get(name, {}))
+    return carried(with_oar(boat, **OAR_OVERRIDES.get(name, {})))
 
 
 def own_body(name, boat):
@@ -426,7 +437,7 @@ def population_sim(drive=None, body_drive=None):
         pop_boat = V.cr06_boat(dict(leg_travel=None), oar_sweep=sweep, **kw)
     elif drive != "k05":
         raise ValueError("the population's drive is 'k05', 'rbn2023' or 'rbn2023-scull', got %r" % (drive,))
-    pop_boat = with_oar(pop_boat, **OAR_OVERRIDES.get("population", {}))   # e.g. Concept2's scull mass (§260)
+    pop_boat = carried(with_oar(pop_boat, **OAR_OVERRIDES.get("population", {})))   # e.g. Concept2's scull mass (§260)
     body, _k = k05_body.body_field(pop_boat, leg_travel=0.51, drive=body_drive or drive)
     return pop_boat, make(pop_boat, "reference", body=body)
 
@@ -486,7 +497,7 @@ def solved_clock(name, strokes, tables, p_pop):
 
 def main():
     global FV, HOLD, HOLD_OWN, ADDED_MASS, BEND_DYNAMICS, Q_MAP, RELEASE_AFTER, SURFACE_FACTOR, LIFT_SCALE, CHANNEL_SMOOTHING, RELEASE_SLIP
-    global POP_DRIVE, POP_RECOVERY, SHAFT_EI
+    global POP_DRIVE, POP_RECOVERY, SHAFT_EI, OARS_ON_HULL
     ap = argparse.ArgumentParser()
     ap.add_argument("--sensor-capture", type=float, default=0.0,
                     help="a what-if (SOURCES §248): the fraction f of the shaft's bend that the measured oar angle "
@@ -567,6 +578,9 @@ def main():
                     help="with --research: the profile's forward crew (the body-generated stroke since R2, "
                          "2026-12-06) or R1's configuration, each athlete's legs and back on their own channels under "
                          "the population's handle law (ForwardCrew.own_body(), the cross-check)")
+    ap.add_argument("--oars", default="profile", choices=["profile", "off-hull"],
+                    help="'off-hull': a what-if that takes the oars' mass off every hull again (the research "
+                         "profile carries it since SOURCES §288), to reproduce R2 as adopted in §287")
     a = ap.parse_args()
     if a.takeover != "profile" and not a.research:
         ap.error("--takeover is a what-if on --research; without it use --catch")
@@ -607,6 +621,9 @@ def main():
         import coxswain.core.integrators as I
         I.estimate_step = lambda *args, **kw: float(a.dt)
     Q_MAP = a.q_map
+    OARS_ON_HULL = False if a.oars == "off-hull" else None
+    if a.oars == "off-hull":
+        print("what-if: the oars' mass off the hulls (as before SOURCES §288)", flush=True)
     RELEASE_AFTER = a.release_after
     SURFACE_FACTOR = a.surface_factor
     LIFT_SCALE = a.lift_scale
@@ -694,6 +711,7 @@ def main():
                                                             + ("_pop" + a.pop_drive)   # always named (S4)
                                                             + ("" if a.pop_recovery == "cosine" else "_rec" + a.pop_recovery)
                                                             + ("" if not a.sensor_capture else "_cap%g" % a.sensor_capture)
+                                                            + ("_oarsoffhull" if a.oars == "off-hull" else "")
                                                             + (("_grip%g" % BEND_DYNAMICS.grip_damping_ratio
                                                                 if BEND_DYNAMICS.grip_damping_ratio is not None else "_gripnone")
                                                                if BEND_DYNAMICS is not None else "")
