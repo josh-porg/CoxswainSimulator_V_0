@@ -870,10 +870,6 @@ The muscle-driven body (SOURCES §207–208) needs three things no source found 
    **2026-12-07 (§292):** on the ladder's own stroke with the anatomical hip, [CR06] is feasible (0.95) and [BR24]'s
    hip needs up to 1.33× his group's mean strength at mid-drive, with 76–80 % of the drive's hip angles past
    Anderson's 75°: this item is what decides that verdict.
-4. **Shoulder-extension torque against angle and speed** *(added 2026-12-07, SOURCES §293).* Stage B's arm needs the
-   shoulder's extensors (posterior deltoid, latissimus) as well as the elbow's: a torque–angle–velocity surface from
-   ~90° of flexion to extension, men and women. Found only single-speed isokinetic norms (about 99 N·m per side at
-   60°/s in young men). Literature first; no target yet, nothing drafted.
 3. **The compliance of the chain from the upper back to the hands under a pull** *(revised 2026-11-02, §210).* The
    thesis (Urbanczyk 2021, Imperial; read from Spiral) shows the scapula's *kinematics* retracting through the drive,
    so the "1.12 arm lengths" is not posture. It is a stretch proportional to the handle force, 11–14 cm at each
@@ -900,6 +896,14 @@ The muscle-driven body (SOURCES §207–208) needs three things no source found 
    only shoulder torque generator found (Bell, Nasr & McPhee 2024; Bell's open thesis) covers elevation 60–160° in the
    lifting direction, not a rower's extension. Wanted: isokinetic shoulder extension (latissimus, posterior deltoid)
    over the rowing range, ideally with the elbow flexed.
+   **2026-12-07 (SOURCES §293):** stage B needs it too: the generalised force on the oar angle is
+   τ_e ∂θ_e/∂φ + τ_s ∂θ_s/∂φ, so the shoulder's extensors carry the handle force with the elbow's. Searched again:
+   only single-speed isokinetic norms (about 99 N·m per side at 60°/s in young men), no angle dependence.
+5. **Lumbar extension strength, and the L5/S1 position relative to the hip** *(added 2026-12-07, SOURCES §295;
+   docs/model/04_muscles.md §4.8.1).* A self-consistent trunk puts the erector spinae on the lumbar joint, in series
+   with the hip, with Dolan's passive moment there. That needs a sourced lumbar (not combined hip-and-back) extension
+   strength, men and women, ideally against flexion angle, and the L5/S1 joint centre relative to the hip joint
+   centre (anthropometry). Literature first; no target yet, nothing drafted.
 
 Before writing to anyone, identify any lab with deep-flexion isokinetic or isometric data (e.g. squat or
 rowing-specific dynamometry). For item 3, Imperial's rowing-shoulder group (above) is the first contact.

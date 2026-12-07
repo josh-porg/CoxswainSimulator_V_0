@@ -17,7 +17,7 @@ to the research profile).
 | 2 · Oar and blade | the dynamic oar; shaft bending; the blade law (cross-flow normal, slip); entry and exit; blade areas | planned |
 | 3 · Rower body and stroke | the multi-clock body; rungs 1–2; segment clocks, travels and the hand chain; the generated stroke; the recovery handover | planned |
 | [4 · Muscles, passive tissues and the muscle check](04_muscles.md) | strength surfaces; passive hip, lumbar and elbow moments; the anatomical hip; the muscle check; excitation optimisation; the EMG timing gate | **written (pilot), 2026-12-07** |
-| 5 · Validation | the ladder's criteria, bands and current state, with figures; the scorecard; what each criterion tests | planned |
+| [5 · Validation](05_validation.md) | the ladder's layers, model under test, rules, criteria with current values and band use, its history, what it does not test | **written, 2026-12-07** |
 | 6 · Water, weather and courses | current and depth fields, wind, the Charles and other courses; the race-day product's physics | planned |
 
 **Conventions for every chapter.**

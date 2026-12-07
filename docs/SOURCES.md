@@ -17648,3 +17648,21 @@ stroke (§292) three ways. Lumbar flexion at the catch is bracketed at 80 / 90 /
    demand. The paper (not in `data/local/literature/`) should be checked for what it gives at about 40 % of full
    flexion.
 6. The ladder does not read the trunk modules, so no criterion changes under any option.
+
+## 296. The trunk: serial or hybrid? (2026-12-07; the user's direction, no model change yet)
+
+The user, on §295: the trunk's physics should be maintained to be self-consistent; is the joint truly serial or a
+hybrid? Answered in `docs/model/04_muscles.md` §4.8.1.
+
+- **The skeleton is serial.** Thigh, pelvis, lumbar spine and thorax form a chain; the pelvis's tilt is the freedom
+  between hip and L5/S1, and Telfer et al. 2023 give it.
+- **The pelvis is loaded.** The seat force acts on the pelvis, so the hip and lumbar moments differ by the seat force's
+  moment, the joint-force offsets, and the pelvis's own terms.
+- **The muscles are mostly single-level, with hybrid paths.** Psoas crosses the lumbar spine and the hip. Latissimus
+  dorsi crosses the shoulder and the spine. The thoracolumbar fascia links gluteus maximus and latissimus dorsi. The
+  two-joint leg muscles couple hip and knee.
+- **The passive tissues are serial.**
+
+The self-consistent form adds a pelvis segment and assigns each muscle to the joints it crosses. It needs a lumbar
+extension strength and the L5/S1 offset (DATA_REQUESTS #13 item 5). Until those are sourced, §271's lumped crediting
+stays as the trunk modules' state. It does not touch the ladder.

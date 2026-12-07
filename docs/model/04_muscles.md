@@ -220,12 +220,54 @@ al. (2024), 12 national-level scullers on water, and Vieira et al. (2020) for th
 
 ## 4.8 Open questions
 
-- **The lumbar passive moment at the hip (held for the user, §295).** The trunk modules subtract both passive
-  moments from the one trunk-thigh moment, as if the hip and the lumbar joint were in parallel. They are in series.
-  The choice is worth about 0.1 of hip activation, but it carries the trunk's timing: without the credit the gap is
-  175 / 198 ms, with it 69–97 ms. The trunk-extensor module mixes erector-spinae timing with hip strength. The options
-  are to keep it, to build two joints in series (needs a lumbar extension strength and the L5/S1 offset), or to drop
-  the credit.
+- **The lumbar passive moment at the hip (§295).** The trunk modules subtract both passive moments from the one
+  trunk-thigh moment, as if the hip and the lumbar joint were in parallel. The choice is worth about 0.1 of hip
+  activation, but it carries the trunk's timing: without the credit the gap is 175 / 198 ms, with it 69–97 ms. The
+  user's direction (2026-12-07): **keep the physics self-consistent.** Whether the joint is serial or hybrid is
+  answered below.
+
+### 4.8.1 Serial or hybrid?
+
+**The skeleton is serial. The muscles are mostly serial with a few hybrid paths. The middle segment is not a
+pass-through.**
+
+1. **Kinematically serial.** Thigh, pelvis, lumbar spine and thorax form a chain. The hip joins thigh to pelvis, and
+   the lumbar spine (lumped at L5/S1) joins pelvis to thorax. The pelvis's tilt is the extra freedom between them.
+   Telfer et al. (2023)'s open data give the split: pelvis, lumbar and anatomical hip angles through the stroke.
+2. **The pelvis is loaded, so the two moments differ.** The seat pushes on the pelvis at the ischial tuberosities.
+   The moment balance of the pelvis is
+   $$ M_{\text{hip}} - M_{L5} = \mathbf r_{L5\to\text{hip}} \times \mathbf F_{L5} + \mathbf r_{\text{seat}\to\text{hip}} \times \mathbf F_{\text{seat}} + (\text{pelvis weight and inertia}) $$
+   In series each joint carries its own moment whole, but the two are not equal. The lumbar moment is smaller than
+   the hip's by roughly the horizontal spine force times the joints' vertical separation, plus the seat force's
+   moment about the hip.
+3. **Mostly serial muscles, with hybrid paths.** Each muscle acts at every joint it crosses, with that joint's moment
+   arm:
+
+| muscle | crosses | role in the stroke | module now |
+|---|---|---|---|
+| erector spinae (thoracic, lumbar), multifidus | spine only | lumbar extensor; silenced near full flexion by flexion-relaxation | trunk extensors |
+| quadratus lumborum | spine only (pelvis to rib 12, lumbar processes) | lumbar extensor and stabiliser | — |
+| gluteus maximus | hip only (with a fascial link to the spine) | hip extensor | trunk extensors |
+| hamstrings | hip and knee | hip extensor, knee flexor | hamstrings |
+| rectus abdominis, obliques | spine only (thorax to pelvis) | lumbar flexor | trunk flexors |
+| **psoas major** | **lumbar spine and hip** | hip and lumbar flexor (recovery, lay-back control) | — |
+| iliacus | hip only | hip flexor | — |
+| rectus femoris | hip and knee | hip flexor, knee extensor | — |
+| **latissimus dorsi** | **shoulder and spine** (via the thoracolumbar fascia and iliac crest) | arm draw; a small lumbar extensor moment | — |
+
+   The hybrid paths are psoas (lumbar and hip flexion together), latissimus dorsi (shoulder and spine), and the
+   thoracolumbar fascia, which joins gluteus maximus and latissimus dorsi across the lumbar spine. The two-joint leg
+   muscles couple hip and knee, as Silder's passive hip already does. The passive tissues are serial: lumbar discs,
+   ligaments and facet capsules cross the spine; the hip capsule crosses the hip.
+
+4. **What self-consistency requires.** Add a pelvis segment between hip and L5/S1, with the seat force acting on it.
+   Assign each muscle group to the joints it crosses: erector spinae to the lumbar joint with Dolan's passive moment
+   and a lumbar extension strength; gluteus maximus and hamstrings to the hip with Silder's passive moment and
+   Anderson's strength. Hybrid muscles act at both joints. This is how full-body lumbar models are built (e.g. the
+   OpenSim lumbar-spine models), and the citations are to be verified before use. Pitto et al. record the erector
+   spinae and gluteus maximus separately, so the mixed module can be split. Telfer's pelvis angle gives the new
+   joint's kinematics. **Missing:** a lumbar extension strength, sex-matched and angle-dependent if possible, and the
+   L5/S1 position relative to the hip (anthropometry).
 - **Stage B** (MULTI_CLOCK_BODY_PLAN). The elbow becomes the coordinate joining the trunk clock τ and the oar angle
   φ, with generalised force Q_φ = τ_e ∂θ_e/∂φ + τ_s ∂θ_s/∂φ. It needs a shoulder-extension strength (none sourced)
   and the elbow end range (sourced, §294; full extension itself swept 0–5° of flexion).

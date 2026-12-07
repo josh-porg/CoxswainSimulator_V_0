@@ -160,7 +160,97 @@ def fig_hip_stroke(path=os.path.join(LOCAL, "muscle_capacity_ladder_footseat.jso
     save(fig, "muscles_hip_on_ladder_stroke.png")
 
 
-GROUPS = {"muscles": (fig_strength, fig_passive, fig_hip_stroke)}
+# ------------------------------------------------------------------------------------------------- validation
+def band_used(row):
+    """How much of its band a criterion uses: 0 at the band's centre (or a perfect score), 1 at its edge. None if the
+    band has no scale (> 0)."""
+    import re
+    num = lambda s: [float(x) for x in re.findall(r"[-+]?\d+(?:\.\d+)?", s)]
+    v, b, w = row["value"], row["band"], row["what"]
+    if b.startswith("±"):
+        return abs(num(v)[0]) / num(b)[0]
+    if b == "< rigid":
+        rig = num(v.split("rigid")[1])[0] if "rigid" in v else num(w.split("rigid")[1])[0]
+        return num(v)[0] / rig
+    if b.startswith("<"):
+        lim = num(b)[0]
+        return max(abs(x) for x in num(v)) / lim
+    if b == "0 fail":
+        return 0.0
+    if b.startswith(">"):
+        return None
+    lo, hi = num(b.replace("-", " "))[:2]
+    return abs(num(v)[0] - (lo + hi) / 2) / ((hi - lo) / 2)
+
+
+def fig_ladder(path=os.path.join(ROOT, "data", "local", "validation", "ladder.json")):
+    """Each ladder criterion's use of its band, from the adopted ladder's last run."""
+    if not os.path.exists(path):
+        print("skip ladder (no %s; run research/validation/run_ladder.sh)" % path)
+        return
+    d = json.load(open(path, encoding="utf-8"))
+    rows = [r for r in d["rows"] if band_used(r) is not None]
+    order = "A B C D E".split()
+    rows.sort(key=lambda r: (order.index(r["rung"][0]), r["rung"], r["key"]))
+    fig, ax = plt.subplots(figsize=(7.6, 0.24 * len(rows) + 0.9))
+    y = np.arange(len(rows))[::-1]
+    u = np.array([band_used(r) for r in rows])
+    cmp_ = np.array([r["band"] == "< rigid" for r in rows])
+    ax.barh(y[~cmp_], u[~cmp_], height=0.62, color=CR06)
+    ax.barh(y[cmp_], u[cmp_], height=0.62, color=THIRD)
+    ax.axvline(1.0, color=INK, lw=1.0)
+    ax.text(1.01, y[0] + 0.6, "band edge", color=INK, fontsize=7.5, va="bottom")
+    labels = []
+    for r in rows:
+        who = "[CR06] " if "cr06" in r["key"] else "[BR24] " if "br24" in r["key"] else ""
+        what = r["what"].split(" (")[0]
+        for tok in ("[CR06] ", "[BR24] ", "cr06 ", "br24 ", "population "):
+            what = what.replace(tok, "")
+        what = what.split(" vs ")[0] if r["rung"] in ("D1", "D2", "D3") else what
+        labels.append("%s  %s%s" % (r["rung"], who, what[:44]))
+    ax.set_yticks(y, labels, fontsize=7.2)
+    for yy, uu, r in zip(y, u, rows):
+        ax.text(uu + 0.015, yy, r["value"], va="center", fontsize=6.8, color=INK2)
+    ax.set(xlim=(0, 1.25), xlabel="share of the band used (0 = centre or perfect, 1 = edge; comparative rungs: "
+                                   "flexible / rigid)",
+           title="Validation ladder: %d criteria, %d fail, %d expected fail (D4 least force > 0 not shown)" % (len(d["rows"]), d["n_fail"],
+                                                                                 d["n_xfail"]))
+    ax.grid(axis="y", visible=False)
+    ax.text(0.99, -0.9, "blue: banded criteria   aqua: comparative (model error ÷ rigid oar's)", ha="right",
+            transform=ax.get_yaxis_transform(), fontsize=7, color=INK2)
+    save(fig, "validation_ladder_bands.png")
+
+
+#: the adopted ladder's state at each recorded change (docs/VALIDATION_LADDER.md, History): date, criteria, fail, xfail
+LADDER_HISTORY = [("2026-11-09", 23, 2, 0, "first run (§228)"), ("2026-11-10", 25, 0, 0, "D2 band sourced (§233)"),
+                  ("2026-11-13", 26, 2, 0, "population re-sourced (§237)"), ("2026-11-17", 26, 1, 0, "input fixes (§240)"),
+                  ("2026-11-18", 26, 0, 1, "C1 expected (§241)"), ("2026-11-19", 27, 0, 2, "B2s added (§249)"),
+                  ("2026-11-30", 27, 0, 1, "C1 closed (§280)"), ("2026-12-06", 27, 0, 0, "taper; B2s on model (§290)"),
+                  ("2026-12-07", 27, 0, 0, "baseline recorded (§291)")]
+
+
+def fig_ladder_history():
+    """The adopted ladder's state over time: passing, expected-failing and failing criteria at each recorded change."""
+    import datetime as dt
+    t = [dt.date.fromisoformat(h[0]) for h in LADDER_HISTORY]
+    n = np.array([h[1] for h in LADDER_HISTORY]); f = np.array([h[2] for h in LADDER_HISTORY])
+    x = np.array([h[3] for h in LADDER_HISTORY]); ok = n - f - x
+    fig, ax = plt.subplots(figsize=(8.4, 2.9))
+    ax.step(t, n, where="post", color=INK2, lw=1.2)
+    ax.step(t, ok, where="post", color=CR06)
+    for i, (ti, oi, fi, xi, h) in enumerate(zip(t, ok, f, x, LADDER_HISTORY)):
+        if fi or xi:
+            ax.annotate("%s%s" % ("%d fail" % fi if fi else "", ("  " if fi and xi else "") + ("%d expected" % xi if xi else "")),
+                        (ti, oi), xytext=(2, -12 - 10 * (i % 3)), textcoords="offset points", fontsize=7,
+                        color=INK2)
+    ax.annotate("criteria", (t[-1], n[-1]), xytext=(4, 4), textcoords="offset points", fontsize=8, color=INK2)
+    ax.annotate("passing", (t[-1], ok[-1]), xytext=(4, -10), textcoords="offset points", fontsize=8, color=INK)
+    ax.set(ylim=(18, 29), ylabel="criteria", title="The adopted ladder over time (every recorded change)")
+    fig.autofmt_xdate()
+    save(fig, "validation_ladder_history.png")
+
+
+GROUPS = {"muscles": (fig_strength, fig_passive, fig_hip_stroke), "validation": (fig_ladder, fig_ladder_history)}
 
 
 def main():
