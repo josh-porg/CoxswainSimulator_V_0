@@ -172,7 +172,9 @@ class PhysicsProfile:
     roll_friction: str = "legacy"
     #: The body's segment clocks by name (:data:`coxswain.crew.body_options.CLOCKS`): each rower is rebuilt with
     #: these joints on their sourced time course. Empty ships (the ergometer keyframes' own timing);
-    #: ``("pitto2024_trunk",)`` is the trunk on 12 on-water scullers' timing (SOURCES sec. 211, 213).
+    #: ``("pitto2024_trunk",)`` is the trunk on 12 on-water scullers' timing (SOURCES sec. 211, 213);
+    #: ``("pitto2024_trunk_tapered",)``, the research default since 2026-12-06, the same with Lanczos' factors on its
+    #: truncated series (SOURCES sec. 287, 290).
     body_clocks: tuple = ()
     #: The oar shaft's bending (:mod:`coxswain.crew.oar_bending`): ``None`` ships (the rigid oar); ``"sourced"``
     #: bends sculls by [L14]'s measured shaft as a quasi-static hinge under the sweep catch; sweep oars stay rigid
@@ -581,8 +583,10 @@ PROFILES: Dict[str, PhysicsProfile] = {
         # Kato's roll friction as printed, with Schmitke's speed factor, since
         # 2026-09-29 (SOURCES sec. 166); the shipped form differed from the printed one.
         roll_friction="kato",
-        # the trunk on the on-water population's timing (SOURCES sec. 211, 213; user decision 2026-11-02)
-        body_clocks=("pitto2024_trunk",),
+        # the trunk on the on-water population's timing (SOURCES sec. 211, 213; user decision 2026-11-02), its
+        # truncated series Lanczos-tapered so the catch's corner does not ring (SOURCES sec. 287, 290; user decision
+        # 2026-12-06)
+        body_clocks=("pitto2024_trunk_tapered",),
         # oar bending ("sourced") was a default for a few hours on 2026-11-03 and was withdrawn the same day: with
         # the scull's measured stiffness rung 2 moves away from both athletes and the sweep law lags into the finish
         # (SOURCES sec. 217). Rigid until the bending model is fixed; the option stays.
@@ -621,8 +625,10 @@ PROFILES: Dict[str, PhysicsProfile] = {
         blade_strips=True,
         segment_com="de_leva",
         roll_friction="kato",
-        # the trunk on the on-water population's timing (SOURCES sec. 211, 213; user decision 2026-11-02)
-        body_clocks=("pitto2024_trunk",),
+        # the trunk on the on-water population's timing (SOURCES sec. 211, 213; user decision 2026-11-02), its
+        # truncated series Lanczos-tapered so the catch's corner does not ring (SOURCES sec. 287, 290; user decision
+        # 2026-12-06)
+        body_clocks=("pitto2024_trunk_tapered",),
         # oar bending ("sourced") was a default for a few hours on 2026-11-03 and was withdrawn the same day: with
         # the scull's measured stiffness rung 2 moves away from both athletes and the sweep law lags into the finish
         # (SOURCES sec. 217). Rigid until the bending model is fixed; the option stays.

@@ -26,8 +26,8 @@ sys.path[:0] = [ROOT, HERE, os.path.join(ROOT, "research", "crew"), os.path.join
 
 #: model k / measured k after §288 (data/local/validation/thrust_balance.json, research profile)
 K_RATIO = {"br24": 0.905, "cr06": 1.021}
-#: rung 2's speed error after §288 (ladder D1, research profile), fraction
-D1 = {"br24": 0.025, "cr06": -0.010}
+#: rung 2's speed error, ladder D1 on the research profile since §290 (tapered trunk clock), fraction
+D1 = {"br24": 0.025, "cr06": -0.009}
 BAND = 0.03
 #: water, (density, kinematic viscosity) at temperature (ITTC 2011 fresh water)
 NU = {0: (999.84, 1.787e-6), 5: (999.97, 1.519e-6), 10: (999.70, 1.307e-6), 15: (999.10, 1.139e-6),
@@ -56,6 +56,40 @@ def parts(name):
     out["water_temperature_factor"] = temps
     out["model_water"] = str(getattr(RP.athlete_boat(name, m), "water", ""))
     return out
+
+
+#: plausible ranges of the recording's unknown conditions (SOURCES §290). Sourced where a source exists; otherwise an
+#: assumption, stated as such, and kept modest: the point is whether ordinary conditions span the deviation.
+GNSS_SPEED = 0.05        # m/s, a typical GNSS receiver's velocity specification (assumed: the sensor is not known)
+CURRENT = 0.10           # m/s along the course, still-water venue, runs not known to be averaged both ways (assumed)
+WIND = 1.5               # m/s along the course: Beaufort force 1, "light air", 0.3-1.5 m/s (the Beaufort scale)
+WETTED = 0.05            # fraction of wetted area between hull makes and sizes at one displacement (assumed)
+LEVER_K = 0.028          # k per 0.05 m of the lever to the blade's centre (SOURCES §288)
+
+
+def budget(p):
+    """The fractional range of a measured k that each unknown condition allows, and their root sum of squares."""
+    v, water, air = p["speed"], p["water"], p["still_air"]
+    temps = p["water_temperature_factor"]
+    # a measured k reads D / v_measured^2; a condition that changes the true drag, or the speed read, moves it
+    terms = [
+        dict(what="water temperature 0-25 C (model: 15 C)", low=temps[25] - 1, high=temps[0] - 1,
+             basis="ITTC fresh-water properties; season and place not known"),
+        dict(what="lever to the blade's centre +/-0.05 m", low=-LEVER_K, high=LEVER_K, basis="SOURCES §288"),
+        dict(what="speed read +/-%.2f m/s" % GNSS_SPEED, low=(1 + GNSS_SPEED / v) ** -2 - 1,
+             high=(1 - GNSS_SPEED / v) ** -2 - 1, basis="typical GNSS velocity specification (assumed)"),
+        dict(what="current along the course +/-%.2f m/s, speed over ground" % CURRENT,
+             low=(1 - CURRENT / v) ** 2 - 1, high=(1 + CURRENT / v) ** 2 - 1, basis="assumed still-water venue"),
+        dict(what="wind along the course +/-%.1f m/s" % WIND, low=air * (((v - WIND) / v) ** 2 - 1) / water,
+             high=air * (((v + WIND) / v) ** 2 - 1) / water, basis="Beaufort 1 (light air); still air share [K13]"),
+        dict(what="hull wetted area +/-%.0f %% at his displacement" % (100 * WETTED),
+             low=-WETTED * p["viscous"] / water, high=WETTED * p["viscous"] / water,
+             basis="assumed spread between makes; his boat 18 kg"),
+    ]
+    rss = lambda key, skip=None: float(np.sqrt(sum(t[key] ** 2 for t in terms if t is not skip)))   # noqa: E731
+    wind = terms[4]
+    return dict(terms=terms, rss_low=-rss("low"), rss_high=rss("high"),
+                rss_low_nowind=-rss("low", wind), rss_high_nowind=rss("high", wind))
 
 
 def d1_after(name, delta):
@@ -121,8 +155,16 @@ def main():
     share = pb["viscous"] / pb["water"]
     print("  a hull with more wetted area than the model's for his displacement: +%.0f %% wetted area (viscous share "
           "%.0f %%); his boat weighs 18 kg against the class's 14 kg minimum" % (100 * need / share, 100 * share))
+    bud = budget(pb)
+    print("\nC. the recording's plausible uncertainty on his k, conditions unknown (each bound's basis stated):")
+    for b in bud["terms"]:
+        print("  %-58s %+5.1f / %+5.1f %%   %s" % (b["what"], 100 * b["low"], 100 * b["high"], b["basis"]))
+    print("  combined (root sum of squares): %+.1f / %+.1f %%; without the wind %+.1f / %+.1f %%; the deviation "
+          "+%.1f %% is %s" % (100 * bud["rss_low"], 100 * bud["rss_high"], 100 * bud["rss_low_nowind"],
+                              100 * bud["rss_high_nowind"], 100 * need,
+                              "inside" if need <= bud["rss_high"] else "OUTSIDE"))
     out = dict(parts=P, need=need, model_wide=res, current_mps=c, sensor_low=1 - (1 + need) ** -0.5,
-               wetted_area_more=need / share, colder_water_C=t_need)
+               wetted_area_more=need / share, colder_water_C=t_need, budget=bud)
     path = os.path.join(ROOT, "data", "local", "validation", "drag_attribution.json")
     json.dump(out, open(path, "w"), indent=1, default=float)
     print("wrote", path)
