@@ -3,6 +3,12 @@
 *Started 2026-11-01, before phase 4.3's multi-clock body (SOURCES §206). SOURCES §207 indexes it. Open papers are
 kept privately in `data/local/literature/neuromuscular/<paper>/` (pdf plus extracted text).*
 
+> **Status (2026-12-07).** This is a literature review and is kept as it was written; its findings have not been
+> re-surveyed since. What was built from it is recorded in two places: [MULTI_CLOCK_BODY_PLAN](MULTI_CLOCK_BODY_PLAN.md)
+> (the steps, their gates and their state) and the model reference, [chapter 4](model/04_muscles.md) (the muscles as
+> they now are). Two parts below say what happened next: **§11.1** scores the review's predictions against the
+> builds that tested them (SOURCES §208–296), and **§12** carries an as-built column.
+
 ## Why this review, and how to read it
 
 §204–206 found three things the rower model cannot yet explain:
@@ -55,7 +61,8 @@ Section 11 maps the findings onto §204–206. Section 12 proposes the architect
 - **at the top**, a long-delay layer that estimates the state with a forward model fed by an efference copy, and acts on
   that estimate with near-optimal, task-specific feedback.
 
-Our trunk loop collapsed all of this into one 100 ms delayed PD acting on a pure torque generator.
+When the review was written, our trunk loop collapsed all of this into one 100 ms delayed PD acting on a pure torque
+generator (§206). §12 records which layers have since been built.
 
 ---
 
@@ -711,11 +718,46 @@ estimator, not by direct delayed PD.
 - What §204 lacked was the correction by delayed sensing, and the lower layers that keep the error small while that
   correction is in flight.
 
+### 11.1 How the predictions fared (added 2026-12-07)
+
+Each prediction above was tested by a later build. Trunk wander is the largest departure of the trunk from its path
+over the run, at the trunk's 100 ms feedback delay; the gate is 5°.
+
+| prediction | test | result | verdict |
+|---|---|---|---|
+| (b) intrinsic stiffness plus a 40 ms reflex cut the wander "from tens of degrees to a few" | §208: Moorhouse & Granata's activation-scaled stiffness and their 40 ms reflex under the 100 ms PD | wander 39° / 29° → **17° / 13°** ([CR06] / [BR24]); the lower layers alone, without the PD, 75° / 34° | **half right.** The sourced intrinsic stiffness barely exceeds gravity, and the identified reflex is a velocity reflex: it damps but does not hold |
+| (b, second half) the long-latency layer corrects through an estimator | §215: rung 5's predictor (forward model plus efference copy) on the trunk | 10–13° | an improvement, still not a few degrees |
+| (c) sequencing should come from module excitations and segment dynamics, not fitted time laws | §274: the trunk's extensor and flexor excitations solved by optimisation, never shown the EMG | wander **1.5° / 4.9°**: the gate passes; extensor centroid 38 / 35 % of the drive against the EMG's 39 / 38 %; EMG leads the demand by 69–97 ms | **confirmed for the trunk** |
+| (c) the same for the limbs | §275–276, §293: the knee and elbow optimised on the ladder's own stroke | shoulder extension leads by 77 / 83 ms (pass); knee extensors early (centroid 23–31 % against 40 %); triceps late | open: the limbs still move on prescribed angles, so their timing is not yet an output (stage B) |
+| (a) reading the acceleration late is a neutral delay loop; use an efference copy | §206–208: the efference copy replaced the delayed acceleration | no collapse since | confirmed |
+| (d) the instant internal model is physiological if it is corrected by delayed sensing | §215, §274 | the corrected forward model and the solved excitations together meet the gate | confirmed |
+
+Two things the review did not anticipate:
+
+- **The catch spike was the model's, not the body's** (§285–286). A spike in the handle and stretcher forces at the
+  catch, first read as a need for shoulder-girdle compliance, came from placing the blade at an imposed speed on a
+  rigid oar, in a muscle check that had never taken the validated oar.
+- **How the hip and lumbar joints share the trunk's moment carries the trunk's timing** (§295–296). Crediting the
+  lumbar spine's passive moment against the hip moves the trunk's EMG lead from 175 / 198 ms to 69–97 ms. The user's
+  direction is a self-consistent trunk: a serial skeleton with a loaded pelvis, muscles on the joints they cross,
+  some of them crossing two (psoas, latissimus dorsi). It waits on a lumbar extension strength and the L5/S1 offset
+  (DATA_REQUESTS #13, item 5).
+
 ---
 
-## 12. A proposed architecture for the multi-clock body (for decision)
+## 12. A proposed architecture for the multi-clock body (proposed 2026-11-01; adopted as MULTI_CLOCK_BODY_PLAN)
 
-Every layer is taken from the review. The order is the build order, and each step has a gate.
+Every layer is taken from the review. The order is the build order, and each step has a gate. The proposal was
+adopted; its live state is kept in [MULTI_CLOCK_BODY_PLAN](MULTI_CLOCK_BODY_PLAN.md). As built on 2026-12-07:
+
+| step | built | gate | where |
+|---|---|---|---|
+| 1 actuators | hip and knee (Anderson 2007), elbow (Frey-Law 2012), hip passive (Silder), lumbar passive (Dolan), elbow end range (Chen 1986); activation dynamics | activations ≤ 1 on the ladder's stroke: [CR06] within strength (hip 0.95); [BR24]'s hip needs 1.33× the population for a fifth of the drive; knee 110–145° unmeasured (B1) | §208, §267, §271, §292, §294; ch. 4 §4.2–4.5 |
+| 2 zero-delay layer | trunk (`TrunkImpedance`) | trunk stiffness in Moorhouse & Granata's range: done | §208 |
+| 3 spinal layer | trunk, a 40 ms velocity reflex (`ReflexState`) | done for the trunk; legs and arms not started | §208 |
+| 4 module excitations | Pitto et al. 2024 and Vieira et al. 2020 modules; a phase-resetting oscillator; excitations solved by optimisation | trunk gate passed (1.5–4.9°); limbs wait on stage B, where the arm draw becomes an output | §253, §274–276, §293; ch. 4 §4.6–4.7 |
+| 5 long-latency layer | trunk: rung 5's predictor | 10–13° alone; passed with the solved excitations | §215, §274 |
+| 6 options | — | — | later |
 
 1. **Actuators: three muscle groups per side.** Leg extensors (knee and hip), trunk extensors (hip and lumbar) and arm
    pullers (elbow flexors and shoulder extensors), each Hill-type (Millard or Haeufle form, rigid tendon where tendons

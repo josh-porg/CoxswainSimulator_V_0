@@ -498,7 +498,60 @@ def fig_charles_reach():
                                                                       np.percentile(depth, 10)))
 
 
-GROUPS = {"overview": (fig_coupled_system,), "courses": (fig_charles_reach,), "hull": (fig_resistance,), "muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history)}
+# --------------------------------------------------------------------------------------------------- coxing
+# Power by injection into race 1's design matrix (first paper, 2026-09-21; archived log): probability of detecting a
+# true per-unit effect against the race count, false-positive rate checked at 2.0-4.5 % against 5 %.
+CALL_POWER_RACES = [1, 3, 6, 12, 24]
+CALL_POWER = {0.5: [6, 6, 12, 18, 32], 1.0: [8, 16, 27, 44, 77], 2.0: [18, 46, 71, 98, 100],
+              4.0: [62, 98, 100, 100, 100], 8.0: [100, 100, 100, 100, 100]}
+
+
+def fig_call_power():
+    """How many synchronised races a call effect of a given size needs (sequential: effect size is a magnitude)."""
+    blues = ["#b3d4f5", "#7fb3ec", "#4a92e3", "#257de0", "#174e8c"]
+    fig, ax = plt.subplots(figsize=(6.4, 3.4))
+    ax.axhline(80, color=INK2, lw=0.9, ls="--")
+    ax.annotate("80 % power", (0.85, 80), xytext=(0, 4), textcoords="offset points", va="bottom", fontsize=8,
+                color=INK2)
+    for p, c in zip(CALL_POWER.values(), blues):
+        ax.plot(CALL_POWER_RACES, p, color=c, marker="o", ms=4)
+    ax.annotate("0.5 mm/s", (24, 32), xytext=(4, 0), textcoords="offset points", va="center", fontsize=8)
+    ax.annotate("1 mm/s", (24, 77), xytext=(4, -7), textcoords="offset points", va="center", fontsize=8)
+    ax.annotate("2, 4, 8 mm/s", (24, 100), xytext=(4, 0), textcoords="offset points", va="center", fontsize=8)
+    for eff, y, dy in [(8, 100, 0), (4, 62, 0), (2, 18, 3)]:
+        ax.annotate("%d" % eff, (1, y), xytext=(-10, dy), textcoords="offset points", va="center", fontsize=7.5,
+                    color=INK2)
+    ax.set_xscale("log")
+    ax.set_xticks(CALL_POWER_RACES, [str(r) for r in CALL_POWER_RACES])
+    ax.minorticks_off()
+    ax.set(xlim=(0.8, 45), ylim=(0, 105), xlabel="synchronised races", ylabel="power to detect, %",
+           title="Races needed to detect a call's effect on speed (per unit of call intensity)")
+    save(fig, "coxing_power_by_races.png")
+
+
+def fig_push_buildup():
+    """An announced push's measured gain against the boat's own step response (SOURCES §197)."""
+    n = np.linspace(0, 12, 200)
+    plateau = 72.0                                     # mm/s, one amplitude scaled to all 22 announced pushes
+    fig, ax = plt.subplots(figsize=(6.4, 3.4))
+    ax.axvspan(3, 5, color=BAND, zorder=0)
+    ax.annotate("the 3–5-stroke\nscoring window", (4, 4), ha="center", fontsize=7.5, color=INK2)
+    lo, hi = plateau * (1 - np.exp(-n / 3.5)), plateau * (1 - np.exp(-n / 3.7))
+    ax.fill_between(n, lo, hi, color=CR06, alpha=0.25, lw=0)
+    ax.plot(n, plateau * (1 - np.exp(-n / 3.6)), color=CR06)
+    ax.annotate("the boat's step response,\nτ = 3.5–3.7 strokes (simulated)", (12, plateau * (1 - np.exp(-12 / 3.6))),
+                xytext=(-4, -26), textcoords="offset points", ha="right", fontsize=8)
+    for (a, b), g in zip([(1, 3), (4, 6), (7, 10)], [17, 50, 81]):
+        ax.plot([a, b], [g, g], color=BR24, lw=2.6, solid_capstyle="butt")
+        ax.plot([(a + b) / 2], [g], "o", color=BR24, ms=5, mec="white", mew=1.5)
+    ax.annotate("measured, mean over each bin\n(22 announced pushes, two coxswains)", (8.5, 81), xytext=(-8, 8),
+                textcoords="offset points", ha="right", fontsize=8)
+    ax.set(xlim=(0, 12), ylim=(0, 100), xlabel="strokes after the first count", ylabel="speed gain, mm/s",
+           title="A push builds over about seven strokes: the boat's inertia, not the crew")
+    save(fig, "coxing_push_buildup.png")
+
+
+GROUPS = {"coxing": (fig_call_power, fig_push_buildup), "overview": (fig_coupled_system,), "courses": (fig_charles_reach,), "hull": (fig_resistance,), "muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history)}
 
 
 def main():
