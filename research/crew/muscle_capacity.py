@@ -11,7 +11,7 @@ the clock = time, the blade placed by burial). The script then reads off, along 
   (knee_ankle_cr06's assumption). The force acts at [VI17]'s measured centre of pressure, 0.73 of the foot;
 * the **elbow flexor** moment, from the handle force at the hands (horizontal, as in rung 2), with the forearms'
   weight and inertia;
-* the **shoulder** moment, reported only, since shoulder strength is unsourced.
+* the **shoulder** extensor moment, against Bober et al. (2002)'s measured shoulder extension (SOURCES §297).
 
 Each moment is divided by the sourced maximum voluntary torque at the joint's angle and speed. The hip and knee use
 Anderson et al. (2007) for adults aged 18-25 of the athlete's sex, scaled by weight x height; the hip's passive term
@@ -94,7 +94,8 @@ COP_FOOT = 0.73              # [VI17] centre of pressure as a fraction of foot l
 HEEL_TO_ANKLE = 0.05
 GROUP = {"cr06": "F18-25", "br24": "M18-25"}
 SEX = {"cr06": "F", "br24": "M"}
-TESTED = {"hip": (-0.5, 1.3), "knee": (0.0, 1.8), "elbow": (np.radians(15), np.radians(110))}
+TESTED = {"hip": (-0.5, 1.3), "knee": (0.0, 1.8), "elbow": (np.radians(15), np.radians(110)),
+          "shoulder": (np.radians(-45), np.radians(120))}
 
 
 class CapSim(RT.TrunkClockSim):
@@ -171,15 +172,32 @@ def elbow_flexion(rower, c):
     return np.pi - _angle(sh - el, h - el)
 
 
+def shoulder_flexion(rower, c, j=None):
+    """The shoulder's flexion in the side view, Bober et al. (2002)'s convention: 0 = the upper arm along the trunk
+    (shoulder to hip), positive raised toward the knees. The upper arm is the 3-D one (arm3d), projected; a
+    sculler's abduction is not counted (the moment it is compared with is the side view's too). The trunk's anterior
+    is the trunk axis turned toward the rower's facing direction (-x), not toward the knees: at the catch chest and
+    thighs meet and that direction is lost."""
+    if j is None:
+        j = {k: v[[0, 2]] for k, v in rower.joint_positions(float(c)).items()}
+    sh, el = arm3d(rower, c)[:2]
+    u = (el - sh)[[0, 2]]
+    d = j["hip"] - j["shoulder"]
+    d = d / np.linalg.norm(d)
+    f = np.array([d[1], -d[0]])                                  # d turned -90 deg: (0, -1) -> (-1, 0)
+    return np.arctan2(np.dot(u, f), np.dot(u, d))
+
+
 def geometry(rower, P, n=1200):
     """Joint angles (flexion, rad) and their clock-rates on a periodic grid."""
     grid = np.linspace(0.0, P, n, endpoint=False)
-    th = {"hip": [], "knee": [], "elbow": []}
+    th = {"hip": [], "knee": [], "elbow": [], "shoulder": []}
     for c in grid:
         j = {k: v[[0, 2]] for k, v in rower.joint_positions(float(c)).items()}
         th["hip"].append(np.pi - _angle(j["knee"] - j["hip"], j["shoulder"] - j["hip"]))
         th["knee"].append(np.pi - _angle(j["hip"] - j["knee"], j["ankle"] - j["knee"]))
         th["elbow"].append(elbow_flexion(rower, c))
+        th["shoulder"].append(shoulder_flexion(rower, c, j))
     dt = grid[1] - grid[0]
     rates = {k: (np.roll(np.unwrap(v), -1) - np.roll(np.unwrap(v), 1)) / (2 * dt) for k, v in th.items()}
     return grid, {k: np.array(v) for k, v in th.items()}, rates
@@ -203,6 +221,65 @@ HIP_ANGLE = "anatomical"
 #: B1, as the trunk modules hold the hip); "cosine" -- the fitted cosine carried on (it reaches zero, so "inf")
 BEYOND_TESTED = "held"
 _TABLES = {}
+
+#: Bober, Kulig, Burnfield & Pietraszewski (2002) Acta Bioeng Biomech 4(2):49-61 (SOURCES §297): 22 men, 1.79 m,
+#: 78.8 kg, isokinetic 1 rad/s, one limb; Fig. 1's measured means and Fig. 2's normalised curves, digitised by
+#: research/crew/digitise_bober2002.py
+BOBER_MEASURED = os.path.join(ROOT, "data", "literature", "bober2002_measured_torque.csv")
+BOBER_SHAPE = os.path.join(ROOT, "data", "literature", "bober2002_torque_angle.csv")
+BOBER_BODY = (78.8, 1.79)
+BOBER_SPEED = 1.0                                                # rad/s
+
+
+def _bober(path, motion, col):
+    import csv
+    with open(path, encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(ln for ln in f if not ln.lstrip('"').startswith("#"))
+                if r["motion"] == motion]
+    return np.radians([float(r["angle_deg"]) for r in rows]), np.array([float(r[col]) for r in rows])
+
+
+def female_upper_ratio():
+    """Women's / men's strength per unit weight x height for a pulling upper-limb group: Frey-Law et al. (2012)'s
+    elbow flexion at 60 deg/s (Bober's speed), the peak over angles, each sex scaled by its own weight x height. An
+    assumption (Bober tested men only), flagged in SOURCES §297."""
+    rows = {r["sex"]: r for r in J._rows(J.FREYLAW_FILE) if r["direction"] == "flexion" and r["velocity_dps"] == "60"}
+    pk = {s: max(float(rows[s][k]) for k in ("a15", "a40", "a65", "a90", "a110")) for s in "MF"}
+    return (pk["F"] / (67.3 * G * 1.661)) / (pk["M"] / (81.5 * G * 1.801))
+
+
+class ShoulderExtension:
+    """Both arms' maximum voluntary shoulder extension (N.m): Bober's measured means at the shoulder's angle (held at
+    the tested -45..120 deg), scaled by weight x height to the body (as Anderson's are), by the women's ratio for a
+    woman, and by a velocity factor Bober does not give (tested at 1 rad/s only): Frey-Law's elbow flexion for the
+    same sex at 65 deg, relative to its value at 1 rad/s (eccentric held at isometric, as the elbow's). Assumed."""
+
+    def __init__(self, sex, mass, stature):
+        self.ang, self.tq = _bober(BOBER_MEASURED, "shoulder_extension", "mean_Nm")
+        self.scale = mass * stature / (BOBER_BODY[0] * BOBER_BODY[1]) * (female_upper_ratio() if sex == "F" else 1.0)
+        self.elbow = J.elbow("flexion", sex, sides=1)
+
+    def velocity_factor(self, omega):
+        ref = float(self.elbow.max_active(np.radians(65.0), BOBER_SPEED))
+        return np.asarray(self.elbow.max_active(np.full(np.shape(omega), np.radians(65.0)), omega), float) / ref
+
+    def max_active(self, theta, omega):
+        th = np.clip(np.asarray(theta, float), *TESTED["shoulder"])
+        return 2.0 * self.scale * np.interp(th, self.ang, self.tq) * self.velocity_factor(omega)
+
+    def activation_needed(self, torque, theta, omega):
+        cap = self.max_active(theta, omega)
+        return np.where(cap > 1e-9, np.asarray(torque, float) / np.maximum(cap, 1e-9), np.inf)
+
+
+def bober_hip_factor(theta):
+    """Beyond Anderson's last tested hip flexion (1.3 rad, 74.5 deg), the knee-flexed hip's own fall-off: Bober's
+    normalised hip extension (knee at 80 deg, to 90 deg of flexion) relative to its value at 74.5 deg, held past 90.
+    1 within the tested range."""
+    ang, pct = _bober(BOBER_SHAPE, "hip_extension_knee80", "torque_pct_of_peak")
+    hi = TESTED["hip"][1]
+    th = np.asarray(theta, float)
+    return np.where(th > hi, np.interp(np.minimum(th, ang[-1]), ang, pct) / np.interp(hi, ang, pct), 1.0)
 
 
 def rung2_sim(name, boat, strokes):
@@ -259,24 +336,56 @@ class HipMoment:
         A[-1] = A[0]
         self._aref = CubicSpline(grid, A, bc_type="periodic")
         segs = rower._segments
-        self.spin_I = sum(float(segs[SEGMENT_ORDER[i]].inertia[0]) if SEGMENT_ORDER[i] in segs else 0.0
-                          for i in RT.TRUNK)
+        self.seg_I = {i: (float(segs[SEGMENT_ORDER[i]].inertia[0]) if SEGMENT_ORDER[i] in segs else 0.0)
+                      for i in RT.TRUNK}
+        self.spin_I = sum(self.seg_I.values())
         self.masses = np.asarray(rower.segment_masses, float)
 
     def __call__(self, cc, td, tdd, F, ax, az):
         cc = float(cc) % self.P
-        j = self.rower.joint_positions(cc)
-        hip, hand = j["hip"][[0, 2]], j["hand"][[0, 2]]
+        return self.about(self.rower.joint_positions(cc)["hip"][[0, 2]], cc, td, tdd, F, ax, az)
+
+    def about(self, point, cc, td, tdd, F, ax, az, segments=RT.TRUNK + RT.ARMS):
+        """The same moment about another point (x, z) for the segments listed (the trunk's spin inertia of those in
+        the trunk): about the L5/S1 joint for the body above it (SOURCES §297)."""
+        cc = float(cc) % self.P
+        hand = self.rower.joint_positions(cc)["hand"][[0, 2]]
         pos, vel, acc = self.rower.segment_state(cc)[:3]
         acc = np.asarray(acc, float) * td * td + np.asarray(vel, float) * tdd
         pos = np.asarray(pos, float)
-        M = (hand[1] - hip[1]) * F
-        M -= self.spin_I * (float(self._aref(cc, 2)) * td * td + float(self._aref(cc, 1)) * tdd)
-        for i in RT.TRUNK + RT.ARMS:
-            rx, rz = pos[i, 0] - hip[0], pos[i, 2] - hip[1]
+        M = (hand[1] - point[1]) * F
+        M -= sum(self.seg_I.get(i, 0.0) for i in segments) * (
+            float(self._aref(cc, 2)) * td * td + float(self._aref(cc, 1)) * tdd)
+        for i in segments:
+            rx, rz = pos[i, 0] - point[0], pos[i, 2] - point[1]
             m = self.masses[i]
             M += rx * (-m * G) - (rx * m * (acc[i, 2] + az) - rz * m * (acc[i, 0] + ax))
         return float(M)
+
+
+#: the lumbar joint centre (L5/S1) from the hip joint centre in the pelvis's frame (x anterior, y superior), m: Dumas,
+#: Cheze & Verriest (2007) J Biomech 40:543 (OpenMA lyonwholebodymodel), 94 / 108 mm in the side view; Nemeth &
+#: Ohlsen (1989) Spine 14:604 (CT, n 21) measure 122 mm in 3-D, in agreement. Not scaled to the body (SOURCES §297)
+DUMAS2007_LJC_FROM_HJC = {"M": (-0.056, 0.075), "F": (-0.054, 0.093)}
+#: the body above L5/S1: head, upper and mid trunk, arms. de Leva's lower trunk (omphalion to the hip centres) is
+#: the pelvis's segment, carried below the joint with the seat's force
+ABOVE_L5S1 = (0, 1, 2) + RT.ARMS
+
+
+def l5s1(j, hip_anatomical, sex):
+    """L5/S1 in the side view: the pelvis oriented from the thigh by the anatomical hip angle (§268's mapping onto
+    Telfer et al. 2023), Dumas's offset in that frame. At hip flexion theta the pelvis's superior axis makes
+    180 deg - theta with the thigh (hip to knee), turned from the thigh through the vertical (the pelvis sits above
+    the thigh; the trunk's side is ambiguous when chest and thighs meet)."""
+    hip, knee = j["hip"], j["knee"]
+    v = (knee - hip) / np.linalg.norm(knee - hip)
+    side = np.sign(v[0])                                         # v x (0, 1): the turn toward the vertical
+    a = side * (np.pi - float(hip_anatomical))
+    up = np.array([v[0] * np.cos(a) - v[1] * np.sin(a), v[0] * np.sin(a) + v[1] * np.cos(a)])
+    ant = v - np.dot(v, up) * up
+    ant = ant / np.linalg.norm(ant)
+    dx, dy = DUMAS2007_LJC_FROM_HJC[sex]
+    return hip + dx * ant + dy * up
 
 
 def ladder_stroke(name, strokes):
@@ -334,6 +443,8 @@ def athlete(name, strokes):
     D_drive = float(boat.timing.drive_fraction) * P            # drive progress for the foot direction
     start = float(run.last_time[0])
     grid, TH, W = geometry(rower, P)
+    import rung2_trunk_modules as TM                             # (imports this module: not at the top)
+    HM = HipMoment(rower, P)
     masses = np.asarray(rower.segment_masses, float)
     foot = 0.152 * stature if SEX[name] == "M" else 0.1484 * stature   # de Leva foot length (men / women)
     s_cop = COP_FOOT * foot - HEEL_TO_ANKLE
@@ -382,24 +493,29 @@ def athlete(name, strokes):
         axis = axis / max(np.linalg.norm(axis), 1e-12)          # rotating the forearm toward the upper arm
         Mext = np.cross(v3, F_hand) + np.cross(pos3[fa] - el3, masses[fa] * (np.array([0, 0, -G]) - acc3[fa]))
         elbow_flex = 2.0 * float(-np.dot(Mext, axis))             # both arms
-        # the shoulder (reported only, strength unsourced): the side-view moment of both hands' reaction and the arms
+        # the shoulder: the side-view moment of both hands' reaction and the arms
         sh_ext = _cross(j["hand"] - j["shoulder"], (-F, 0.0))
         for i in (4, 5, 6, 7):
             r = pos[i] - j["shoulder"]
             sh_ext += _cross(r, (0.0, -masses[i] * G)) - _cross(r, masses[i] * a_abs[i])
         th = {k: float(np.interp(cc, grid, TH[k], period=P)) for k in TH}
         w = {k: td * float(np.interp(cc, grid, W[k], period=P)) for k in W}
+        # the lumbar joint: the body above L5/S1, about L5/S1 (SOURCES §297; the hip's own formula, HipMoment)
+        lumbar = HM.about(l5s1(j, float(TM.anatomical_hip(th["hip"], TH["hip"])), SEX[name]), cc, td, tdd, F, ax, az,
+                          ABOVE_L5S1)
         rows.append(dict(t=t - start, c=cc, tau_dot=td, tau_ddot=tdd, F=F, Fh=Fh, Fv=Fv, hip=hipM.get(round(t, 9), np.nan), knee=knee, elbow=elbow_flex,
                          shoulder=sh_ext, th_hip=th["hip"], th_knee=th["knee"], th_elbow=th["elbow"],
-                         w_hip=-w["hip"], w_knee=-w["knee"], w_elbow=w["elbow"]))
+                         th_shoulder=th["shoulder"], w_hip=-w["hip"], w_knee=-w["knee"], w_elbow=w["elbow"],
+                         w_shoulder=-w["shoulder"], lumbar=lumbar))
     R = {k: np.array([r[k] for r in rows]) for k in rows[0]}
     # the hip moment's extensor sign: the drive's dominant sign (rung2_trunk's M is the moment the trunk needs)
     drive = drive_mask(R["F"])                                   # the run containing the peak (drive_window; S18)
     sgn = np.sign(np.nanmedian(R["hip"][drive]))
     R["hip_ext"] = sgn * R["hip"]
+    R["lumbar_ext"] = sgn * R["lumbar"]
+    R["shoulder_ext"] = np.sign(np.nanmedian(R["shoulder"][drive])) * R["shoulder"]
     R["hip_passive"] = np.zeros_like(R["hip"])
     if HIP_ANGLE == "anatomical":                                # §268's definition, the trunk modules' own (§292)
-        import rung2_trunk_modules as TM                         # (imports this module: not at the top)
         R["th_hip_lumped"] = R["th_hip"]
         R["th_hip"] = TM.anatomical_hip(R["th_hip_lumped"], TH["hip"])
         R["w_hip"] = R["w_hip"] * TM.anatomical_hip_slope(TH["hip"])
@@ -407,18 +523,22 @@ def athlete(name, strokes):
 
     def read(k):                                                 # the angle each strength curve is read at
         th = R["th_" + k]
-        return np.clip(th, *TESTED[k]) if BEYOND_TESTED == "held" and k != "elbow" else th
+        return np.clip(th, *TESTED[k]) if BEYOND_TESTED in ("held", "bober") and k != "elbow" else th
+    SE = ShoulderExtension(SEX[name], mass, stature)
     act = dict(hip=HE.activation_needed(R["hip_ext"] - R["hip_passive"], read("hip"), R["w_hip"]),
                knee=KE.activation_needed(R["knee"], read("knee"), R["w_knee"]),
-               elbow=EF.activation_needed(np.maximum(R["elbow"], 0.0), R["th_elbow"], R["w_elbow"]))
+               elbow=EF.activation_needed(np.maximum(R["elbow"], 0.0), R["th_elbow"], R["w_elbow"]),
+               shoulder=SE.activation_needed(np.maximum(R["shoulder_ext"], 0.0), R["th_shoulder"], R["w_shoulder"]))
+    if BEYOND_TESTED == "bober":                                 # the knee-flexed hip's own fall-off past 74.5 deg
+        act["hip"] = act["hip"] / bober_hip_factor(R["th_hip"])
     out = dict(mass=mass, stature=stature, strength_group=GROUP[name], hip_moment_sign=float(sgn),
-               hip_angle=HIP_ANGLE, beyond_tested=BEYOND_TESTED,
+               hip_angle=HIP_ANGLE, beyond_tested=BEYOND_TESTED, shoulder_strength_scale=float(SE.scale),
                hip_passive_peak=float(np.nanmax(np.abs(R["hip_passive"][drive]))),
                measured=dict(speed=m["speed"], ivv=m["ivv"], power=m["power"]), model=C2.summary(run))
     td = R["t"][drive]
     for k, a in act.items():
         ad = a[drive]
-        mom = {"hip": R["hip_ext"], "knee": R["knee"], "elbow": R["elbow"]}[k][drive]
+        mom = {"hip": R["hip_ext"], "knee": R["knee"], "elbow": R["elbow"], "shoulder": R["shoulder_ext"]}[k][drive]
         th = R["th_" + k][drive]
         lo, hi = TESTED[k]
         pk = int(np.nanargmax(ad))
@@ -433,13 +553,13 @@ def athlete(name, strokes):
                   name, k, out[k]["peak_activation"], out[k]["t_peak"], out[k]["onset_30pct"], out[k]["mean_activation"],
                   100 * out[k]["infeasible_fraction"], out[k]["peak_moment"], *out[k]["angle_range_deg"],
                   100 * out[k]["outside_tested_fraction"], out[k]["peak_speed"]), flush=True)
-    out["shoulder"] = dict(peak_moment=float(np.nanmax(np.abs(R["shoulder"][drive]))))
     out["stretcher_peak"] = float(R["Fh"].max())
     out["series"] = {k: R[k][::4].round(4).tolist() for k in ("t", "c", "tau_dot", "tau_ddot", "F", "Fh", "Fv", "hip_ext", "knee", "elbow", "th_hip", "th_knee",
-                                                              "th_elbow", "w_hip", "w_knee", "w_elbow", "shoulder", "hip_passive")}
+                                                              "th_elbow", "w_hip", "w_knee", "w_elbow", "shoulder", "hip_passive",
+                                                              "th_shoulder", "w_shoulder", "lumbar_ext")}
     out["series"].update({"a_" + k: np.round(v[::4], 4).tolist() for k, v in act.items()})
-    print("%s: model %.3f m/s at %.0f W (measured %.0f W); stretcher peak %.0f N; shoulder moment peak %.0f N.m (unsourced"
-          " strength)" % (name, out["model"]["speed"], out["model"]["power"], m["power"], out["stretcher_peak"],
+    print("%s: model %.3f m/s at %.0f W (measured %.0f W); stretcher peak %.0f N; shoulder moment peak %.0f N.m"
+          % (name, out["model"]["speed"], out["model"]["power"], m["power"], out["stretcher_peak"],
                           out["shoulder"]["peak_moment"]), flush=True)
     return out
 
@@ -472,9 +592,10 @@ def main():
     ap.add_argument("--hip-angle", default=HIP_ANGLE, choices=["anatomical", "lumped"],
                     help="the angle hip strength is read on: the anatomical hip with Silder's passive hip (SOURCES §268, "
                          "§292; default) or the trunk-thigh angle, spine included (results to §291)")
-    ap.add_argument("--beyond-tested", default=BEYOND_TESTED, choices=["held", "cosine"],
+    ap.add_argument("--beyond-tested", default=BEYOND_TESTED, choices=["held", "cosine", "bober"],
                     help="hip and knee strength beyond the tested angles: held at the last tested angle (placeholder B1; "
-                         "default) or the fitted cosine carried on")
+                         "default), the fitted cosine carried on, or held with the hip's fall-off past 74.5 deg from Bober "
+                         "et al. 2002's knee-flexed hip (SOURCES §297)")
     ap.add_argument("--check-hip", action="store_true",
                     help="with --rung2: compare the inverse-dynamics hip moment with the trunk simulator's own")
     a = ap.parse_args()
@@ -491,7 +612,7 @@ def main():
         FOOT_DIRECTION = a.foot_direction
         RP.research_configuration()
         out = {n: athlete(n, a.strokes) for n in a.athletes}
-        json.dump(out, open(os.path.join(OUT, "muscle_capacity_ladder_foot%s%s.json" % (a.foot_direction, ("_lumped" if HIP_ANGLE == "lumped" else "") + ("_cosine" if BEYOND_TESTED == "cosine" else "") + a.tag)),
+        json.dump(out, open(os.path.join(OUT, "muscle_capacity_ladder_foot%s%s.json" % (a.foot_direction, ("_lumped" if HIP_ANGLE == "lumped" else "") + ("_" + BEYOND_TESTED if BEYOND_TESTED in ("cosine", "bober") else "") + a.tag)),
                             "w"), indent=1, default=float)
         return
     RESEARCH_OAR, HANDLE_FV = bool(a.research_oar), bool(a.fv)

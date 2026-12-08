@@ -17671,3 +17671,144 @@ hybrid? Answered in `docs/model/04_muscles.md` §4.8.1.
 The self-consistent form adds a pelvis segment and assigns each muscle to the joints it crosses. It needs a lumbar
 extension strength and the L5/S1 offset (DATA_REQUESTS #13 item 5). Until those are sourced, §271's lumped crediting
 stays as the trunk modules' state. It does not touch the ladder.
+
+## 297. Open copies for the missing inputs: Day et al.'s tank, the L5/S1 offset, lumbar and shoulder strength (2026-12-08)
+
+The elbow's route (§294: open copies before email) applied to the rest of DATA_REQUESTS #13 and #21.
+
+### [D11M] Day, Campbell, Clelland & Cichowicz (2011)
+*An experimental study of unsteady hydrodynamics of a single scull.* Proc. IMechE Part M 225(3):282–294,
+doi:10.1177/1475090211406775. Open as the accepted version on Strathclyde's Pure portal (downloaded by the user past
+the portal's human check); `data/local/literature/day2011_single_scull/`. Distinct from [D11] (J. Sports Sci.).
+
+**The tests.** Kelvin Hydrodynamics Laboratory, tank depth 2.15 m, a full-scale club single without a rower, ballasted
+(Table 1: waterline length 7.937 m, beam 0.280 m, draft 0.105 m, displacement 118.4 kg, wetted area 2.340 m², C_p
+0.641). Steady resistance 1.86–4.0 m/s, free transition and with studs; Prohaska form factor 1 + k = 1.012 (studs at
+600 / 400 mm: 1.013 / 1.022); C_T = R_T / (½ρV²S), friction by ITTC-1957. No water temperature is printed; their
+ITTC line implies ν ≈ 1.12 × 10⁻⁶ m²/s (about 16 °C). Moving the forced transition 200 mm aft lowers resistance by
+0.43–0.5 %. Unsteady tests at a 4.0 m/s mean (Table 4): a field-trial rowing profile +3.0 %, its best-fit sinusoid
+(excursion 0.24 m, period 1.84 s) +1.8 %, each against steady towing at the same mean speed; with studs +2.4 %.
+
+**The audit** (`research/hull/day2011_tank_audit.py`; Fig. 11(b) digitised to
+`data/literature/day2011_single_scull_ct.csv`). The research single's C_T (its own hull, at 2.15 m depth, through
+`model_figures.resistance_breakdown`) against the measured free-transition curve:
+
+| V, m/s | 1.86 | 2.0 | 2.6 | 3.0 | 3.3 | 3.6 | 4.0 |
+|---|---|---|---|---|---|---|---|
+| measured C_T ×10³ | 2.99 | 2.97 | 2.90 | 2.92 | 3.05 | 3.13 | 3.04 |
+| research C_T ×10³ | 3.54 | 3.37 | 3.29 | 3.17 | 3.05 | 3.07 | 3.13 |
+| ratio | 1.187 | 1.137 | 1.136 | 1.085 | 0.998 | 0.982 | 1.029 |
+
+1. **Water drag at racing speed is right**: within 3 % at 3.3–4.0 m/s. The viscous part (2.52 × 10⁻³ at 4.0 m/s)
+   matches C_F(1 + k) = 2.55 × 10⁻³ to 1 %.
+2. **The low-speed excess is the thin-ship wave term**: 0.4–0.6 × 10⁻³ below 3 m/s against a measured wave share of
+   0.1–0.2 × 10⁻³ (C_T − C_F(1 + k)). Paddling and starts, not racing.
+3. **Still air is genuinely missing** from the research total (§291's question). The tank has no air load on the
+   rower; the model matches it; the model charges no still air. Adding it would charge about 10 N of 68 N at
+   4.5 m/s, about 4–5 % of speed at fixed power, and would move both athletes' ladder speeds. **Not adopted: a ladder
+   change, for the user.**
+4. **H64 closed as contained.** The sinusoid's ±0.82 m/s about 4.0 m/s gives ⟨v²⟩/v̄² = 1.021 with C_T nearly flat,
+   so quasi-steady drag predicts +2.1 % against the measured +1.8 %. The "around 3 per cent" is mostly the
+   fluctuation term the model's instantaneous drag already holds; a genuinely unsteady excess is within about ±1 %.
+
+### The L5/S1 offset (DATA_REQUESTS #13 item 5)
+Dumas, Chèze & Verriest (2007), J. Biomech. 40:543, read through the open OpenMA implementation
+(`lyonwholebodymodel.cpp`): from the lumbar joint centre, in the pelvis's frame (x anterior, y superior), the hip
+joint centres at (56, −75, ±81) mm in men and (54, −93, ±88) mm in women. So L5/S1 sits (−56, +75) / (−54, +93) mm
+from the hip in the side view, 94 / 108 mm. Németh & Ohlsén (1989), Spine 14:604 (CT, n 21, abstract): 122 mm in 3-D
+(124 / 139 mm from Dumas), in agreement. OpenSim's gait2392 and Rajagopal pelvises (about 172 mm) are the outliers.
+§295's assumed 0.1 m was within about 10 %.
+
+### Lumbar extension strength (item 5)
+Graves, Pollock, Carpenter, Leggett, Jones, MacMillan & Fulton (1990), Spine 15:289 (PMID 2141187): isometric
+lumbar extension on the MedX machine, seated, pelvis restrained, knees flexed; 56 men, 80 women. Linear in angle,
+falling from flexion to upright: men 464.9 ± 150.7 N·m at 72° to 235.8 ± 85.2 at 0°; women 237.3 ± 71.9 to
+134.6 ± 53.2. **Abstract level only** (paywalled); the subjects' size is not in the abstract, so it is not scaled.
+It is a net moment: whatever the lumbar passive tissues carry at a flexed angle is inside it.
+
+### [BO02] Bober, Kulig, Burnfield & Pietraszewski (2002)
+*Predictive torque equations for joints of the extremities.* Acta Bioeng. Biomech. 4(2):49–61 (open);
+`data/local/literature/actabio2002_shoulder_torque/`. 22 men (179 ± 7 cm, 78.8 ± 14.6 kg), Merac dynamometer,
+concentric isokinetic at 1 rad/s, right limb. Shoulder: seated, elbow extended, 0° = the arm along the trunk, flexion
+positive, tested −45° to 120°. Hip: supine, knee flexed 80°, pelvis stabilised, 10–90°.
+
+The printed polynomials (Table 1) do not all match the figures: the shoulder cubic is within 1–4 points of Fig. 2;
+the hip quartic is garbled in print. Both are digitised instead (`research/crew/digitise_bober2002.py`): Fig. 2's
+normalised curves (`data/literature/bober2002_torque_angle.csv`) and Fig. 1's measured means and SDs per angle
+(`bober2002_measured_torque.csv`; each checked by SE·√22 ≈ SD).
+
+| shoulder extension, deg | −45 | −15 | 0 | 30 | 60 | 90 | 120 |
+|---|---|---|---|---|---|---|---|
+| mean, N·m (one arm) | 20.5 | 32.7 | 43.2 | 57.7 | 66.6 | 69.8 | 64.4 |
+
+| hip extension (knee 80°), deg | 10 | 30 | 50 | 70 | 80 | 90 |
+|---|---|---|---|---|---|---|
+| mean, N·m (one leg) | 124.4 | 187.9 | 216.3 | 232.6 | 225.4 | 195.9 |
+
+The second-hand 99 N·m per side shoulder norm (§293) is about 30 % above Bober's 70 N·m peak.
+
+### What the new inputs say on the ladder's stroke
+`muscle_capacity.py --ladder` (both hip options: `held`, and `bober`, new) and `trunk_series_lumbar.py`, on the
+stroke that passes 27 / 27 criteria. Nothing in any model changes; the ladder does not read the muscle check.
+
+**The shoulder** (new in the check). Its flexion angle is the 3-D upper arm projected on the side view, measured from
+the trunk axis as Bober measured it (`shoulder_flexion`); the moment is the side view's, both arms (unchanged). The
+capacity is Bober's measured means, two arms, scaled by weight × height (0.59 for [CR06] with the women's ratio,
+1.31 for [BR24]). The women's ratio is Frey-Law's elbow flexion at 60°/s per weight × height (0.63). The speed
+dependence is Frey-Law's elbow flexion at 65°, relative to 1 rad/s. Both are assumptions (Bober tested men at one
+speed only).
+
+| | [CR06] | [BR24] |
+|---|---|---|
+| shoulder angle through the drive | 26–107° (inside Bober's −45 to 120°) | 43–107° |
+| peak moment, both arms | 148 N·m | 234 N·m |
+| at peak handle force: F, lever below the shoulder, speed | 572 N, 0.24 m, 1.4 rad/s | 847 N, 0.27 m, 1.7 rad/s |
+| peak activation (at ~79°, 3.0 rad/s) | **2.19** (47 % of the drive > 1) | **1.76** (32 % > 1) |
+| the same peak at Bober's 1 rad/s (no speed loss) | 1.80 | 1.30 |
+| the same peak with the isometric value (elbow's shape, ×1.46) | 1.23 | 0.94 |
+
+The model's arms draw at mid-drive with the hands 0.24–0.27 m below the shoulders, so the shoulder extensors carry
+the handle force on that lever. That is real geometry, and real rowers do it. Untrained men's mean strength,
+scaled, covers it only near isometric speeds.
+
+**The hip past 75°, from Bober's knee-flexed curve** (`--beyond-tested bober`): Anderson's capacity held at 74.5°
+times Bober's normalised fall-off (0.98 at 80°, 0.82 at 90°, held beyond).
+
+| hip peak activation | held (§292) | bober |
+|---|---|---|
+| [CR06] | 0.95 (0 % > 1) | **1.15** (13 % > 1) |
+| [BR24] | 1.33 (19 % > 1) | **1.61** (29 % > 1) |
+
+The held clamp was the optimistic side: knee-flexed hip strength falls past 75°, it does not hold.
+
+**The lumbar joint, in series** (§296's self-consistent reading). `HipMoment.about` takes the same inverse dynamics
+about L5/S1 for the body above it (head, upper and mid trunk, arms; de Leva's lower trunk is the pelvis). L5/S1 is
+placed by Dumas's offset in a pelvis oriented from the thigh by §268's anatomical hip (`l5s1`). The lumbar flexion is
+Telfer's 13.6° → 30.2°, linear in the trunk-thigh angle, as Dolan's passive moment already uses.
+
+| | [CR06] | [BR24] |
+|---|---|---|
+| trunk-thigh moment M, peak | 314 N·m | 492 N·m |
+| lumbar moment M_L, peak (and M − M_L there) | 298 N·m (16) | 479 N·m (13) |
+| lumbar flexion there; Graves's strength | 26°; 171 N·m | 24°; 312 N·m |
+| lumbar activation, net (M_L / G) | **1.74** (68 % of the drive > 1) | **1.54** (46 % > 1) |
+| passive apart ((M_L − P_lumbar) / G), lumbar catch 0.8–1.0 | 1.51–1.57 | 1.40–1.44 |
+
+1. **M_L is nearly M.** §295's estimate (M less the horizontal force times 0.1 m, 69 / 107 N·m less) left out that
+   L5/S1 also sits behind the hip (54–56 mm in the pelvis's frame, more with the pelvis tilted back), where the upper
+   body's weight acts on a longer lever. The two nearly cancel. The serial reading therefore puts almost the whole
+   trunk moment on the back extensors.
+2. Against Graves's untrained adults the lumbar joint needs 1.5–1.7 × their mean. Elite rowers' isometric trunk
+   extension (~319 N·m, one angle; DATA_REQUESTS #13 item 2) is the same order as [CR06]'s 298 N·m.
+
+**Reading across joints.** On the ladder's stroke the legs need little (knee 0.16 / 0.26). The upper body's joints
+need more than untrained population means: hip 1.15 / 1.61 with the knee-flexed fall-off, lumbar 1.74 / 1.54,
+shoulder 2.19 / 1.76. Every one of these strengths comes from untrained adults (Anderson, Graves, Bober), and rowers
+are selected and trained for exactly this. The stroke is not shown to be beyond a rower. The check is now limited by
+rower-specific strength norms, not by missing joints. No fit follows: scaling strengths to make the athletes
+feasible would be a two-athlete fit. The request is rowers' own norms for trunk, lumbar and shoulder extension
+(DATA_REQUESTS #13).
+
+**Searched again, nothing new** (2026-12-08): knee extension at 110–145° of flexion (B1: Kukić et al. 2022, CC BY,
+use included angles, 50–100° of flexion, as §284 read them), and a sourced auditory-motor delay for coxswain calls
+(B5: no rowing measurement found; not needed until calls drive the crew).

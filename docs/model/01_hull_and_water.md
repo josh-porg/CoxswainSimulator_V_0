@@ -195,13 +195,33 @@ resistance at 5.2 m/s ([K13]).
 coefficients fitted to measured totals already contain the still-air share; adding the full air load counted it
 twice and put an eight 9 % above its reference. In a dead calm the air term is zero.
 
-**The still-air audit** (§291, open). The research hull is not fitted to measured totals: ITTC-1957 friction, form
+**The still-air audit** (§291, §297). The research hull is not fitted to measured totals: ITTC-1957 friction, form
 factor 1.0 and the thin-ship wave integral are all water-only. So on a still day the research model charges no air
-at all, about 10 N on a single at 4.5 m/s (Figure 1.1, dashed). Whether the model then carries a single's real total
-drag needs an absolute full-scale steady towing curve. Day, Campbell, Clelland & Cichowicz 2011 towed one; the paper
-is requested (DATA_REQUESTS #21). The secondary sources disagree on still air's share: about 13 % of the total in
-[K13], "a few per cent" in Dudhia's notes. [CR06]'s drag constant agrees with the model's within 1 % (§1.4), which
-bounds the combined error for one athlete but does not separate water from air.
+at all, about 10 N on a single at 4.5 m/s (Figure 1.1, dashed). Day, Campbell, Clelland & Cichowicz (2011, Proc.
+IMechE M; [D11M]) towed a full-scale single without a rower in a 2.15 m deep tank: water only, by construction. Their
+Fig. 11 (`research/hull/day2011_tank_audit.py`) against the research single's own hull, as coefficients, at the tank's depth:
+
+| speed, m/s | 1.86 | 2.0 | 2.6 | 3.0 | 3.3 | 3.6 | 4.0 |
+|---|---|---|---|---|---|---|---|
+| measured C_T (×10⁻³) | 2.99 | 2.97 | 2.90 | 2.92 | 3.05 | 3.13 | 3.04 |
+| research hull C_T (×10⁻³) | 3.54 | 3.37 | 3.29 | 3.17 | 3.05 | 3.07 | 3.13 |
+| ratio | 1.19 | 1.14 | 1.14 | 1.09 | 1.00 | 0.98 | 1.03 |
+
+At racing speed (3.3–4.0 m/s) the model's water drag is within 3 % of the measured. Its viscous part matches their
+Prohaska form factor (1 + k = 1.012) to 1 %. Below 3 m/s it is 9–19 % high, and the excess is the thin-ship wave
+term (0.4–0.6 × 10⁻³ against a measured wave share of 0.1–0.2 × 10⁻³). **So the research hull carries the real
+water drag, and still air is genuinely missing from its total.** Adding it would charge about 10 N of 68 N at
+4.5 m/s, about 4–5 % of speed at fixed power. That changes ladder speeds and is the user's decision (§297); nothing
+is adopted. [CR06]'s drag constant agrees with the model's within 1 % (§1.4); with still air added that agreement
+would loosen by the air's share.
+
+**Unsteady motion** adds resistance relative to **steady towing at the same mean speed**: +3.0 % for a measured
+rowing speed profile and +1.8 % for a sinusoid at 4.0 m/s ([D11M], Table 4, free transition). That settles what
+H64's "around 3 per cent" is measured against, and most of it is the fluctuation itself. Their sinusoid (excursion
+0.24 m, period 1.84 s, so ±0.82 m/s about 4.0 m/s) gives ⟨v²⟩/v̄² = 1 + ½(0.82/4.0)² = 1.021 with C_T nearly flat:
+quasi-steady drag predicts +2.1 %, measured +1.8 %. The model's instantaneous drag already holds that term. What is
+left for a genuinely unsteady excess is within about ±1 %, unresolved by four test points; H64 is closed as
+contained.
 
 **The denominator.** Charged against a reduced model, the aero areas scale to the denominator in use: ReducedModel's
 3040 W, or 260 N with no steering attached (§176).
@@ -247,8 +267,10 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 
 ## 1.10 Open questions
 
-- **The absolute drag and still air** (the still-air audit): the research hull charges no still air; waiting on
-  Day et al. 2011's towing data (§1.7).
+- **Still air** (the still-air audit, §1.7): the water side is verified at racing speed against [D11M]'s tank, so
+  the research hull's missing still air (≈ 4–5 % of speed) is real. Adopting it is the user's decision.
+- **The thin-ship wave term at low speed** is 2–4 times [D11M]'s measured wave share below 3 m/s (§1.7). It matters
+  for paddling and the start, not for racing speed.
 - **Real hull offsets.** The catalogue single is a parametric hull larger than any real one (§1.3). Lazauskas' offsets
   were not in the archived copy.
 - **The hull's cross-flow coefficients** (lateral 0.60, vertical 0.80) are code defaults with no traced source. They
@@ -275,4 +297,5 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 | §169 | the research eight on Whicker & Fehlner's fins; the Munk factor refitted | **current** |
 | §176 | the wind charged against the right denominator | **current** |
 | §288–289 | the hull carries its oars; [BR24]'s missing drag is his recording's | **current** |
-| §291 | the still-air audit needs one paper | **open** |
+| §291 | the still-air audit needs one paper | answered by §297 |
+| §297 | [D11M]'s tank: water drag within 3 % at racing speed; still air genuinely missing; the low-speed wave term high; unsteady +3 % vs steady, contained in the quasi-steady drag (H64 closed) | **current**; still air for the user |

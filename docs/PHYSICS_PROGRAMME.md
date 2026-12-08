@@ -60,25 +60,21 @@ physics; the restoring half lives in the force model. Recorded, not quietly re-p
 1. **The self-consistent trunk** (the user's direction, 2026-12-07). A pelvis segment between hip and lumbar joint,
    loaded by the seat; each muscle assigned to the joints it crosses (psoas, latissimus dorsi through the
    thoracolumbar fascia, hamstrings and rectus femoris as the hybrid paths; [chapter 4 §4.8.1](model/04_muscles.md)).
-   Needs a lumbar extension strength and the L5/S1 offset (DATA_REQUESTS #13.5). No model change until both are
-   sourced.
-2. **[BR24]'s hip at deep flexion** (1.33× mean, past Anderson's tested range): a strength measured at deep hip
-   flexion (DATA_REQUESTS #13).
-3. **Stage B, the elbow as a coordinate**: its end range is sourced (Chen 1986, §294); a shoulder-extension strength is
-   not (DATA_REQUESTS #13.4).
+   Inputs sourced 2026-12-08 (§297: Dumas's L5/S1 offset, Graves's lumbar strength); the serial reading puts nearly the whole trunk moment on L5/S1 (1.74 / 1.54 × Graves). Next: the pelvis in the trunk simulator.
+2. **The upper body's strength** (§297): hip 1.15 / 1.61 with Bober's knee-flexed fall-off, lumbar 1.74 / 1.54, shoulder 2.19 / 1.76 × untrained population means. Rowers' own norms decide it (DATA_REQUESTS #13); no fit.
+3. **Stage B, the elbow as a coordinate**: its end range (Chen 1986, §294) and shoulder strength (Bober 2002, §297; the women's ratio and speed shape assumed) are sourced.
 4. **The knee loads before the vasti fire** (chapter 4.7): the legs' time course is the next input to release.
-5. **The still-air audit** (chapter 1.7): the research hull charges no still air; an absolute towing curve decides it
-   (Day et al. 2011, requested).
+5. **Still air, the user's decision** (chapter 1.7, §297): Day et al.'s tank confirms the research hull's water drag within 3 % at racing speed, so still air is genuinely missing (about 4–5 % of speed); adopting it moves ladder speeds.
 6. **R1 stage 2**: the stroke clock into the package.
 
 ## 5. Blocked, and on what
 
 | what | blocked on | asked |
 |---|---|---|
-| the self-consistent trunk | a lumbar extension strength and the L5/S1 position relative to the hip | literature search (DATA_REQUESTS #13.5) |
-| the absolute hull drag, still air | Day, Campbell, Clelland & Cichowicz 2011's full-scale steady towing resistance | the authors, 2026-12-07; follow-up after 12-21 |
+| the self-consistent trunk | the pelvis as a segment in the trunk simulator (inputs sourced, §297) | — |
+| still air in the research hull | the user's decision (the water side verified, §297) | — |
 | the girdle's stiffness under load (B3, the unsourced 19 % of the arm-chain stretch) | shoulder-girdle stiffness at a 400–500 N pull | E. J. Perreault, 2026-12-06; follow-up after 12-20 |
-| stage B | a shoulder-extension strength surface | DATA_REQUESTS #13.4 |
+| stage B | the shoulder's speed dependence and a women's shoulder strength (assumed for now, §297) | DATA_REQUESTS #13.4 |
 | crew boats validated like for like | an on-water recording of a crew boat with force and kinematics | DATA_REQUESTS |
 | a masters eight in the research report | a sourced handle power per rower for a masters eight | no source; the eight's lines are still priced, its settled speed is not shown |
 

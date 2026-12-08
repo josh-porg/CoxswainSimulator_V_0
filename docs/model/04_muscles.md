@@ -47,8 +47,10 @@ each athlete. The groups are F18-25 for [CR06] and M18-25 for [BR24] (`muscle_ca
 *Figure 4.1. The two factors for men 18–25; the bars mark the angles Anderson's subjects were tested over. A rower's
 catch flexes hip and knee beyond them (§4.4), so the angle factor there is extrapolated.*
 
-**Beyond the tested angles** the strength is **held at its value at the last tested angle** ("held", B1; §292). The
-alternative, the cosine extrapolated, is selectable (`--beyond-tested cosine`) and brackets the result.
+**Beyond the tested angles** the strength is **held at its value at the last tested angle** ("held", B1; §292). Two
+alternatives are selectable. `--beyond-tested cosine` carries the fitted cosine on. `--beyond-tested bober` (§297)
+multiplies the hip's held value by the knee-flexed hip's own fall-off from Bober et al. (2002): 0.98 at 80°, 0.82 at
+90°, held beyond. The knee past 100° stays unmeasured.
 
 | joint | tested range (rad) | catch angle in rowing |
 |---|---|---|
@@ -60,9 +62,23 @@ alternative, the cosine extrapolated, is selectable (`--beyond-tested cosine`) a
 speed, for each sex and direction, and read bilinearly. Unreported fast cells are extrapolated linearly in speed from
 the two fastest reported cells, floored at zero. Eccentric speeds take the isometric value (no data).
 
-**Shoulder extension: no source.** No torque–angle–velocity surface was found (§293; DATA_REQUESTS #13 item 4).
-The muscle check reports the shoulder moment (148 / 233 N·m peak, both arms) with its strength unsourced. Stage B
-needs one (§4.8).
+**Shoulder extension: Bober, Kulig, Burnfield & Pietraszewski (2002)** (§297). Their measured means per angle (22
+men, isokinetic 1 rad/s, 0° = the arm along the trunk, −45° to 120°; digitised from Fig. 1) are taken for two arms
+and scaled by weight × height, as Anderson's are:
+
+$$
+C_s(\theta,\omega) = 2\,\frac{m\,h}{78.8 \times 1.79}\; r_{\text{sex}}\; T_{B}(\theta)\; \frac{E(65°,\omega)}{E(65°, 1\ \text{rad/s})}
+$$
+
+T_B is Bober's mean (held outside the tested angles). E is Frey-Law's elbow flexion for the same sex. r_sex is 1 for
+men and 0.63 for women, Frey-Law's elbow-flexion ratio per weight × height at 60°/s. The speed shape and the women's
+ratio are **assumptions**: Bober tested men at one speed. The angle is the 3-D upper arm projected on the side view,
+from the trunk axis (`muscle_capacity.shoulder_flexion`).
+
+**Lumbar extension: Graves et al. (1990)** (§297, abstract level). Isometric, pelvis restrained, linear from 0° to
+72° of flexion: men 235.8 → 464.9 N·m, women 134.6 → 237.3 N·m. It is a net moment and is not scaled to the body
+(the subjects' size is not in the abstract). It is read at Telfer's lumbar flexion (13.6° → 30.2° through the
+stroke) against the lumbar joint's own moment (`trunk_series_lumbar.py`).
 
 ## 4.3 Passive moments
 
@@ -155,14 +171,18 @@ and the fraction outside the tested angles. **The ladder's own stroke** is the i
 line is the passive moment plus full activation. Where the demand exceeds that line (shaded) the hip is infeasible:
 [BR24], from about 19 to 30 % of the cycle.*
 
-| peak activation (§292) | hip | knee | elbow |
-|---|---|---|---|
-| [CR06], single sculler | 0.95 | 0.16 | 0.59 |
-| [BR24], stronger athlete | **1.33** (19 % of the drive > 1) | 0.26 | 0.19 |
+| peak activation (§292, §297) | hip, held | hip, Bober's fall-off | knee | elbow | shoulder | lumbar (L5/S1, net) |
+|---|---|---|---|---|---|---|
+| [CR06], single sculler | 0.95 | **1.15** (13 % > 1) | 0.16 | 0.59 | **2.19** (47 % > 1) | **1.74** (68 % > 1) |
+| [BR24], stronger athlete | **1.33** (19 % > 1) | **1.61** (29 % > 1) | 0.26 | 0.19 | **1.76** (32 % > 1) | **1.54** (46 % > 1) |
 
-[BR24]'s hip needs 1.33 × his group's *mean* strength, at catch-side angles beyond Anderson's tested range. A
-stronger-than-average athlete or a stronger catch angle would explain it. Strength measured at catch angles decides
-it (DATA_REQUESTS #13).
+The legs need little. The upper body's joints need more than the untrained population means every strength source
+here measured (Anderson, Bober, Graves). The shoulder carries the handle force on a 0.24–0.27 m lever (the hands
+below the shoulders at mid-drive). Without the borrowed speed loss it needs 1.80 / 1.30 at 1 rad/s, and 1.23 / 0.94
+near isometric. The lumbar joint, in series, carries nearly the whole trunk moment (M_L = M − 13–16 N·m): L5/S1
+sits behind the hip as well as above it. Rowers are selected and trained for this. The stroke is not shown to be
+beyond a rower, and no strength is fitted to the athletes. The missing input is rowers' own strength norms
+(DATA_REQUESTS #13).
 
 ## 4.6 Activation dynamics and the excitation optimisation
 
@@ -266,11 +286,17 @@ pass-through.**
    Anderson's strength. Hybrid muscles act at both joints. This is how full-body lumbar models are built (e.g. the
    OpenSim lumbar-spine models), and the citations are to be verified before use. Pitto et al. record the erector
    spinae and gluteus maximus separately, so the mixed module can be split. Telfer's pelvis angle gives the new
-   joint's kinematics. **Missing:** a lumbar extension strength, sex-matched and angle-dependent if possible, and the
-   L5/S1 position relative to the hip (anthropometry).
+   joint's kinematics. **Sourced since §297:** the L5/S1 offset (Dumas et al. 2007: (−56, +75) / (−54, +93) mm from
+   the hip, men / women, pelvis frame) and a lumbar extension strength (Graves et al. 1990, abstract level). The
+   serial reading on the ladder's stroke is in §4.5. Still missing for the full form: the pelvis as a segment in the
+   trunk simulator, and the muscle split per joint.
 - **Stage B** (MULTI_CLOCK_BODY_PLAN). The elbow becomes the coordinate joining the trunk clock τ and the oar angle
-  φ, with generalised force Q_φ = τ_e ∂θ_e/∂φ + τ_s ∂θ_s/∂φ. It needs a shoulder-extension strength (none sourced)
-  and the elbow end range (sourced, §294; full extension itself swept 0–5° of flexion).
+  φ, with generalised force Q_φ = τ_e ∂θ_e/∂φ + τ_s ∂θ_s/∂φ. Its shoulder strength is Bober's since §297 (men at
+  1 rad/s; the women's ratio and the speed shape assumed). The elbow end range is sourced (§294; full extension
+  itself swept 0–5° of flexion).
+- **Rowers' strength norms.** The shoulder, lumbar and knee-flexed hip read 1.15–2.19 × untrained population means
+  on the ladder's stroke (§297). Rower-specific trunk, lumbar and shoulder extension strength against angle would
+  turn those readings into verdicts.
 - **The knee loads at the catch**, before the vasti fire. The knee is the next joint whose time course should become
   an output.
 
@@ -286,4 +312,6 @@ pass-through.**
 | §292 | the muscle check on the ladder's own stroke, anatomical hip, held strength beyond tested | **current** |
 | §293 | the timing gate on the ladder's stroke; stage B's design corrected; Kodek & Munih | **current** |
 | §294 | the elbow end range (Chen 1986) | **current** |
-| §295 | the lumbar series/lumped question measured | open, for the user |
+| §295 | the lumbar series/lumped question measured | open, for the user; its 0.1 m offset estimate superseded by §297 |
+| §296 | serial or hybrid: the self-consistent trunk's design | **current** (design) |
+| §297 | shoulder (Bober), knee-flexed hip past 75° (Bober), lumbar (Graves) and L5/S1 (Dumas) sourced; the serial lumbar reading; the upper body at 1.15–2.19 × untrained means | **current** |
