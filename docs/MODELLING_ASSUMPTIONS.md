@@ -78,13 +78,12 @@ bookkeeping total (a mass, a resistance) that every consumer reads, narrower tha
 
 ## A6. A distributed load lumped at one point (added 2026-12-08, §298)
 
-Found when still air was first charged in full: the hull yawed. The class: a load spread over the boat (or the body)
-applied at a single point, so that it carries a moment the real, distributed load does not.
+Found when still air was first charged in full: the hull yawed. The class: a load spread over the boat applied at a
+single point, so that it carries a moment the real, distributed load does not.
 
 | instance | what reality has | evidence | status | priority |
 |---|---|---|---|---|
 | `AeroModel`'s oar air area (half the calibrated total) acts at `oar_offset` 0.85 m to one side of the centreline | a sculler's two oars, or a sweep boat's two sides, are symmetric about it in still air and in a head or tail wind | charged in full, still air was a constant yaw moment (the first §298 what-if: 7 fails, negative CVV) | **still air: fixed** (`loads(symmetric=True)`, `tests/unit/test_still_air_switch.py`); **the excess in a head or tail wind still uses the one-sided lump**: a spurious yaw moment, not quantified | M |
-| the knee check's stretcher force: one centre of pressure ([VI17], 0.73 of the foot) and one direction ([BU15]'s RF 0.81) held through the drive | the force's direction and centre of pressure change through the drive; the knee moment is set by where the line passes the knee | the model's knee demand is 5–10 × below measured ergometer knee moments (Buckeridge 2016, Halliday 2004; H65) | **open** (H65) | H |
 
 ## How to use this file
 

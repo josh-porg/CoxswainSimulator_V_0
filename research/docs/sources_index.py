@@ -32,7 +32,7 @@ TOPICS = [
      + r(202, 206) + r(208, 216) + ["225", "232", "242", "243", "265", "277", "278"] + r(282, 287) + ["290", "291"]),
     ("Muscles, passive tissues and control", "model ch. 4; NEUROMUSCULAR_CONTROL_REVIEW",
      ["207", "208", "215", "216", "223"] + r(253, 257) + ["261", "262", "264"] + r(266, 276) + ["282", "284"]
-     + r(292, 298)),
+     + r(292, 299)),
     ("Boat-speed fluctuation (IVV): the long investigation", "model ch. 5 (D2); closed by the ladder",
      ["4"] + r(23, 32) + ["34"] + r(38, 47) + ["49", "50"] + r(54, 57) + ["156", "158", "159"]),
     ("Validation", "model ch. 5; VALIDATION_LADDER",
@@ -67,6 +67,7 @@ CORRECTIONS = [
     ("253", "292", "the muscle check moved onto the ladder's own stroke"),
     ("293", "294", "the elbow's end range sourced"),
     ("291", "297", "the still-air audit answered from Day et al.'s tank"),
+    ("298", "299", "H65 withdrawn: the knee agrees with [HKY02]"),
 ]
 
 

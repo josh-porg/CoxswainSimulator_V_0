@@ -220,6 +220,10 @@ HIP_ANGLE = "anatomical"
 #: beyond the strength data's tested angles: "held" -- each Anderson curve held at its last tested angle (placeholder
 #: B1, as the trunk modules hold the hip); "cosine" -- the fitted cosine carried on (it reaches zero, so "inf")
 BEYOND_TESTED = "held"
+#: the frame the stretcher is fixed in: "water" -- the hull, accelerating, as rowed (default); "ergometer" -- a fixed
+#: stretcher, the same stroke with the hull's accelerations set to zero (SOURCES §299: [HKY02]'s knee is a fixed
+#: Concept2's, where the whole body's deceleration at the catch is taken by the stretcher alone)
+FRAME = "water"
 _TABLES = {}
 
 #: Bober, Kulig, Burnfield & Pietraszewski (2002) Acta Bioeng Biomech 4(2):49-61 (SOURCES §297): 22 men, 1.79 m,
@@ -401,6 +405,8 @@ def ladder_stroke(name, strokes):
     tau, td = y[-2], y[-1]
     tdd = np.gradient(td, t)
     ax, az = np.gradient(y[6], t), np.gradient(y[8], t)
+    if FRAME == "ergometer":                                     # a fixed stretcher: the same stroke, no hull motion
+        ax, az = np.zeros_like(ax), np.zeros_like(az)
     lever = float(boat.rig.seats[sim._seats[0]].oarlocks[0].oar.inboard)
     F = np.array([-float(np.sum(sim.handle_torques(t[k], y[:, k], sim._air_mask[:, k]))) / lever
                   for k in range(t.size)])
@@ -565,7 +571,7 @@ def athlete(name, strokes):
 
 
 def main():
-    global RUNG2, FOOT_DIRECTION, RESEARCH_OAR, HANDLE_FV, LADDER, CHECK_HIP, HIP_ANGLE, BEYOND_TESTED
+    global RUNG2, FOOT_DIRECTION, RESEARCH_OAR, HANDLE_FV, LADDER, CHECK_HIP, HIP_ANGLE, BEYOND_TESTED, FRAME
     ap = argparse.ArgumentParser()
     ap.add_argument("--strokes", type=int, default=None,
                     help="strokes to settle (default 8; with --ladder, rung 2's own 10, as the ladder runs it)")
@@ -596,11 +602,16 @@ def main():
                     help="hip and knee strength beyond the tested angles: held at the last tested angle (placeholder B1; "
                          "default), the fitted cosine carried on, or held with the hip's fall-off past 74.5 deg from Bober "
                          "et al. 2002's knee-flexed hip (SOURCES §297)")
+    ap.add_argument("--frame", default=FRAME, choices=["water", "ergometer"],
+                    help="with --ladder: the hull as rowed (default), or a fixed stretcher -- the same stroke with the "
+                         "hull's accelerations removed, to compare with ergometer inverse dynamics (SOURCES §299)")
     ap.add_argument("--check-hip", action="store_true",
                     help="with --rung2: compare the inverse-dynamics hip moment with the trunk simulator's own")
     a = ap.parse_args()
     LADDER, CHECK_HIP = bool(a.ladder), bool(a.check_hip)
-    HIP_ANGLE, BEYOND_TESTED = a.hip_angle, a.beyond_tested
+    HIP_ANGLE, BEYOND_TESTED, FRAME = a.hip_angle, a.beyond_tested, a.frame
+    if FRAME != "water" and not a.ladder:
+        ap.error("--frame applies to --ladder only")
     print("hip strength read on the %s hip angle; hip and knee strength beyond the tested angles: %s"
           % (HIP_ANGLE, BEYOND_TESTED), flush=True)
     if a.strokes is None:
@@ -612,7 +623,7 @@ def main():
         FOOT_DIRECTION = a.foot_direction
         RP.research_configuration()
         out = {n: athlete(n, a.strokes) for n in a.athletes}
-        json.dump(out, open(os.path.join(OUT, "muscle_capacity_ladder_foot%s%s.json" % (a.foot_direction, ("_lumped" if HIP_ANGLE == "lumped" else "") + ("_" + BEYOND_TESTED if BEYOND_TESTED in ("cosine", "bober") else "") + a.tag)),
+        json.dump(out, open(os.path.join(OUT, "muscle_capacity_ladder_foot%s%s.json" % (a.foot_direction, ("_lumped" if HIP_ANGLE == "lumped" else "") + ("_" + BEYOND_TESTED if BEYOND_TESTED in ("cosine", "bober") else "") + ("_ergometer" if FRAME == "ergometer" else "") + a.tag)),
                             "w"), indent=1, default=float)
         return
     RESEARCH_OAR, HANDLE_FV = bool(a.research_oar), bool(a.fv)

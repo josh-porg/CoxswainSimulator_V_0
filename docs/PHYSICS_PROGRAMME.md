@@ -73,7 +73,6 @@ physics; the restoring half lives in the force model. Recorded, not quietly re-p
 |---|---|---|
 | the self-consistent trunk | the pelvis as a segment in the trunk simulator (inputs sourced, §297) | — |
 | still air in the research hull | the user's decision (the water side verified, §297; fails [CR06] on the ladder, §298) | — |
-| the knee check's stretcher-force line (H65) | open: the model's knee demand is 5–10 × below measured ergometer knee moments (§298) | — |
 | the girdle's stiffness under load (B3, the unsourced 19 % of the arm-chain stretch) | shoulder-girdle stiffness at a 400–500 N pull | E. J. Perreault, 2026-12-06; follow-up after 12-20 |
 | stage B | the shoulder's speed dependence and a women's shoulder strength (assumed for now, §297) | DATA_REQUESTS #13.4 |
 | crew boats validated like for like | an on-water recording of a crew boat with force and kinematics | DATA_REQUESTS |

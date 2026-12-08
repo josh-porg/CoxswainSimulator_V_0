@@ -190,14 +190,22 @@ the lumbar readings to about 1.24 / 1.10. That is a framing, not a fit: the devi
 al. (2001) found no difference. No rower-specific shoulder extension norms exist in the open literature. Rowing tests
 lifts (bench pull, seated arm pull), not joint torques.
 
-**The knee against measured rowing moments** (§298, H65). Ergometer inverse dynamics give a large knee extensor
-moment: 3.7–3.8 N·m/kg per leg in elite women (Buckeridge, Bull & McGregor 2016) and 320 N·m in heavyweight men
-(Halliday et al. 2004). The check's knee demand peaks at 52 / 65 N·m (about 0.7 N·m/kg, both legs), 5–10 × lower,
-because its stretcher-force line ([BU15]'s direction held through the drive, [VI17]'s centre of pressure) passes
-close to the knee. The hip agrees with Halliday (4.2 against 4.7 N·m/kg). Until H65 is checked, the knee's low
-activation is not evidence that the legs have slack. Buckeridge's L5/S1 moment (12.5–13.1 N·m/kg, about 990 N·m) is
-three to four times rowers' trunk strength. Their method applies the seat force at the pelvis's centre of mass, so
-that moment is not a usable target.
+**The knee against measured rowing moments** (§298–299). The one source with the foot force and its centre of
+pressure both measured, and moments that pass a statics check, is [HKY02], on a fixed Concept2. There the knee
+carries about 40 N·m of extension at the catch and about 50 N·m of flexion near peak handle force (per side). The
+catch extensor comes from the fixed stretcher stopping the whole body (about 300 N horizontal per leg with the
+handle still at zero). On the water the hull gives way and only about m_hull / (m_hull + m_rower) ≈ 0.18 of that
+force arrives.
+
+`muscle_capacity.py --frame ergometer` runs the ladder's stroke on a fixed stretcher. It gives [HKY02]'s pattern: an
+extensor at the catch (+125 / +217 N·m, both legs), then a flexor at peak handle force (−135 / −164 N·m). The size is
+1.4–2.7 × [HKY02]'s lighter men, with the same order and sign. On the water the same stroke loads the knee far less:
+peak activation 0.16 / 0.26 against 0.53 / 0.70 on the fixed stretcher. The hip and lumbar moments, set from above,
+do not change. Ergometer joint moments are compared through the frame. Larger published knee moments do not pass the
+geometric bound: Buckeridge, Bull & McGregor
+(2016) give 3.8 N·m/kg per leg, which needs a 0.54 m lever about the knee, as the same group's [BU13] did (§225).
+Their L5/S1 moment (12.5–13.1 N·m/kg, about 990 N·m) is three to four times rowers' trunk strength. Neither is used
+as a target.
 
 ## 4.6 Activation dynamics and the excitation optimisation
 
@@ -255,8 +263,6 @@ al. (2024), 12 national-level scullers on water, and Vieira et al. (2020) for th
 
 ## 4.8 Open questions
 
-- **The knee's demand (H65, §298):** 5–10 × below measured ergometer knee moments; check the stretcher-force line's
-  inputs against their sources before quoting the knee's activation.
 - **The lumbar passive moment at the hip (§295).** The trunk modules subtract both passive moments from the one
   trunk-thigh moment, as if the hip and the lumbar joint were in parallel. The choice is worth about 0.1 of hip
   activation, but it carries the trunk's timing: without the credit the gap is 175 / 198 ms, with it 69–97 ms. The
@@ -332,4 +338,5 @@ pass-through.**
 | §295 | the lumbar series/lumped question measured | open, for the user; its 0.1 m offset estimate superseded by §297 |
 | §296 | serial or hybrid: the self-consistent trunk's design | **current** (design) |
 | §297 | shoulder (Bober), knee-flexed hip past 75° (Bober), lumbar (Graves) and L5/S1 (Dumas) sourced; the serial lumbar reading; the upper body at 1.15–2.19 × untrained means | **current** |
-| §298 | rowers' norms: trunk 1.40 × controls (abstract), none for the shoulder; the knee 5–10 × below measured rowing moments (H65) | **current**; H65 open |
+| §298 | rowers' norms: trunk 1.40 × controls (abstract), none for the shoulder | **current**; its knee comparison withdrawn by §299 |
+| §299 | H65 withdrawn: on a fixed stretcher (`--frame ergometer`) the knee has [HKY02]'s pattern; the catch is the frame | **current** |

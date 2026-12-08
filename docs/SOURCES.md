@@ -17896,7 +17896,7 @@ Halliday et al. (2004, cited there) give ankle 100, knee 320 and hip 420 N·m in
 | hip | about 4.2 N·m/kg | 420 N·m ≈ 4.7 N·m/kg at 90 kg (Halliday) |
 | L5/S1 | about 4.0 N·m/kg | 12.5–13.1 N·m/kg (Buckeridge) |
 
-1. **The model's knee demand is 5–10 × below rowing's measured knee moments.** It swings between −64 and +53 N·m
+1. **Withdrawn in §299** (the comparison used values the record had already rejected, and the model's drive-only knee was misread). As first written: **the model's knee demand is 5–10 × below rowing's measured knee moments.** It swings between −64 and +53 N·m
    through the drive, because the stretcher force's line passes almost through the knee.
    - Halliday and Buckeridge both report a large knee extensor moment.
    - In `muscle_capacity.py` the stretcher force's horizontal part comes from the body's momentum on a frictionless
@@ -17908,3 +17908,72 @@ Halliday et al. (2004, cited there) give ankle 100, knee 320 and hip 420 N·m in
    woman: three to four times rowers' isometric trunk strength (250–320 N·m). Their method applies the seat force at
    the pelvis's centre of mass (a stated assumption), so any error in where the seat force acts goes straight into
    the L5/S1 moment. Not used as a target.
+
+## 299. H65 withdrawn: on a fixed stretcher the model's knee has [HKY02]'s pattern; the catch is the frame (2026-12-08)
+
+§298 compared the knee check with Buckeridge, Bull & McGregor (2016) and Halliday et al. (2004) and found the model
+5–10 × low. The record had already answered both comparisons, and §298 read the model's knee off the recovery.
+
+**1. Buckeridge 2016's knee fails §225's geometric bound.** §225 rejected the same group's [BU13] knee (3.7–4.0
+N·m/kg per side) because ~530 N per leg would need a 0.54 m lever about the knee, beyond shank plus foot. The 2016
+paper uses the same rig and method:
+- its knee is 3.82 N·m/kg per leg;
+- the group's measured peak foot force is 14.2 N/kg summed ([BWBM16], 10 men), so about 7.1 N/kg per leg;
+- that ratio needs a 0.54 m lever again, against about 0.45 m from the ball of the foot to the knee.
+
+The 2016 paper prints no peak foot force for its women, so the ratio borrows the men's.
+
+Its L5/S1 (12.5–13.1 N·m/kg) was already set aside in §298. One reading would make both values possible: the summed
+stretcher force applied to the one analysed leg, then the hip doubled. The text does not settle it.
+
+**2. Halliday et al. (2004) is the [HKY02] group.** Its 320 N·m knee comes from a paper on FES-assisted rowing
+(Arch. Phys. Med. Rehabil. 85:1265), not read here. The group's own measured study, [HKY02], is the source the
+record trusts. It used a foot cradle measuring normal and shear force and the centre of pressure, and its moments
+pass a top-down statics check (`data/local/literature/hase2002_rowing_msk/notes.md`). In [HKY02] the knee carries
+only about 40 N·m of extension early in the drive, then about 60 N·m of flexion in the second half (per side; 850 N
+handle peak; men 70.6 kg). The two cannot both be right for a rower's knee; [HKY02] is the measured one.
+
+**3. [HKY02] is a fixed ergometer; the model is rowed on the water.** Read from [HKY02]'s Figs. 2–3 by eye (per leg
+or side; 26 spm; 850 N handle peak at about 12 % of the cycle):
+- at the catch, with the handle still at zero, the stretcher already pushes about 300 N horizontally and 370 N
+  vertically;
+- the knee then carries about 40 N·m of extension, crossing to flexion at about 7 % and peaking near 50 N·m of
+  flexion at about 15 %, close to the handle's peak.
+
+That catch force is the whole body being stopped against a fixed stretcher. On the water the hull gives way, so the
+same relative motion needs only about m_hull / (m_hull + m_rower) ≈ 0.18 of it.
+
+`muscle_capacity.py --ladder --frame ergometer` runs the same ladder stroke with the hull's accelerations removed: a
+fixed stretcher (`muscle_capacity_ladder_footseat_bober_ergometer.json`). The table gives both legs, [CR06] / [BR24]:
+
+| | on the water (as rowed) | fixed stretcher (same stroke) | [HKY02], both sides |
+|---|---|---|---|
+| stretcher horizontal at the catch (0.03 s) | 135 / 162 N | 620 / 935 N | ≈ 600 N |
+| knee at the catch | −52 / −81 N·m (flexor) | **+125 / +217** (extensor; peak 175 / 269 at 0.00 s) | ≈ +80 (extensor) |
+| knee at peak handle force | −42 / −26 N·m | **−135 / −164** | ≈ −100 near the peak |
+| knee extensor, rising force (0.32 s) | +25 / +63 N·m | −15 / +4 | — |
+| knee peak activation | 0.16 / 0.26 | 0.53 / 0.70 | — |
+| hip, lumbar peaks | 314 / 492, 298 / 479 N·m | 309 / 475, 313 / 478 N·m | — |
+
+Several things follow:
+- **The catch is a frame difference, not a model defect.** The water/fixed ratio of the catch's horizontal force is
+  0.17–0.22, as the mass ratio predicts.
+- **On a fixed stretcher the model gives [HKY02]'s pattern:** an extensor at the catch, a flexor through peak force.
+  Its size is 1.4–2.7 × [HKY02]'s 70.6 kg men; as a lever on the stretcher's resultant, about 1.4–1.8 ×. The order
+  and the sign agree. The lever hangs on the centre of pressure and the posture (§177, §224).
+- **The hip and the lumbar joint do not change,** because their moments come from above (the trunk against the
+  handle).
+- **On the water the knee works far less than on an ergometer,** and the catch's extensor load disappears. That agrees
+  with the fixed-against-sliding ergometer comparison Buckeridge et al. cite (Greene et al. 2013: higher peak knee
+  moments on the fixed machine).
+- **§298's "52 / 65 N·m" was read from the late recovery** (the maxima at 1.92 / 1.85 s), not from the drive.
+
+**4. Nothing is left open at the knee from this.** Ergometer joint moments are not targets for the rowed stroke
+unless they are taken through the frame first. `--frame ergometer` does that for any later comparison.
+
+**5. A lead not taken:** [HKY02]'s lumbar extension (≈ 280 N·m against 2 × 240 N·m at the hips) would bear on §296's
+serial-or-hybrid question. But its lumbar marker is the top of the iliac crest (about L4, their §2), not L5/S1, so
+the two lumbar moments are about different joints. Not compared.
+
+**Decision:** H65 withdrawn (refuted). MODELLING_ASSUMPTIONS A6 keeps only the oars' air lump. Ergometer inverse
+dynamics are compared through `--frame ergometer` from now on.
