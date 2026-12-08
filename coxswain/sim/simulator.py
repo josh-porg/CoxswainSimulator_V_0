@@ -616,8 +616,20 @@ class RowingSimulator:
             #
             # What is genuinely missing is the difference the weather
             # makes.  In a calm this contributes exactly nothing.
+            #
+            # ``boat.charge_still_air`` (a research what-if, SOURCES sec.
+            # 297): a hull built from water-only terms (ITTC friction,
+            # Michell's wave) has no still air inside it, so the still-air
+            # load is charged as well, symmetric (oars on both sides: no
+            # yaw moment in a calm).  Off unless a profile or study sets
+            # it; the shipped game never does.
             wind_force, wind_moment = self.aero.excess_loads(
                 true_wind, state.velocity, rot)
+            if getattr(boat, "charge_still_air", False):
+                still_force, still_moment = self.aero.loads(
+                    np.zeros(3), state.velocity, rot, symmetric=True)
+                wind_force = wind_force + still_force
+                wind_moment = wind_moment + still_moment
             appendage_force_hull = appendage_force_hull + wind_force
             appendage_moment_hull = appendage_moment_hull + wind_moment
 

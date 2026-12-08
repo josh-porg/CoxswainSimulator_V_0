@@ -258,8 +258,14 @@ class AeroModel:
         return (np.asarray(actual[0]) - np.asarray(still[0]),
                 np.asarray(actual[1]) - np.asarray(still[1]))
 
-    def loads(self, wind_abs, velocity_abs, rotation):
+    def loads(self, wind_abs, velocity_abs, rotation, symmetric=False):
         """``(force, moment)`` in the hull frame.
+
+        ``symmetric``: the oars' share acts on the centreline, as a boat
+        with oars on both sides carries it in still air (a pair of sculls,
+        or a sweep boat's two sides). The default lumps it at
+        :attr:`oar_offset` on one side, which only the excess over still
+        air may use: charged in full it is a constant yaw moment.
 
         Each component is a bluff body: force along the apparent wind,
         magnitude ``0.5 rho C_d A |v| v``.  Using ``|v| v`` rather than
@@ -280,7 +286,7 @@ class AeroModel:
         for area, height, offset in (
                 (self.hull_area, self.hull_height, 0.0),
                 (self.crew_area, self.crew_height, 0.0),
-                (self.oar_area, self.oar_height, self.oar_offset)):
+                (self.oar_area, self.oar_height, 0.0 if symmetric else self.oar_offset)):
             # Each component sits at its own height in the boundary layer,
             # so each feels a different fraction of the quoted wind.  The
             # boat's own motion is not attenuated -- it is not wind.

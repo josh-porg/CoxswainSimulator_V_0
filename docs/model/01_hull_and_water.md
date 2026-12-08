@@ -188,7 +188,8 @@ hull with length-to-beam near 27. No measured shell decay exists to verify them.
 Three drag areas, split as [K13] measured: oars 50 %, the crew's bodies 35 %, hull and riggers 15 %
 (`wind.AeroModel`). Each acts at its own height in a logarithmic wind profile from the 10 m anemometer height, on the
 **relative** wind (the boat's own motion is most of it). The oars' share acts 0.85 m off the centreline, so a
-crosswind is a roll and yaw moment too. The total area is calibrated so that still air is 13 % of the hull's deep-water
+crosswind is a roll and yaw moment too. That one-sided lump also gives a head or tail wind a yaw moment that two
+symmetric sides would cancel (MODELLING_ASSUMPTIONS A6; not yet quantified). The total area is calibrated so that still air is 13 % of the hull's deep-water
 resistance at 5.2 m/s ([K13]).
 
 **Only the air beyond still air is charged** (`AeroModel.excess_loads`). The design premise is that hull
@@ -211,9 +212,16 @@ At racing speed (3.3–4.0 m/s) the model's water drag is within 3 % of the meas
 Prohaska form factor (1 + k = 1.012) to 1 %. Below 3 m/s it is 9–19 % high, and the excess is the thin-ship wave
 term (0.4–0.6 × 10⁻³ against a measured wave share of 0.1–0.2 × 10⁻³). **So the research hull carries the real
 water drag, and still air is genuinely missing from its total.** Adding it would charge about 10 N of 68 N at
-4.5 m/s, about 4–5 % of speed at fixed power. That changes ladder speeds and is the user's decision (§297); nothing
-is adopted. [CR06]'s drag constant agrees with the model's within 1 % (§1.4); with still air added that agreement
-would loosen by the air's share.
+4.5 m/s, about 4–5 % of speed at fixed power.
+
+**Still air on the ladder** (§298, a what-if). `PhysicsProfile.still_air` charges the still-air load on top of the
+excess, with the oars' share on the centreline (charged one-sided it yawed the hull). It is off in every profile.
+With it, rung 2 gives 27 criteria, **2 fail**: [CR06]'s D1 speed goes from −0.9 % to −5.6 % (band ±3 %) and her D5
+oar progress from 0.036 to 0.054 (band 0.05). [BR24]'s D1 goes from +2.4 % to −2.6 %, still inside the band. The
+two athletes move opposite ways, as their drag constants already did (§1.4): [CR06]'s recorded thrust fits the
+water-only hull within 1 %, [BR24]'s implies more drag. The calibration takes [K13]'s 13 % of each boat's own water
+drag at 5.2 m/s, so a single's own still-air share is not separately sourced. Nothing is adopted; that is the user's
+decision.
 
 **Unsteady motion** adds resistance relative to **steady towing at the same mean speed**: +3.0 % for a measured
 rowing speed profile and +1.8 % for a sinusoid at 4.0 m/s ([D11M], Table 4, free transition). That settles what
@@ -260,7 +268,7 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 | Munk factor | 0.50 | the literature value; refitted to a coxswain's ~3 deg/s full-helm authority, 0.49–0.50 | fitted ([CALIBRATION_REGISTER](../CALIBRATION_REGISTER.md)) | §36, §169 |
 | radiation amplitude ratio Ā | 0.55 | Faltinsen's curves (0.4–0.7) | chosen | §110, §166 |
 | roll damping | Ikeda lift + Kato friction (printed) | Falzarano et al. 2015's reprint | sourced | §110, §166 |
-| air | [K13] split 50/35/15; areas from still air 13 % at 5.2 m/s; only the excess over still air charged | [K13] | sourced | §69, §176, §291 |
+| air | [K13] split 50/35/15; areas from still air 13 % at 5.2 m/s; only the excess over still air charged (`still_air` what-if off everywhere) | [K13] | sourced | §69, §176, §291, §298 |
 | fin law | Whicker & Fehlner eq. [1], reflection 2.0, C_Dc 0.80 | [WF58] | sourced | §168, §169 |
 | oars on the hull | the rig's oar mass in M_t and the displacement | — | derived | §288 |
 | water | fresh, 15 °C | — | chosen | §289 |
@@ -268,7 +276,10 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 ## 1.10 Open questions
 
 - **Still air** (the still-air audit, §1.7): the water side is verified at racing speed against [D11M]'s tank, so
-  the research hull's missing still air (≈ 4–5 % of speed) is real. Adopting it is the user's decision.
+  the research hull's missing still air (≈ 4–5 % of speed) is real. On the ladder it fails [CR06]'s D1 (−5.6 %) and
+  D5 (0.054) and keeps [BR24] inside (§298). Adopting it is the user's decision, and would need a new expected
+  failure signed off or a sourced single-scull air area.
+- **The oars' one-sided air lump** in a head or tail wind (§1.7, A6): a spurious yaw moment, not yet quantified.
 - **The thin-ship wave term at low speed** is 2–4 times [D11M]'s measured wave share below 3 m/s (§1.7). It matters
   for paddling and the start, not for racing speed.
 - **Real hull offsets.** The catalogue single is a parametric hull larger than any real one (§1.3). Lazauskas' offsets
@@ -299,3 +310,4 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 | §288–289 | the hull carries its oars; [BR24]'s missing drag is his recording's | **current** |
 | §291 | the still-air audit needs one paper | answered by §297 |
 | §297 | [D11M]'s tank: water drag within 3 % at racing speed; still air genuinely missing; the low-speed wave term high; unsteady +3 % vs steady, contained in the quasi-steady drag (H64 closed) | **current**; still air for the user |
+| §298 | still air on the ladder (what-if): 27 / 2 / 0, [CR06] D1 and D5 fail; the oars' air lump charged symmetric | **current**; not adopted |

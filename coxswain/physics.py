@@ -119,6 +119,11 @@ class PhysicsProfile:
     #: the oars out, so without this 2.4-2.75 kg of a single and 21.6 kg of an eight displace no water
     #: (docs/SOURCES.md sec. 288; +1.0 % drag on a single). Research; the shipped game is frozen without it.
     oars_on_hull: bool = False
+    #: Charge the whole still-air drag (``Boat.charge_still_air``), not only the excess over it. The simulator's
+    #: premise is that hull coefficients fitted to measured totals already hold still air; the research hull is
+    #: built from water-only terms, and Day et al. 2011's tank (no rower, no air) confirms its water drag within 3 %
+    #: at racing speed (docs/SOURCES.md sec. 297). Off everywhere until the user decides; the shipped game never.
+    still_air: bool = False
     #: Equivalent blade force coefficient for *sculling* blades, N s^2/m^2,
     #: or ``None`` to keep :class:`~coxswain.crew.oarlock.BladeModel`'s
     #: computed 58.7.  [CR06] computed that value as ``(1/2) rho C0 A0``;
@@ -368,6 +373,7 @@ class PhysicsProfile:
         if self.scull_mass is not None:
             _set_scull_mass(boat, float(self.scull_mass))
         boat.oars_on_hull = bool(self.oars_on_hull)
+        boat.charge_still_air = bool(self.still_air)
         # Read by OarDynamics.from_boat when it builds the sculling blade.
         # Left unset on sweep rigs and on profiles that do not ask for it, so
         # a boat carries the attribute only where it changes something.

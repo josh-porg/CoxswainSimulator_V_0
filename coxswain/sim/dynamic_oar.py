@@ -2022,4 +2022,6 @@ def _match_key(boat, watts, catch, blade_law, added_mass="none",
             None if bending is None else (float(bending.k_ang), float(bending.hinge_inboard_of_root)),
             None if blade is None else repr(blade),
             # the crew's force-velocity changes the pull, so the matched torque (2026-11-05)
-            None if handle_fv is None else handle_fv.key())
+            None if handle_fv is None else handle_fv.key(),
+            # still air charged in full changes the drag, so the matched torque (2026-12-08, SOURCES sec. 297)
+            bool(getattr(boat, "charge_still_air", False)))

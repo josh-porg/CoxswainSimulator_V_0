@@ -64,7 +64,7 @@ physics; the restoring half lives in the force model. Recorded, not quietly re-p
 2. **The upper body's strength** (§297): hip 1.15 / 1.61 with Bober's knee-flexed fall-off, lumbar 1.74 / 1.54, shoulder 2.19 / 1.76 × untrained population means. Rowers' own norms decide it (DATA_REQUESTS #13); no fit.
 3. **Stage B, the elbow as a coordinate**: its end range (Chen 1986, §294) and shoulder strength (Bober 2002, §297; the women's ratio and speed shape assumed) are sourced.
 4. **The knee loads before the vasti fire** (chapter 4.7): the legs' time course is the next input to release.
-5. **Still air, the user's decision** (chapter 1.7, §297): Day et al.'s tank confirms the research hull's water drag within 3 % at racing speed, so still air is genuinely missing (about 4–5 % of speed); adopting it moves ladder speeds.
+5. **Still air, the user's decision** (chapter 1.7, §297): Day et al.'s tank confirms the research hull's water drag within 3 % at racing speed, so still air is genuinely missing (about 4–5 % of speed). The ladder what-if (§298, `PhysicsProfile.still_air`) gives 27 / 2 / 0: [CR06]'s D1 (−5.6 %) and D5 (0.054) fail, [BR24] passes (−2.6 %). The oars' one-sided air lump is a separate open item (MODELLING_ASSUMPTIONS A6).
 6. **R1 stage 2**: the stroke clock into the package.
 
 ## 5. Blocked, and on what
@@ -72,7 +72,8 @@ physics; the restoring half lives in the force model. Recorded, not quietly re-p
 | what | blocked on | asked |
 |---|---|---|
 | the self-consistent trunk | the pelvis as a segment in the trunk simulator (inputs sourced, §297) | — |
-| still air in the research hull | the user's decision (the water side verified, §297) | — |
+| still air in the research hull | the user's decision (the water side verified, §297; fails [CR06] on the ladder, §298) | — |
+| the knee check's stretcher-force line (H65) | open: the model's knee demand is 5–10 × below measured ergometer knee moments (§298) | — |
 | the girdle's stiffness under load (B3, the unsourced 19 % of the arm-chain stretch) | shoulder-girdle stiffness at a 400–500 N pull | E. J. Perreault, 2026-12-06; follow-up after 12-20 |
 | stage B | the shoulder's speed dependence and a women's shoulder strength (assumed for now, §297) | DATA_REQUESTS #13.4 |
 | crew boats validated like for like | an on-water recording of a crew boat with force and kinematics | DATA_REQUESTS |

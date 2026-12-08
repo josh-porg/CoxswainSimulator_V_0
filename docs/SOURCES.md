@@ -17812,3 +17812,99 @@ feasible would be a two-athlete fit. The request is rowers' own norms for trunk,
 **Searched again, nothing new** (2026-12-08): knee extension at 110–145° of flexion (B1: Kukić et al. 2022, CC BY,
 use included angles, 50–100° of flexion, as §284 read them), and a sourced auditory-motor delay for coxswain calls
 (B5: no rowing measurement found; not needed until calls drive the crew).
+
+## 298. Still air on the ladder: [CR06] fails; rowers' strength norms; the knee's demand against measured rowing moments (2026-12-08; what-if, nothing adopted)
+
+The user asked two questions: would charging still air fail the ladder, and what are rowers' own strength norms for
+trunk and shoulder.
+
+### Still air on the ladder (what-if)
+**The switch.** `PhysicsProfile.still_air` sets `Boat.charge_still_air`. It is False in every profile, the research
+profile included. The simulator then charges the still-air load on top of the excess over still air
+(`RowingSimulator`). `rung2_population.py --still-air` is the what-if. `_match_key` carries the switch.
+
+**A modelling defect found on the way.** `AeroModel.loads` lumps the oars' whole air area (half the calibrated total,
+[K13]'s split) at 0.85 m to one side of the centreline. Only the excess over still air was ever charged, and that
+is zero in a calm, so the lump never showed. Charged in full, it is a constant yaw moment. The first what-if yawed
+the hull: 7 criteria failed and the CVV came out negative, an artefact.
+
+Still air is now charged symmetric (`loads(..., symmetric=True)`): the oars' share sits on the centreline, as a
+sculler's two oars or a sweep boat's two sides carry it. The crosswind and headwind excess still uses the
+one-sided lump (MODELLING_ASSUMPTIONS A6). In a headwind that is a spurious yaw moment, not yet quantified.
+`tests/unit/test_still_air_switch.py` pins both.
+
+**The ladder** (`ladder_2026-12-08_whatif_stillair.log`): rung 2 was run at both steps with still air. The standing
+inputs (the population runs, C1, the scorecard) were not regenerated.
+
+| | adopted (§291) | still air charged |
+|---|---|---|
+| D1 [CR06] speed | 4.155, −0.9 % | **3.957, −5.6 %** (vs 4.191 m/s): **fail** |
+| D1 [BR24] speed | 4.753, +2.4 % | 4.520, −2.6 % (vs 4.641) |
+| D3 power | −1.3 / −4.4 % | +0.4 / −3.0 % |
+| D2 IVV | +2.7 / −0.7 pt | +5.8 / +2.5 pt |
+| D2b CVV | +0.42 / +0.61 pt | +1.40 / +1.65 pt (bands 2.03 / 1.74) |
+| D5 oar progress rms | 0.036 / 0.013 | **0.054** (band 0.05): **fail** / 0.017 |
+| D4 [BR24] peak force; least force | 455 N; 169 N | 463 N; 161 N |
+| A3 half step | 0.03 % / 0.05 pt; 0.05 % / 0.16 pt | 0.01 % / 0.02 pt; 0.04 % / 0.30 pt |
+| count | 27 / 0 / 0 | **27 / 2 / 0** (STATE CHANGED: D1 and D5, both [CR06]) |
+
+So still air fails the ladder on [CR06] alone. It moves the two athletes in opposite directions relative to the
+measurements: [BR24]'s +2.4 % becomes −2.6 %, [CR06]'s −0.9 % becomes −5.6 %. That is the split §288–289 found on
+the drag side: [CR06]'s recorded thrust matches the water-only model within 1 %, while [BR24]'s implies more drag.
+
+Day's tank shows the water side is right at racing speed. So on [CR06]'s day, either the air drag was smaller than
+the calibration assumes, or something else in her recording runs fast. The air drag would be smaller with a
+tailwind, or with a smaller or more streamlined crew and rig. The calibration (`AeroModel.calibrate`) sets each
+boat's air drag to [K13]'s 13 % of that boat's own water drag at 5.2 m/s. A single's own still-air share is not
+sourced separately.
+
+Nothing is adopted. Adopting would need one of two things first: the user's decision with a new expected failure
+signed off, or a sourced single-scull air area.
+
+### Rowers' strength norms (searched 2026-12-08)
+- **Trunk extension, rowers against controls:** McGregor, Hill and co-authors, *Trunk strength patterns in elite
+  rowers*, Isokinetics and Exercise Science (Cybex Norm; 39 international rowers, 35 non-rowing controls).
+  - Isometric extension 249.3 ± 52.1 against 178.6 ± 85 (printed "N/m", read as N·m): rowers 1.40 × controls.
+  - Rowers' extensor-to-flexor ratios are lower.
+  - **Abstract level only.** The publisher's page and the mirrors sit behind human checks, which were not passed.
+    The test angle and the sex split are not in the abstract.
+  - Applied to Graves's untrained means as a rowers' factor (an assumption: another device and posture), §297's
+    lumbar readings 1.74 / 1.54 become about 1.24 / 1.10.
+- **A contrary result:** Parkin et al. (2001), J. Sports Sci. (PMID 11461055), found no difference in isometric trunk
+  flexor or extensor strength between rowers and controls (abstract).
+- **Elite rowers' isometric trunk extension ~319 N·m** (DATA_REQUESTS #13 item 2, one angle) is the same order.
+- **Shoulder extension in rowers: nothing found.** Rowing's strength-testing literature uses lifts (bench pull, seated
+  arm pull) and whole-body pulls, not joint torques.
+  - Lawton's thesis (AUT 2012, open; `data/local/literature/lawton2012_thesis/`) reviews it and notes that
+    laboratory isometric or isokinetic testing of rowers is rare.
+  - Clarkson et al. (1984, elite oarswomen) tested knee extension and elbow flexion only.
+
+### The demand side, measured in rowers (a finding)
+Buckeridge, Bull & McGregor (2016), *J. Sports Sci.* 34(4):369–378, doi 10.1080/02640414.2015.1056821 (accepted
+manuscript, Spiral; `data/local/literature/buckeridge2016_lumbar_female_rowers/`):
+- **Subjects:** 12 elite heavyweight GB women, 75.6 ± 3.1 kg.
+- **Rig:** a Concept2 instrumented for handle, seat and summed stretcher forces.
+- **Method:** bottom-up inverse dynamics on the right leg only, with the right hip doubled to load the pelvis.
+- **Peak moments** (rate 18 → free rate): knee extensor 3.82 → 3.68 N·m/kg (per leg); L5/S1 extension 12.47 → 13.09
+  N·m/kg.
+
+Halliday et al. (2004, cited there) give ankle 100, knee 320 and hip 420 N·m in heavyweight men.
+
+| peak extensor moment | model, ladder stroke ([CR06] / [BR24]) | measured on ergometers |
+|---|---|---|
+| knee | 52 / 65 N·m, about 0.7 N·m/kg, both legs | 3.7–3.8 N·m/kg per leg (Buckeridge); 320 N·m (Halliday) |
+| hip | about 4.2 N·m/kg | 420 N·m ≈ 4.7 N·m/kg at 90 kg (Halliday) |
+| L5/S1 | about 4.0 N·m/kg | 12.5–13.1 N·m/kg (Buckeridge) |
+
+1. **The model's knee demand is 5–10 × below rowing's measured knee moments.** It swings between −64 and +53 N·m
+   through the drive, because the stretcher force's line passes almost through the knee.
+   - Halliday and Buckeridge both report a large knee extensor moment.
+   - In `muscle_capacity.py` the stretcher force's horizontal part comes from the body's momentum on a frictionless
+     seat, and its vertical part from [BU15]'s women's direction (RF 0.81), held through the drive. It acts at
+     [VI17]'s centre of pressure (0.73 of the foot). Those three choices set the line's height at the knee.
+   - The hip agrees, which points at the knee's lever arm rather than the force.
+   - Now hypothesis H65. Each input is to be checked against its source before anything changes.
+2. **Buckeridge's L5/S1 values are not credible as an active moment.** 13 N·m/kg is about 990 N·m for a 75.6 kg
+   woman: three to four times rowers' isometric trunk strength (250–320 N·m). Their method applies the seat force at
+   the pelvis's centre of mass (a stated assumption), so any error in where the seat force acts goes straight into
+   the L5/S1 moment. Not used as a target.

@@ -215,12 +215,17 @@ OAR_OVERRIDES = {"br24": {"blade_area": 0.0822, "mass": 1.375, "centre_of_mass":
 #: boat without its oars). ``False``: a what-if that takes them off again, on the athletes' boats and the population's,
 #: to reproduce the runs before it (R2 as adopted, §287). ``None``: as the profile leaves the boat.
 OARS_ON_HULL = None
+#: ``True``: a what-if charging the whole still-air drag on every hull (``Boat.charge_still_air``; SOURCES §297).
+#: ``None``: as the profile leaves the boat (the research profile charges only the excess over still air).
+STILL_AIR = None
 
 
 def carried(boat):
-    """``boat`` with the oars-on-hull what-if applied (``OARS_ON_HULL``)."""
+    """``boat`` with the oars-on-hull and still-air what-ifs applied (``OARS_ON_HULL``, ``STILL_AIR``)."""
     if OARS_ON_HULL is not None:
         boat.oars_on_hull = bool(OARS_ON_HULL)
+    if STILL_AIR is not None:
+        boat.charge_still_air = bool(STILL_AIR)
     return boat
 
 
@@ -497,7 +502,7 @@ def solved_clock(name, strokes, tables, p_pop):
 
 def main():
     global FV, HOLD, HOLD_OWN, ADDED_MASS, BEND_DYNAMICS, Q_MAP, RELEASE_AFTER, SURFACE_FACTOR, LIFT_SCALE, CHANNEL_SMOOTHING, RELEASE_SLIP
-    global POP_DRIVE, POP_RECOVERY, SHAFT_EI, OARS_ON_HULL
+    global POP_DRIVE, POP_RECOVERY, SHAFT_EI, OARS_ON_HULL, STILL_AIR
     ap = argparse.ArgumentParser()
     ap.add_argument("--sensor-capture", type=float, default=0.0,
                     help="a what-if (SOURCES §248): the fraction f of the shaft's bend that the measured oar angle "
@@ -581,6 +586,9 @@ def main():
                     help="with --research: the profile's forward crew (the body-generated stroke since R2, "
                          "2026-12-06) or R1's configuration, each athlete's legs and back on their own channels under "
                          "the population's handle law (ForwardCrew.own_body(), the cross-check)")
+    ap.add_argument("--still-air", action="store_true",
+                    help="a what-if charging the whole still-air drag on every hull, not only the excess over it "
+                         "(SOURCES §297); the research profile does not")
     ap.add_argument("--oars", default="profile", choices=["profile", "off-hull"],
                     help="'off-hull': a what-if that takes the oars' mass off every hull again (the research "
                          "profile carries it since SOURCES §288), to reproduce R2 as adopted in §287")
@@ -627,6 +635,9 @@ def main():
     OARS_ON_HULL = False if a.oars == "off-hull" else None
     if a.oars == "off-hull":
         print("what-if: the oars' mass off the hulls (as before SOURCES §288)", flush=True)
+    STILL_AIR = True if a.still_air else None
+    if a.still_air:
+        print("what-if: the whole still-air drag charged on every hull (SOURCES §297)", flush=True)
     RELEASE_AFTER = a.release_after
     SURFACE_FACTOR = a.surface_factor
     LIFT_SCALE = a.lift_scale
@@ -719,6 +730,7 @@ def main():
                                                             + ("" if a.pop_recovery == "cosine" else "_rec" + a.pop_recovery)
                                                             + ("" if not a.sensor_capture else "_cap%g" % a.sensor_capture)
                                                             + ("_oarsoffhull" if a.oars == "off-hull" else "")
+                                                            + ("_stillair" if a.still_air else "")
                                                             + (("_grip%g" % BEND_DYNAMICS.grip_damping_ratio
                                                                 if BEND_DYNAMICS.grip_damping_ratio is not None else "_gripnone")
                                                                if BEND_DYNAMICS is not None else "")

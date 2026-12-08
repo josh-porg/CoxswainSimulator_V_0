@@ -22,7 +22,7 @@ def r(a, b):
 #: topic -> (model-reference chapter or document, sections). A section may sit under more than one topic.
 TOPICS = [
     ("Hull, water and resistance", "model ch. 1; DAMPING",
-     ["1", "5", "6", "35", "37", "54", "62", "66", "69", "110", "142", "166", "168", "176", "288", "289", "291", "297"]),
+     ["1", "5", "6", "35", "37", "54", "62", "66", "69", "110", "142", "166", "168", "176", "288", "289", "291", "297", "298"]),
     ("Oar and blade", "model ch. 2; BLADE_HYDRODYNAMICS_REVIEW",
      ["7", "13", "17", "48", "131", "161", "162", "163", "164", "165", "171", "172", "173"] + r(183, 193)
      + ["196"] + r(198, 201) + r(217, 224) + ["226", "227"] + r(229, 231) + r(235, 238) + r(244, 251)
@@ -32,12 +32,12 @@ TOPICS = [
      + r(202, 206) + r(208, 216) + ["225", "232", "242", "243", "265", "277", "278"] + r(282, 287) + ["290", "291"]),
     ("Muscles, passive tissues and control", "model ch. 4; NEUROMUSCULAR_CONTROL_REVIEW",
      ["207", "208", "215", "216", "223"] + r(253, 257) + ["261", "262", "264"] + r(266, 276) + ["282", "284"]
-     + r(292, 297)),
+     + r(292, 298)),
     ("Boat-speed fluctuation (IVV): the long investigation", "model ch. 5 (D2); closed by the ladder",
      ["4"] + r(23, 32) + ["34"] + r(38, 47) + ["49", "50"] + r(54, 57) + ["156", "158", "159"]),
     ("Validation", "model ch. 5; VALIDATION_LADDER",
      ["228", "232", "233", "234"] + r(237, 241) + ["244", "248", "249", "252", "263", "269", "283", "286", "287",
-                                                     "290", "291"]),
+                                                     "290", "291", "298"]),
     ("Crew balance, synchronisation and the coxswain", "coxswain_performance",
      ["12", "15", "18", "19", "22", "143", "194", "195", "197"]),
     ("Steering", "model ch. 1 §1.8", ["10", "36", "60", "61", "70", "125", "169"]),

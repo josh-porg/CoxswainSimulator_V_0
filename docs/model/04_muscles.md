@@ -184,6 +184,21 @@ sits behind the hip as well as above it. Rowers are selected and trained for thi
 beyond a rower, and no strength is fitted to the athletes. The missing input is rowers' own strength norms
 (DATA_REQUESTS #13).
 
+**Rowers' own norms** (§298). One controlled study puts elite rowers' isometric trunk extension at 1.40 × non-rowing
+controls (McGregor, Hill et al.: 249 against 179 N·m, abstract only). As a factor on Graves's means it would bring
+the lumbar readings to about 1.24 / 1.10. That is a framing, not a fit: the device and posture differ, and Parkin et
+al. (2001) found no difference. No rower-specific shoulder extension norms exist in the open literature. Rowing tests
+lifts (bench pull, seated arm pull), not joint torques.
+
+**The knee against measured rowing moments** (§298, H65). Ergometer inverse dynamics give a large knee extensor
+moment: 3.7–3.8 N·m/kg per leg in elite women (Buckeridge, Bull & McGregor 2016) and 320 N·m in heavyweight men
+(Halliday et al. 2004). The check's knee demand peaks at 52 / 65 N·m (about 0.7 N·m/kg, both legs), 5–10 × lower,
+because its stretcher-force line ([BU15]'s direction held through the drive, [VI17]'s centre of pressure) passes
+close to the knee. The hip agrees with Halliday (4.2 against 4.7 N·m/kg). Until H65 is checked, the knee's low
+activation is not evidence that the legs have slack. Buckeridge's L5/S1 moment (12.5–13.1 N·m/kg, about 990 N·m) is
+three to four times rowers' trunk strength. Their method applies the seat force at the pelvis's centre of mass, so
+that moment is not a usable target.
+
 ## 4.6 Activation dynamics and the excitation optimisation
 
 Excitation e becomes activation a through first-order dynamics:
@@ -240,6 +255,8 @@ al. (2024), 12 national-level scullers on water, and Vieira et al. (2020) for th
 
 ## 4.8 Open questions
 
+- **The knee's demand (H65, §298):** 5–10 × below measured ergometer knee moments; check the stretcher-force line's
+  inputs against their sources before quoting the knee's activation.
 - **The lumbar passive moment at the hip (§295).** The trunk modules subtract both passive moments from the one
   trunk-thigh moment, as if the hip and the lumbar joint were in parallel. The choice is worth about 0.1 of hip
   activation, but it carries the trunk's timing: without the credit the gap is 175 / 198 ms, with it 69–97 ms. The
@@ -315,3 +332,4 @@ pass-through.**
 | §295 | the lumbar series/lumped question measured | open, for the user; its 0.1 m offset estimate superseded by §297 |
 | §296 | serial or hybrid: the self-consistent trunk's design | **current** (design) |
 | §297 | shoulder (Bober), knee-flexed hip past 75° (Bober), lumbar (Graves) and L5/S1 (Dumas) sourced; the serial lumbar reading; the upper body at 1.15–2.19 × untrained means | **current** |
+| §298 | rowers' norms: trunk 1.40 × controls (abstract), none for the shoulder; the knee 5–10 × below measured rowing moments (H65) | **current**; H65 open |
