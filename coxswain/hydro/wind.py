@@ -50,10 +50,11 @@ checked against [K13]'s measured 12.2% / 5.1%.
 
 References
 ----------
-[K13] Kleshnev, V. (2009) Rowing Biomechanics Newsletter 9(105), December, reporting
-K. Filter's wind-tunnel data (The System Crew - Boat, 2009; SOURCES sec. 300): on wind effects and the
-      composition of aerodynamic drag.  Summarised figures: aerodynamic
-      drag ~13% of total resistance, split 50% oars / 35% bodies / 15%
+[K13] Kleshnev, V. (2009) Rowing Biomechanics Newsletter 9(105), December,
+      reporting K. Filter's wind-tunnel data (The System Crew - Boat, 2009;
+      SOURCES sec. 300): on wind effects and the composition of aerodynamic
+      drag.  Summarised figures: aerodynamic drag ~13% of the hydrodynamic
+      resistance (11.5% of the total), split 50% oars / 35% bodies / 15%
       boat and riggers; 5 m/s headwind costs an eight 12.2% of speed, a
       5 m/s tailwind gains 5.1%.
 [H21] "Rowing Against the Wind: An Analysis of the Impact of Variable
