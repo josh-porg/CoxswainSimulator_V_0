@@ -17977,3 +17977,109 @@ the two lumbar moments are about different joints. Not compared.
 
 **Decision:** H65 withdrawn (refuted). MODELLING_ASSUMPTIONS A6 keeps only the oars' air lump. Ergometer inverse
 dynamics are compared through `--frame ergometer` from now on.
+
+## 300. The oars' own air load: square against feathered, sized on a measured stroke; [K13] traced to Filter's wind tunnel (2026-12-08; a study, nothing changed)
+
+The user: fix the oars' air drag before still air. Each oar's drag acts on the oar, mostly on the blade during the
+recovery, and its centre of pressure follows from theory. Square against feathered matters. Kleshnev's force is
+measured in the blade's plane, so feathered it reads the vertical (§258). The flow is unsteady and at low Reynolds
+numbers, so quasi-steady models may fail, and the literature needs searching.
+
+### [K13] is Filter's static wind tunnel, reported by Kleshnev (2009)
+The source behind [K13] is Kleshnev, *Rowing Biomechanics Newsletter* 9(105), December 2009, "Weather and boat
+speed" (`data/local/literature/kleshnev_rbn2009_12_wind/`; found through [H21]'s reference list). It reports Klaus
+Filter's lecture *The System Crew – Boat* (FISA juniors' coaches' conference, Naples, October 2009). Filter's data
+come from 1970s DDR experiments, the air load measured in a wind tunnel:
+- **The share:** "the system crew-boat above the waterline causes a resistance of approximately 13% of hydrodynamic
+  resistance", that is 11.5 % of the total. The split is boat and riggers 15 %, bodies 35 %, oars 50 %.
+- **Wind effects by boat type,** at 5 m/s: a headwind makes singles 17.4 % slower and eights 12.2 %; a tailwind makes
+  singles 7.5 % faster and eights 5.1 %; a crosswind costs singles 1.6 % and eights 4.1 %. §20 validated only the
+  eight; the single's figures are a test not yet run.
+- **Feathering, Kleshnev's own addition:** in an eight the blade meets up to 15 m/s of air on the recovery, and early
+  squaring is costly: "up to 10 s over 2k race at calm conditions" if squared from mid-recovery, 30 s in a 5 m/s
+  headwind. The chart gives no method.
+
+The model's 13 % of the water drag is Filter's figure exactly. But a tunnel test of the system is static: it gives
+an oar share with no swing, no blade in the water through the drive, and an unstated blade orientation.
+
+### Literature for the oar (searched 2026-12-08)
+- **Shaft:** Kuyt, Greidanus & Westerweel (2016), *Drag reduction by applying speedstrips on rowing oars*, Procedia
+  Eng. 147:110–115, doi 10.1016/j.proeng.2016.06.198 (CC BY-NC-ND; `kuyt2016_speedstrips_oars/`).
+  - The shaft is modelled as 100 cylinder elements with V⊥ = cos φ (V_wind + V_boat) − ω r, taken quasi-steady.
+  - The decomposition was checked in the tunnel at 30° and 60° of yaw: C_D was similar or lower (the independence
+    principle is conservative).
+  - On a lightweight single's measured race stroke, shaft Re stays between 10⁴ and 4 × 10⁴, below any drag crisis.
+  - Speedstrips are worth 0.1 % over 2 km in calm air and 0.4 % in a 5 m/s headwind. The blade is not modelled.
+- **Blade:** Ortiz, Rival & Wood (2015), *Forces and moments on flat plates of small aspect ratio*, Energies
+  8:2438, doi 10.3390/en8042438 (open; `ortiz2015_flat_plates_small_ar/`). Tunnel tests at Re 6 × 10⁴ to 2 × 10⁵,
+  aspect ratios 0.4–9, angles 0–90°:
+  - the normal plate's C_D = 1.11 + 0.02 (a/b + b/a) (ESDU 70015);
+  - drag/lift ≈ tan α at almost every angle, so the force is pressure, normal to the plate;
+  - **the centre of pressure is at the plate's centre to good accuracy over the whole angle range** for small aspect
+    ratios, against thin-airfoil theory's quarter chord;
+  - the force drops near a wall, here the water's surface;
+  - normal-force fluctuations are 10–20 % rms, with shedding at St ≈ 0.1.
+- **Feathering timing:** Gravenhorst (2015), *Rowing performance analysis using motion sensors*, ETH Zürich
+  doctoral thesis, doi 10.3929/ethz-a-010406961 (`eth_thesis_rowing_motion_sensors/`). Oar IMUs measured the blade's
+  rotation on 18 scullers in singles. Table 12, racing, world-class R1–R8 at 29–36 spm: recovery/drive 0.974 and
+  feathered/squared 0.419 by time (45° threshold). So **the blade is past 45° of feather for 0.60 of the recovery**.
+  The feather is a flick just after the finish; the squaring's duration is shown only in figures.
+- **The recovery's braking:** Kleshnev's BioRow note "Refined balance of propulsive forces" (2021, instrumented
+  single): "the cause of excessive braking force during the middle of recovery could be the aerodynamic drag of the
+  oars." No number.
+- **Not found:** any measurement of a rower's own body drag (only cycling analogues, where posture changes CdA by
+  17–27 %); interference between crew members; the blade's near-water effect at 8–10 cm above the surface; a
+  rowing-specific unsteady oar measurement.
+
+### The size of it on [BR24]'s stroke (`research/aero/oar_air_estimate.py`)
+The model is quasi-steady and in still air, on [BR24]'s measured boat speed and horizontal and vertical oar angles:
+- **Shaft:** Kuyt's elements, C_D 1.2 (bracket 1.0–1.25); outboard 40 → 35 mm, inboard 30 mm.
+- **Blade:** a plate with C_N90 = 1.17 (ESDU), C_N(α) bracketed between C_N90 sin α and C_N90 min(1, 2 sin α). It acts
+  along the blade's normal at its centre (Ortiz), 1.78 m from the pin. Feathered, laminar skin friction and a 5 mm
+  edge are added.
+- **The blade's air load** is counted only out of the water (handle force below 5 % of its peak). The shaft is in the
+  air throughout.
+
+| blade on the recovery | both oars, cycle mean | shaft | blade | peak | in the recovery |
+|---|---|---|---|---|---|
+| square throughout | 5.2 N | 2.0 | 3.2 | 18.8 N | 91 % |
+| **Gravenhorst's timing** (squaring over 15 or 40 % of the recovery) | **2.70 / 2.74 N** | 2.0 | 0.7 | 10.1 / 8.8 N | 83 % |
+| feathered throughout | 2.1 N | 2.0 | 0.1 | 6.3 N | 78 % |
+| the model's lump (half the calibrated area, at ⟨v²⟩) | 5.3 N | | | constant | — |
+
+The C_D and C_N brackets move these by less than 0.2 N. So:
+1. **The static share (Filter's 50 %, the model's lump) matches a blade held square through the whole recovery.**
+2. **Feathered as racing scullers feather, the oars carry about half of it:** 2.7 N against 5.3 N. The shaft carries
+   three quarters of that.
+3. **The load is a recovery load,** peaking near 9–10 N, not a constant. It acts on each oar at its own side. In
+   still air the two sculls' moments cancel, so the one-sided lump's yaw (A6) disappears with it.
+
+**The regime.** On the recovery the blade meets 3.3–10.9 m/s, Re 4 × 10⁴ to 1.2 × 10⁵ on its 0.17 m chord.
+- **The blade:** the reduced frequency ω c / 2U is 0.03–0.09, around the conventional quasi-steady limit of 0.05.
+  The flow separates at the plate's sharp edges, which makes its normal force nearly independent of Re (Ortiz's
+  range spans it).
+- **The feather:** a 90° turn in about 0.1 s is a pitch rate c θ̇ / 2U ≈ 0.16, plainly unsteady, but for 0.1 s with
+  the blade near its slowest.
+- **The shaft:** Re 5 × 10³ to 2 × 10⁴, on the subcritical plateau, where C_D hardly varies. It sheds vortices at
+  about 25 Hz against the stroke's 0.54 Hz, so a mean C_D applies.
+
+So the oar's translational air load can be carried quasi-steadily. Its uncertainties are geometric (feather timing,
+the blade's height above the water, its camber) rather than unsteady. The unsteady pieces are the feather flick and
+the wake shed into the following rower's air in crew boats, the latter not studied.
+
+### What follows (a plan, for the user's decision; nothing changed)
+1. **Each oar its own air load,** in the research profile behind a switch:
+   - shaft elements and the blade's normal force at its centre;
+   - the feather state from Gravenhorst's timing;
+   - the relative air from the boat's motion, the oar's swing and the wind at each element's height (log profile);
+   - applied to the oar, so the pin and the hands share it through the oar's moment balance;
+   - the lump's oar share removed for boats that carry it.
+2. **The body:** the same treatment for the rowers' apparent wind, which changes with the slide: the trunk moves
+   sternward on the recovery, so it meets less air then and more on the drive. Filter's 35 % stays as its area until
+   a body source is found.
+3. **Tests, in this order:**
+   - Filter's single at 5 m/s (−17.4 / +7.5 %) and the eight (−12.2 / +5.1 %);
+   - §159's recovery-only drag identification, redone, since the recovery is where the oars' air load lives;
+   - only then the still-air question.
+
+H66 (new): the oars' air load is a recovery load about half Filter's static share. Tested by item 3.

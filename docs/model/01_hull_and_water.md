@@ -185,7 +185,8 @@ hull with length-to-beam near 27. No measured shell decay exists to verify them.
 
 ## 1.7 Air
 
-Three drag areas, split as [K13] measured: oars 50 %, the crew's bodies 35 %, hull and riggers 15 %
+Three drag areas, split as [K13] reports from Filter's wind tunnel (Kleshnev 2009, *RBN* 9(105); §300): oars 50 %,
+the crew's bodies 35 %, hull and riggers 15 %
 (`wind.AeroModel`). Each acts at its own height in a logarithmic wind profile from the 10 m anemometer height, on the
 **relative** wind (the boat's own motion is most of it). The oars' share acts 0.85 m off the centreline, so a
 crosswind is a roll and yaw moment too. That one-sided lump also gives a head or tail wind a yaw moment that two
@@ -280,6 +281,10 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
   D5 (0.054) and keeps [BR24] inside (§298). Adopting it is the user's decision, and would need a new expected
   failure signed off or a sourced single-scull air area.
 - **The oars' one-sided air lump** in a head or tail wind (§1.7, A6): a spurious yaw moment, not yet quantified.
+- **The oars' own air load** (§300): Filter's 50 % is a static share. On [BR24]'s measured stroke, feathered as
+  racing scullers feather (Gravenhorst 2015), the oars carry about 2.7 N against the lump's 5.3 N, 83 % of it in the
+  recovery, peaking near 10 N. A per-oar model (shaft elements, the blade's normal force at its centre) is the next
+  step, before still air (H66).
 - **The thin-ship wave term at low speed** is 2–4 times [D11M]'s measured wave share below 3 m/s (§1.7). It matters
   for paddling and the start, not for racing speed.
 - **Real hull offsets.** The catalogue single is a parametric hull larger than any real one (§1.3). Lazauskas' offsets
@@ -311,3 +316,4 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 | §291 | the still-air audit needs one paper | answered by §297 |
 | §297 | [D11M]'s tank: water drag within 3 % at racing speed; still air genuinely missing; the low-speed wave term high; unsteady +3 % vs steady, contained in the quasi-steady drag (H64 closed) | **current**; still air for the user |
 | §298 | still air on the ladder (what-if): 27 / 2 / 0, [CR06] D1 and D5 fail; the oars' air lump charged symmetric | **current**; not adopted |
+| §300 | [K13] traced to Filter's static wind tunnel; the oars' own air load sized on a measured stroke: half the static share, a recovery load | **current**; a study |
