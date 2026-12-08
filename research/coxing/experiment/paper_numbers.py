@@ -221,6 +221,19 @@ def main():
     print("REVIEW 8 MDE primary (global, local):", {k: (mm1(v["mde80"]), mm1(v["mde80_local"])) for k, v in c["mde"]["primary"].items()})
     print("REVIEW 8 MDE coxswain differences:", {k: round(v["mde80"], 3) for k, v in c["mde"]["coxswain_difference"].items()})
     print("REVIEW 9 SAMPLE SIZE:", json.dumps(c["sample_size"]))
+    mx = J("review/mixed_models.json")                          # mixed_models.py (CODEBOOK addendum of 8 Dec 2026)
+    for k, v in mx["m1"].items():
+        g, l_ = v["shift"]["global"], v["shift"]["local"]
+        print("MIXED M1 %s: power minus morale %s (model se %s, p %.4f) | shift %s (sd %s) p %.4f, local %s (sd %s) p %.4f | slope sd %s, ICC occasion %.3f, piece %.3f" % (
+            k, mm1(v["power"]), mm1(v["power_se"]), v["power_p"], mm1(g["est"][0]), mm1(g["sd"][0]), g["p"][0], mm1(l_["est"][0]), mm1(l_["sd"][0]), l_["p"][0],
+            mm1(v["slope_sd"]), v["icc_occasion"], v["icc_piece"]))
+    for k, v in mx.get("m1_absolute", {}).items():
+        g, l_ = v["global"], v["local"]
+        print("MIXED M1 absolute %s: power calls %s (sd %s) p %.4f, local %s p %.4f | morale calls %s (sd %s) p %.4f, local %s p %.4f" % (
+            k, mm1(g["est"][0]), mm1(g["sd"][0]), g["p"][0], mm1(l_["est"][0]), l_["p"][0], mm1(g["est"][1]), mm1(g["sd"][1]), g["p"][1], mm1(l_["est"][1]), l_["p"][1]))
+    for k, v in mx["m2"].items():
+        print("MIXED M2 %s:" % k, [(r["label"], mm1(r["est"]), mm1(r["sd"]), round(r["p"], 3), round(r["p_holm"], 2), mm1(r["est_local"]), round(r["p_local"], 3),
+                                    round(r["p_local_holm"], 2)) for r in v["rows"]])
     ac = json.load(open(os.path.join(HERE, "..", "acoustic", "results.json")))     # research/coxing/acoustic (CODEBOOK addendum of 15 Nov 2026)
     q = ac["qc"]
     print("ACOUSTIC pieces: background %d locked of %d; calls %d; speech share median %.2f (%.2f-%.2f); thump talking minus quiet dB %s" % (
