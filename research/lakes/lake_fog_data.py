@@ -9,6 +9,7 @@ Imported by lake_fog.py; run on its own it prints the table for the last few mor
 * Airports (KRNT and the cloud airports): visibility, fog codes, lowest broken/overcast base (ceiling).
 * Forecast at the lake point (Open-Meteo historical forecast, gfs_seamless).
 * Clear-sky solar (Haurwitz 1945) at the buoy, and the sun's elevation.
+Every hour of the day since 2026-12-03 (the morning-only table, hours 2-12, fed the morning-only model).
 """
 import csv, json, math, os, sys
 from datetime import datetime, timedelta, timezone
@@ -166,21 +167,27 @@ def mixing_excess(Ta, Td, Tw):
 
 
 def table(cfg_path):
+    """Every hour with a forecast: the forecast as issued, the buoy, the airports, the sun (at the half hour), the water
+    as known 12 hours before, and the forecast's dew-point depression 9 hours before (a clear, damp evening ahead of
+    a foggy morning). Also the morning model's inputs (tw_eve, eve_dpd), as they were when it was fitted on hours 2-12."""
     CFG = json.load(open(cfg_path)); D = os.path.dirname(os.path.abspath(cfg_path))
     B = buoy_met(D); W = water(D); A = airports(D, [CFG["fog"]["airport"]] + CFG["fog"].get("cloud_airports", [])); F = forecast(D)
     rows = []
     for t in sorted(F):
-        if not (2 <= t.hour <= 12):
-            continue
         f = F[t]
         if None in (f["temperature_2m"], f["dew_point_2m"]):
             continue
         b = B.get(t); a = A.get(t, {})
         el, ghi = sun(t)
+        el_mid = sun(t + timedelta(minutes=30))[0]
+        lag = F.get(t - timedelta(hours=9))
         eve = F.get((t - timedelta(days=1)).replace(hour=21) if t.hour < 21 else t.replace(hour=21))
-        tw = water_at(W, t, lag_h=t.hour + 3)            # what was known by 21:00 the evening before
-        rows.append(dict(t=t, f=f, b=b, a=a, el=el, ghi=ghi, tw=tw,
-                         eve_dpd=(eve["temperature_2m"] - eve["dew_point_2m"]) if eve and eve["temperature_2m"] is not None else None))
+        tw = water_at(W, t, lag_h=12.0)
+        rows.append(dict(t=t, f=f, b=b, a=a, el=el, ghi=ghi, el_mid=el_mid, tw=tw,
+                         # the morning model's inputs: the water known the evening before, the evening's dew-point depression
+                         tw_eve=water_at(W, t, lag_h=t.hour + 3),
+                         eve_dpd=(eve["temperature_2m"] - eve["dew_point_2m"]) if eve and eve["temperature_2m"] is not None and eve["dew_point_2m"] is not None else None,
+                         lag9_dpd=(lag["temperature_2m"] - lag["dew_point_2m"]) if lag and lag["temperature_2m"] is not None and lag["dew_point_2m"] is not None else None))
     return rows
 
 

@@ -25,6 +25,7 @@ Logistic regression, fitted on 2023-2024, tested on 2025-2026 against the airpor
 Writes fog/lake_fog_model.json and, after refitting on all years, lake.json "lake_fog_model".
 """
 import json, math, os, sys
+from collections import defaultdict
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -45,7 +46,7 @@ def airport_z(f, t, eve_dpd):
     doy = t.timetuple().tm_yday
     x = [math.log10(min(max(f["visibility"], 50.0), 30000.0)), min(max(f["temperature_2m"] - f["dew_point_2m"], 0.0), 10.0), f["relative_humidity_2m"] / 100.0,
          min((f["wind_speed_10m"] or 0) / 3.6, 15.0), (f["cloud_cover_low"] or 0) / 100.0, 1.0 if f["weather_code"] in (45, 48) else 0.0,
-         t.hour - 6.0, ((t.hour - 6.0) / 3.0) ** 2, math.cos(2 * math.pi * doy / 365.25), math.sin(2 * math.pi * doy / 365.25),
+         t.hour - 6.0, (t.hour - 6.0) ** 2 / 10.0, math.cos(2 * math.pi * doy / 365.25), math.sin(2 * math.pi * doy / 365.25),
          min(max(eve_dpd if eve_dpd is not None else 5.0, 0.0), 10.0)]
     return m["intercept"] + sum(c * (v - mu) / sd for c, v, mu, sd in zip(m["coef"], x, m["mean"], m["sd"]))
 
@@ -58,7 +59,7 @@ def sunrise(day):
 
 
 def feats(r, sr):
-    f = r["f"]; Ta, Td, Tw = f["temperature_2m"], f["dew_point_2m"], r["tw"]
+    f = r["f"]; Ta, Td, Tw = f["temperature_2m"], f["dew_point_2m"], r["tw_eve"]
     hs = min(max((r["t"] + timedelta(minutes=30) - sr).total_seconds() / 3600.0, -5.0), 4.0)
     return [Tw - Ta, LD.mixing_excess(Ta, Td, Tw), min(max(Ta - Td, 0.0), 10.0), min((f["wind_speed_10m"] or 0) / 3.6, 15.0),
             (f["cloud_cover_low"] or 0) / 100.0, (f.get("cloud_cover") or 0) / 100.0, math.log10(min(max(f["visibility"], 50.0), 30000.0)),
@@ -84,6 +85,56 @@ def label(r, sr):
     if k >= 0.75 or b["rh"] < 90.0:
         return 0
     return None
+
+
+# ---- every hour (since 2026-12-03, for the page's scrollable fog timeline): no airport model (it is fitted on
+# hours 3-10 only) and no clock hour; the sun instead (its elevation, whether it is rising, hours of sun so far), the
+# dew-point depression 9 hours before, the water as known 12 hours before, and the forecast's own fog code.
+NAMES24 = ["dT", "mix", "dpd", "wind", "low_cloud", "cloud", "log_vis", "dpd_lag9", "sun", "sun_rising", "sun_hours", "dark_hours", "mix_calm", "inv925", "inv850", "fog_code"]
+
+
+_SS = {}
+
+
+def sunset(day):
+    if day not in _SS:
+        t = datetime(day.year, day.month, day.day, 15, 0)
+        while LD.sun(t)[0] > -0.833 and t.hour < 22:
+            t += timedelta(minutes=2)
+        _SS[day] = t
+    return _SS[day]
+
+
+def feats24(r, sr):
+    f = r["f"]; Ta, Td, Tw = f["temperature_2m"], f["dew_point_2m"], r["tw"]
+    tm = r["t"] + timedelta(minutes=30)
+    el = r["el_mid"]; s = min(max(el, -10.0), 30.0) / 10.0
+    rising = 1.0 if LD.sun(r["t"] + timedelta(minutes=45))[0] > LD.sun(r["t"] + timedelta(minutes=15))[0] else 0.0
+    sun_h = min(max((tm - sr).total_seconds() / 3600.0, 0.0), 6.0) if el > -0.833 else 0.0
+    ss = sunset(r["t"].date()) if tm >= sr else sunset(r["t"].date() - timedelta(days=1))
+    dark_h = min(max((tm - ss).total_seconds() / 3600.0, 0.0), 12.0) if el <= -0.833 else 0.0
+    wind = min((f["wind_speed_10m"] or 0) / 3.6, 15.0); mix = LD.mixing_excess(Ta, Td, Tw)
+    return [Tw - Ta, mix, min(max(Ta - Td, 0.0), 10.0), wind, (f["cloud_cover_low"] or 0) / 100.0, (f.get("cloud_cover") or 0) / 100.0,
+            math.log10(min(max(f["visibility"], 50.0), 30000.0)), min(max(r["lag9_dpd"] if r["lag9_dpd"] is not None else 5.0, 0.0), 10.0),
+            s, s * rising, sun_h, dark_h, mix / (1.0 + wind),
+            min(max((f.get("temperature_925hPa") if f.get("temperature_925hPa") is not None else Ta) - Ta, -5.0), 15.0),
+            min(max((f.get("temperature_850hPa") if f.get("temperature_850hPa") is not None else Ta - 8) - Ta, -15.0), 15.0),
+            1.0 if f.get("weather_code") in (45, 48) else 0.0]
+
+
+def model_x(M, r, sr):
+    """The inputs for a fitted model, whichever it is (the morning model or the every-hour one)."""
+    return feats24(r, sr) if M["features"] == NAMES24 else feats(r, sr)
+
+
+def to_sunrise(r):
+    """Hours from sunrise, continued round the clock: hours since today's sunrise while the sun is up (to 4), and
+    minus the hours to the next sunrise while it is dark (to -5). The chain's 'the sun lifts fog' term."""
+    tm = r["t"] + timedelta(minutes=30)
+    if r["el_mid"] > -0.833:
+        return min(max((tm - sunrise(r["t"])).total_seconds() / 3600.0, 0.0), 4.0)
+    nxt = sunrise(r["t"]) if tm < sunrise(r["t"]) else sunrise(r["t"] + timedelta(days=1))
+    return max(-(nxt - tm).total_seconds() / 3600.0, -5.0)
 
 
 NOW = ["rh_def", "buoy_wind", "dT_buoy"]
@@ -117,12 +168,12 @@ def main():
     srs = {}
     rows = []
     for r in R:
-        if not np.isfinite(r["tw"]) or r["f"]["visibility"] is None:
+        if not np.isfinite(r["tw"]) or not np.isfinite(r["tw_eve"]) or r["f"]["visibility"] is None:
             continue
         day = r["t"].date()
         if day not in srs:
             srs[day] = sunrise(r["t"])
-        rows.append(dict(r=r, x=feats(r, srs[day]), lab=label(r, srs[day]), now=now_feats(r, sat) if r["b"] else None))
+        rows.append(dict(r=r, x=feats(r, srs[day]), x24=feats24(r, srs[day]), lab=label(r, srs[day]), now=now_feats(r, sat) if r["b"] else None))
     # ---- stage A: the buoy's own readings against the daylight label
     A = [q for q in rows if q["lab"] is not None and q["now"] is not None]
     XA = np.array([q["now"] for q in A]); yA = np.array([q["lab"] for q in A]); yrA = np.array([q["r"]["t"].year for q in A])
@@ -187,6 +238,52 @@ def main():
                        "calibrated in daylight on sun dimmed to <= 55% of clear sky with no airport ceiling below 5000 ft (or airport fog), applied to every practice hour")
     json.dump(model, open(os.path.join(D, "lake_fog_model.json"), "w"), indent=1)
     print("written fog/lake_fog_model.json")
+    all_hours(rows, mA, muA, sdA, B, pB, te, CB)
+
+
+def all_hours(rows, mA, muA, sdA, B, pB_morning, te_morning, C_morning):
+    """The every-hour model: the same detector labels at every hour, the same soft-label logistic; compared with the
+    morning model on the morning model's own test hours (2025-26, hours 3-10), then refitted on all years."""
+    H = [q for q in rows if q["now"] is not None]
+    p = mA.predict_proba((np.array([q["now"] for q in H]) - muA) / sdA)[:, 1]
+    for i, q in enumerate(H):
+        a_ = q["r"]["a"]
+        if any(v.get("rain") for v in a_.values()) and not any(v["fog"] for v in a_.values()):
+            p[i] = 0.0
+    X = np.array([q["x24"] for q in H]); yr = np.array([q["r"]["t"].year for q in H]); hr = np.array([q["r"]["t"].hour for q in H])
+    X2 = np.vstack([X, X]); y2 = np.concatenate([np.ones(len(H)), np.zeros(len(H))]); w2 = np.concatenate([p, 1 - p]); yr2 = np.concatenate([yr, yr])
+    bs, C, m, _, mu, sd = fit_best(X2, y2, w2, yr2 <= 2024, yr2 >= 2025, Cs=(0.003, 0.01, 0.03, 0.1, 0.3, 1.0))
+    te = yr >= 2025
+    p24 = m.predict_proba((X[te] - mu) / sd)[:, 1]; tgt = p[te]
+    # climatology by clock hour and month (the honest baseline for an all-hours model)
+    key = lambda q: (q["r"]["t"].month, q["r"]["t"].hour)                     # noqa: E731
+    cl = defaultdict(list)
+    for q, pv, y_ in zip(H, p, yr):
+        if y_ <= 2024:
+            cl[key(q)].append(pv)
+    clim = np.array([np.mean(cl.get(key(q), [p[~te].mean()])) for q, t_ in zip(H, te) if t_])
+    B_ = lambda a, b: float(np.mean((a - b) ** 2))                           # noqa: E731
+    # the morning model's test hours, matched by time
+    pm = {q["r"]["t"]: v for q, v in zip([q for q, t_ in zip(B, te_morning) if t_], pB_morning)}
+    Ht = [q for q, t_ in zip(H, te) if t_]
+    idx = [i for i, q in enumerate(Ht) if q["r"]["t"] in pm]
+    cmp_m = dict(hours=len(idx), all_hours_model=round(B_(p24[idx], tgt[idx]), 5), morning_model=round(B_(np.array([pm[Ht[i]["r"]["t"]] for i in idx]), tgt[idx]), 5),
+                 climatology_month_hour=round(B_(clim[idx], tgt[idx]), 5))
+    groups = {"00-02": range(0, 3), "03-10": range(3, 11), "11-16": range(11, 17), "17-23": range(17, 24)}
+    by = {}
+    for g, rg in groups.items():
+        k = np.isin(hr[te], list(rg))
+        by[g] = dict(hours=int(k.sum()), fog_hours=round(float(tgt[k].sum()), 1), model=round(B_(p24[k], tgt[k]), 5), climatology_month_hour=round(B_(clim[k], tgt[k]), 5),
+                     skill=round(1 - B_(p24[k], tgt[k]) / B_(clim[k], tgt[k]), 3))
+    test = dict(C=C, morning_hours=cmp_m, by_time_of_day=by, all=dict(model=round(B_(p24, tgt), 5), climatology_month_hour=round(B_(clim, tgt), 5)))
+    print("ALL-HOURS model, 2025-26 test:", json.dumps(test, indent=1))
+    muF, sdF = X.mean(0), X.std(0) + 1e-9
+    mF = LogisticRegression(C=C, max_iter=3000).fit((X2 - muF) / sdF, y2, sample_weight=w2)
+    print("all-hours coefficients (standardised):", {n: round(float(c), 3) for n, c in zip(NAMES24, mF.coef_[0])})
+    model = dict(features=NAMES24, mean=muF.round(5).tolist(), sd=sdF.round(5).tolist(), coef=mF.coef_[0].round(5).tolist(), intercept=round(float(mF.intercept_[0]), 5), test=test,
+                 label="fog on the water at the buoy (the same detector as the morning model), every hour of the day; sun elevation in place of the clock")
+    json.dump(model, open(os.path.join(D, "lake_fog_model_24h.json"), "w"), indent=1)
+    print("written fog/lake_fog_model_24h.json")
 
 
 if __name__ == "__main__":
