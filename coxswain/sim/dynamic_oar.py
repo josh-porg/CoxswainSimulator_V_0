@@ -516,6 +516,80 @@ class DynamicOarSimulator(RowingSimulator):
                     outboard=float(self._oars[slot].outboard),
                     area=float(lock.oar.blade_area),
                     density=float(boat.water.density)))
+        self._setup_oar_air(boat)
+
+    # -- the oars' own air load (SOURCES sec. 301) -----------------------------------------------------------
+    def _setup_oar_air(self, boat):
+        """``boat.oar_air``: each oar carries its own air load in strips (:class:`~coxswain.hydro.oar_air.
+        OarAirModel`), and the aero model's lumped oar share is removed so the oars are not charged twice. The
+        recovery's feather and the blade's height are read on a recovery clock built from the sweep: the oar's
+        progress from the finish to the catch mapped to the fraction of the recovery's time the sweep spends to get
+        there. Off unless a profile or a study sets it; the shipped game never does."""
+        self._oar_air = None
+        self._oar_air_memo = None
+        if not getattr(boat, "oar_air", False):
+            return
+        import dataclasses as _dc
+
+        from ..hydro.oar_air import OarAirModel
+        self._oar_air = [[OarAirModel.for_oar(lock.oar) for lock in boat.rig.seats[seat].oarlocks]
+                         for seat in self._seats]
+        if self.aero is not None:
+            self.aero = _dc.replace(self.aero, oar_area=0.0)
+        sweep, timing = boat.oar_sweep, boat.timing
+        period, drive = float(timing.period), float(timing.drive_fraction)
+        taus = np.linspace(drive * period, period, 401)
+        catch, finish = float(sweep.catch_angle), float(sweep.finish_angle)
+        progress = np.array([(float(sweep(tau, timing)) - finish) / (catch - finish) for tau in taus])
+        progress = np.maximum.accumulate(np.clip(progress, 0.0, 1.0))
+        self._air_clock = (progress, np.linspace(0.0, 1.0, taus.size), catch, finish,
+                           60.0 / period, (1.0 - drive) * period)
+
+    def _oar_air_pose(self, slot, angle, rate, out):
+        """``(psi, psi_rate, theta, theta_rate)`` of one oar from its angle: the recovery clock when the blade is
+        out, the drive's buried profile when it is in (:func:`~coxswain.hydro.oar_air.vertical_angle`)."""
+        from ..hydro.oar_air import feather_angle, vertical_angle
+        progress, frac, catch, finish, spm, t_rec = self._air_clock
+        span = catch - finish
+        if out:
+            p = float(np.clip((float(angle) - finish) / span, 0.0, 1.0))
+            s = float(np.interp(p, progress, frac))
+            psi, dpsi = vertical_angle(s, spm)
+            theta, dtheta = feather_angle(s, spm)
+            return psi, dpsi / t_rec, theta, dtheta / t_rec
+        x = (catch - float(angle)) / span
+        psi, dpsi = vertical_angle(0.0, spm, drive_fraction_done=x)
+        return psi, dpsi * (-float(rate) / span), 0.0, 0.0
+
+    def _oar_air_loads(self, t, state, angles, rates):
+        """Per oar ``(force, moment, pin_moment)`` with today's wind, and the force and moment in still air, hull
+        frame; memoised on the call's arguments (the loads, the handle torques and the residual read one instant)."""
+        key = (float(t), np.asarray(state.to_vector(), dtype=float).tobytes(),
+               tuple(float(a) for a in angles), tuple(float(r) for r in rates),
+               None if self._in_air is None else tuple(bool(x) for x in self._in_air))
+        if self._oar_air_memo is not None and self._oar_air_memo[0] == key:
+            return self._oar_air_memo[1]
+        rot = state.rot_hull_to_abs
+        wind_abs = (self.wind.at(float(state.position[0]), float(state.position[1]), t)
+                    if self.wind is not None else np.zeros(3))
+        wind_hull = np.asarray(rot, dtype=float).T @ np.asarray(wind_abs, dtype=float)
+        v_hull = np.asarray(state.velocity_hull, dtype=float)
+        om_hull = np.asarray(state.omega_hull, dtype=float)
+        out_all = []
+        for slot, seat in enumerate(self._seats):
+            oar, angle, rate = self._oars[slot], float(angles[slot]), float(rates[slot])
+            out = angle <= oar.finish_angle or (self._in_air is not None and bool(self._in_air[slot]))
+            psi, dpsi, theta, dtheta = self._oar_air_pose(slot, angle, rate, out)
+            row = []
+            for j, lock in enumerate(self.boat.rig.seats[seat].oarlocks):
+                model = self._oar_air[slot][j]
+                args = (lock.position, int(lock.side), angle, rate, psi, dpsi, theta, dtheta, out, v_hull, om_hull)
+                windy = model.loads(*args, wind_hull)
+                still = model.loads(*args, np.zeros(3)) if np.any(wind_hull) else windy
+                row.append((windy, still))
+            out_all.append(row)
+        self._oar_air_memo = (key, out_all)
+        return out_all
 
     @staticmethod
     def peak_torque_for_power(boat, watts: float) -> float:
@@ -927,7 +1001,32 @@ class DynamicOarSimulator(RowingSimulator):
                 point = np.asarray(lock.position, dtype=float) + arm * axis
                 force += load
                 moment += np.cross(point, load)
+        return self._with_oar_air(t, state, angles, rates, force, moment)
+
+    def _with_oar_air(self, t, state, angles, rates, force, moment):
+        """Add the oars' air load (``boat.oar_air``): the excess over still air, as the lump was charged, or all of
+        it when the boat charges still air (SOURCES sec. 297, 301)."""
+        if getattr(self, "_oar_air", None) is None:
+            return force, moment
+        full = bool(getattr(self.boat, "charge_still_air", False))
+        for row in self._oar_air_loads(t, state, angles, rates):
+            for (f_w, m_w, _pm), (f_s, m_s, _pms) in row:
+                force = force + (np.asarray(f_w) if full else np.asarray(f_w) - np.asarray(f_s))
+                moment = moment + (np.asarray(m_w) if full else np.asarray(m_w) - np.asarray(m_s))
         return force, moment
+
+    def _oar_air_torques(self, t, state, angles, rates, out):
+        """Subtract the air's moment about each pin from the handle torques ``out``, on the same convention as the
+        force: the excess over still air, or all of it when the boat charges still air. Charging the crew the whole
+        moment while the hull holds still air in its coefficients would pay the oars' still air twice (the first
+        what-if run did: [CR06] -0.6 % in a calm, 2026-12-08)."""
+        if getattr(self, "_oar_air", None) is None:
+            return out
+        full = bool(getattr(self.boat, "charge_still_air", False))
+        for slot, row in enumerate(self._oar_air_loads(t, state, angles, rates)):
+            for j, ((_f, _m, pin_moment), (_fs, _ms, pin_still)) in enumerate(row):
+                out[slot, j] -= pin_moment if full else pin_moment - pin_still
+        return out
 
     # -- dynamics ------------------------------------------------------------
     def derivative(self, t: float, y: np.ndarray) -> np.ndarray:
@@ -1569,7 +1668,7 @@ class DynamicOarSimulator(RowingSimulator):
                 for j, _lock in enumerate(self.boat.rig.seats[seat].oarlocks):
                     out[slot, j] = (inertia * accel - float(self.oar_bending.k_ang) * float(phi_all[slot])
                                     - c_h / float(self._bend_lever[slot]) * float(phid_all[slot]))
-            return out
+            return self._handle_air(t, state, y, air, out)
         if self.blade_added_mass != "none" and not np.all(air):
             saved = self._in_air
             self._in_air = air.copy()
@@ -1599,7 +1698,20 @@ class DynamicOarSimulator(RowingSimulator):
                         torque += arm_m * (mass * (float(g @ hull_accel) + arm_m * accel + c)
                                            + mdot * w_n)
                 out[slot, j] = torque
-        return out
+        return self._handle_air(t, state, y, air, out)
+
+    def _handle_air(self, t, state, y, air, out):
+        """The oars' air moment about the pins, held by the crew (``boat.oar_air``; SOURCES sec. 301)."""
+        if getattr(self, "_oar_air", None) is None:
+            return out
+        n = self.n_oar_states
+        saved = self._in_air
+        self._in_air = np.asarray(air, dtype=bool).copy()
+        try:
+            return self._oar_air_torques(float(t), state, y[STATE_SIZE:STATE_SIZE + n],
+                                         y[STATE_SIZE + n:STATE_SIZE + 2 * n], out)
+        finally:
+            self._in_air = saved
 
     def _coupled_derivative(self, t: float, hull, angles, rates):
         state = State.from_vector(hull)
@@ -2024,4 +2136,6 @@ def _match_key(boat, watts, catch, blade_law, added_mass="none",
             # the crew's force-velocity changes the pull, so the matched torque (2026-11-05)
             None if handle_fv is None else handle_fv.key(),
             # still air charged in full changes the drag, so the matched torque (2026-12-08, SOURCES sec. 297)
-            bool(getattr(boat, "charge_still_air", False)))
+            bool(getattr(boat, "charge_still_air", False)),
+            # each oar's own air load in place of the lump's share (2026-12-08, SOURCES sec. 301)
+            bool(getattr(boat, "oar_air", False)))

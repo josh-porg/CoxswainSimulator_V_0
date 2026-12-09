@@ -19,6 +19,9 @@ accuracy. Where a value was read off a figure rather than a table, the file says
 | `pitto2024_elbow_drive.csv` | Pitto, Ertel, Simon, Gauchard & Mornieux 2024, *Appl. Sci.* 14:9055 (CC BY), Fig. 2 — mean elbow flexion through the drive of 12 national-level male scullers on water; digitised from the published figure. Builds the arm draw's clock (`coxswain/crew/arm_draw.py`); `pitto2024_elbow_recovery.csv`, the same figure through the recovery, builds the arms' return | §209 |
 | `chen1986_elbow_hyperextension.csv` | Chen (1986) OSU dissertation (Engin's lab; published as Engin & Chen 1987, *J Biomech Eng* 109:318), Table 5.3 — cubic coefficients of the passive moment beyond full elbow extension, ten men, 0 to ~20° past extension; typed from the table, column means checked against the printed mean | §294 |
 | `pitto2024_trunk_inclination.csv` | the same paper, Fig. 2 middle column — mean T6, L2 and pelvis inclination from vertical through the stroke, on the split clock; digitised. The T6 course is the trunk's segment clock (`coxswain/crew/body_options.SegmentClock.pitto2024_trunk`) | §211 |
+| `filter2009_wind_2000m.csv` | Filter (2009) *The System Crew – Boat*, p. 19 — change of 2000 m times (s) for 1x, 2−, 4−, 8+ in head, tail and cross winds of 1–6 m/s at 0/30/60/90°; typed from the printed table, two printed anomalies flagged in the header | §301 |
+| `knight_hefner1937_hover.csv` | Knight & Hefner (1937) NACA TN 626, Tables I-II — model rotors' static thrust against collective (2 and 3 blades); their C_T is twice the modern one | BEMT validation (`tests/unit/test_bemt.py`, SOURCES §302) |
+| `caradonna_tung1981_hover.csv` | Caradonna & Tung (1981) NASA TM 81232 — two-bladed hover rotor, C_T at 5/8/12 deg collective | BEMT's known overprediction on a strong-wake rotor (SOURCES §302) |
 
 Not here, deliberately:
 - **Commercial or private data** — [BR24] (BioRow), the coxing race recordings, cox-box

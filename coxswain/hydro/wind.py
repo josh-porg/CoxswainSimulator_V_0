@@ -41,6 +41,12 @@ touching the force model.  Rivers are not uniform: a bend puts the wind
 across the boat that was behind it, and the Charles has bridges and banks
 that shelter parts of the reach.
 
+The oars' share is a static wind-tunnel share at one point.  With
+``Boat.oar_air`` (research, off everywhere) the dynamic oar simulator
+replaces it by each oar's own load in strips -- the blade in the air only on
+the recovery, feathered on measured timing -- and sets ``oar_area`` to zero
+(:mod:`coxswain.hydro.oar_air`; SOURCES sec. 301).
+
 Calibration
 -----------
 The absolute level is set by matching [K13]'s 13% figure at racing speed,

@@ -1,0 +1,16 @@
+# Knight & Hefner (1937), NACA TN 626, Tables I-II: model rotors in static thrust (hover). Diameter 5 ft (R = 0.762 m),
+# untwisted, untapered NACA 0015 blades, chord 2 in (0.0508 m) from the tip to r = 5 in, faired to the hub inside;
+# a0 = 5.75 /rad from their own airfoil test at the tip Reynolds number 242 000.
+# ct_kh is THEIR coefficient, T = (rho/2) pi R^2 (Omega R)^2 C_T (their p. 8); ct_modern = ct_kh / 2 = T / (rho pi R^2 (Omega R)^2).
+blades,solidity,collective_deg,ct_kh,ct_modern
+2,0.0424,1,0.000280,0.000140
+2,0.0424,2,0.000873,0.0004365
+2,0.0424,4,0.00248,0.00124
+2,0.0424,6,0.00442,0.00221
+2,0.0424,8,0.00650,0.00325
+3,0.0636,2,0.00102,0.00051
+3,0.0636,4,0.00298,0.00149
+3,0.0636,6,0.00548,0.00274
+3,0.0636,8,0.00833,0.004165
+3,0.0636,10,0.01125,0.005625
+3,0.0636,12,0.01370,0.00685

@@ -218,14 +218,20 @@ OARS_ON_HULL = None
 #: ``True``: a what-if charging the whole still-air drag on every hull (``Boat.charge_still_air``; SOURCES §297).
 #: ``None``: as the profile leaves the boat (the research profile charges only the excess over still air).
 STILL_AIR = None
+#: ``True``: each oar carries its own air load in strips, the lump's oar share removed (``Boat.oar_air``; SOURCES §301).
+#: ``None``: as the profile leaves the boat.
+OAR_AIR = None
 
 
 def carried(boat):
-    """``boat`` with the oars-on-hull and still-air what-ifs applied (``OARS_ON_HULL``, ``STILL_AIR``)."""
+    """``boat`` with the oars-on-hull, still-air and oar-air what-ifs applied (``OARS_ON_HULL``, ``STILL_AIR``,
+    ``OAR_AIR``)."""
     if OARS_ON_HULL is not None:
         boat.oars_on_hull = bool(OARS_ON_HULL)
     if STILL_AIR is not None:
         boat.charge_still_air = bool(STILL_AIR)
+    if OAR_AIR is not None:
+        boat.oar_air = bool(OAR_AIR)
     return boat
 
 
@@ -502,7 +508,7 @@ def solved_clock(name, strokes, tables, p_pop):
 
 def main():
     global FV, HOLD, HOLD_OWN, ADDED_MASS, BEND_DYNAMICS, Q_MAP, RELEASE_AFTER, SURFACE_FACTOR, LIFT_SCALE, CHANNEL_SMOOTHING, RELEASE_SLIP
-    global POP_DRIVE, POP_RECOVERY, SHAFT_EI, OARS_ON_HULL, STILL_AIR
+    global POP_DRIVE, POP_RECOVERY, SHAFT_EI, OARS_ON_HULL, STILL_AIR, OAR_AIR
     ap = argparse.ArgumentParser()
     ap.add_argument("--sensor-capture", type=float, default=0.0,
                     help="a what-if (SOURCES §248): the fraction f of the shaft's bend that the measured oar angle "
@@ -589,6 +595,9 @@ def main():
     ap.add_argument("--still-air", action="store_true",
                     help="a what-if charging the whole still-air drag on every hull, not only the excess over it "
                          "(SOURCES §297); the research profile does not")
+    ap.add_argument("--oar-air", action="store_true",
+                    help="each oar carries its own air load in strips (shaft and blade, feathered on measured timing), "
+                         "the aero model's lumped oar share removed (SOURCES §301)")
     ap.add_argument("--oars", default="profile", choices=["profile", "off-hull"],
                     help="'off-hull': a what-if that takes the oars' mass off every hull again (the research "
                          "profile carries it since SOURCES §288), to reproduce R2 as adopted in §287")
@@ -638,6 +647,9 @@ def main():
     STILL_AIR = True if a.still_air else None
     if a.still_air:
         print("what-if: the whole still-air drag charged on every hull (SOURCES §297)", flush=True)
+    OAR_AIR = True if a.oar_air else None
+    if a.oar_air:
+        print("what-if: each oar's own air load in strips, the lump's oar share removed (SOURCES §301)", flush=True)
     RELEASE_AFTER = a.release_after
     SURFACE_FACTOR = a.surface_factor
     LIFT_SCALE = a.lift_scale
@@ -731,6 +743,7 @@ def main():
                                                             + ("" if not a.sensor_capture else "_cap%g" % a.sensor_capture)
                                                             + ("_oarsoffhull" if a.oars == "off-hull" else "")
                                                             + ("_stillair" if a.still_air else "")
+                                                            + ("_oarair" if a.oar_air else "")
                                                             + (("_grip%g" % BEND_DYNAMICS.grip_damping_ratio
                                                                 if BEND_DYNAMICS.grip_damping_ratio is not None else "_gripnone")
                                                                if BEND_DYNAMICS is not None else "")

@@ -190,8 +190,33 @@ the crew's bodies 35 %, hull and riggers 15 %
 (`wind.AeroModel`). Each acts at its own height in a logarithmic wind profile from the 10 m anemometer height, on the
 **relative** wind (the boat's own motion is most of it). The oars' share acts 0.85 m off the centreline, so a
 crosswind is a roll and yaw moment too. That one-sided lump also gives a head or tail wind a yaw moment that two
-symmetric sides would cancel (MODELLING_ASSUMPTIONS A6; not yet quantified). The total area is calibrated so that still air is 13 % of the hull's deep-water
-resistance at 5.2 m/s ([K13]).
+symmetric sides would cancel (MODELLING_ASSUMPTIONS A6). The total area is calibrated so that still air is 13 % of
+the hull's deep-water resistance at 5.2 m/s ([K13]). Filter's own 2000 m wind table asks a single for two to three
+times that share, while his eight matches it (§301, H67): the 13 % is a class average.
+
+**Each oar in strips** (§301–302; `coxswain/hydro/oar_air.py`, `PhysicsProfile.oar_air`, off everywhere). The lump's
+oar share is a static tunnel share. With the switch on, every oar carries its own load, and the lump's oar area is
+removed. The air at a point r along the oar is w(r) = s(z) W − (V_hull + Ω × p(r) + r ė_r): the wind through the log
+profile, minus the hull's motion and the oar's swing about the pin.
+- **The shaft:** blade-element strips, each a cylinder in cross-flow (Kuyt et al.'s yawed oar shafts), C_D(Re) ≈ 1.2.
+  The momentum half of BEMT is Glauert's uniform forward-flight inflow over the swept disc (advance ratio 1–3), about
+  0.01–0.05 m/s. `coxswain/hydro/bemt.py` is checked to round-off against the hover, climb, actuator-disc,
+  forward-flight and hover-rotor closed forms, and within 6 % against Knight & Hefner's measured rotors (§302).
+- **The blade:** a flat plate swinging about the pin, in 9 spanwise strips. Each strip carries a normal force at its
+  own incidence and the aspect ratio its in-plane flow sees: Ortiz et al.'s measured curves from 25°, Torres &
+  Mueller's potential-plus-vortex-lift law below. Feathered, the plate still lifts whenever the flow tips through it
+  (the feather turning, the oar rising, heave, wind), and its zero-lift drag is their measured C_D0 0.015. The water
+  blade's law does not carry over: in air at these Reynolds numbers the plate is stalled by 25°.
+- **The centre of pressure is not assumed.** Spanwise it follows from the strips (Rossby number r/c ≈ 10 justifies
+  translating-plate coefficients per strip): 15 mm outboard of the blade centre mid-recovery. Chordwise, Ortiz et
+  al.'s measured 0–0.1 chord moves the arm by under 1 %.
+- **Timing:** the feather from Sabatini & Genovese's gyroscope, the height from Kleshnev's recovery profile. The swing
+  and pitch are quasi-steady to mildly unsteady (k 0.03–0.10); the rotational term and the water's proximity are
+  brackets.
+
+On [BR24]'s stroke the two oars carry 3.06 N, **0.57 of the lump**, 85 % of it on the recovery. They are symmetric
+between sides, so a head or tail wind has no spurious yaw. Charged in the excess convention, they change nothing in a
+calm.
 
 **Only the air beyond still air is charged** (`AeroModel.excess_loads`). The design premise is that hull
 coefficients fitted to measured totals already contain the still-air share; adding the full air load counted it
@@ -280,11 +305,12 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
   the research hull's missing still air (≈ 4–5 % of speed) is real. On the ladder it fails [CR06]'s D1 (−5.6 %) and
   D5 (0.054) and keeps [BR24] inside (§298). Adopting it is the user's decision, and would need a new expected
   failure signed off or a sourced single-scull air area.
-- **The oars' one-sided air lump** in a head or tail wind (§1.7, A6): a spurious yaw moment, not yet quantified.
-- **The oars' own air load** (§300): Filter's 50 % is a static share. On [BR24]'s measured stroke, feathered as
-  racing scullers feather (Gravenhorst 2015), the oars carry about 2.7 N against the lump's 5.3 N, 83 % of it in the
-  recovery, peaking near 10 N. A per-oar model (shaft elements, the blade's normal force at its centre) is the next
-  step, before still air (H66).
+- **The oars' one-sided air lump** in a head or tail wind (§1.7, A6): removed when the oars are in strips (§301);
+  the lump remains where the switch is off.
+- **The oars' own air load** (§300–302): modelled oar by oar (`oar_air`, off), 0.57 of the lump's share on [BR24]'s
+  stroke. Not adopted: with still air charged [CR06] still fails D1 (−5.2 %) and D5. What decides still air is the
+  single's total air area (H67), for which a measured single-scull wind effect or a rower's body drag area is wanted
+  (DATA_REQUESTS #22).
 - **The thin-ship wave term at low speed** is 2–4 times [D11M]'s measured wave share below 3 m/s (§1.7). It matters
   for paddling and the start, not for racing speed.
 - **Real hull offsets.** The catalogue single is a parametric hull larger than any real one (§1.3). Lazauskas' offsets
@@ -316,4 +342,6 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 | §291 | the still-air audit needs one paper | answered by §297 |
 | §297 | [D11M]'s tank: water drag within 3 % at racing speed; still air genuinely missing; the low-speed wave term high; unsteady +3 % vs steady, contained in the quasi-steady drag (H64 closed) | **current**; still air for the user |
 | §298 | still air on the ladder (what-if): 27 / 2 / 0, [CR06] D1 and D5 fail; the oars' air lump charged symmetric | **current**; not adopted |
-| §300 | [K13] traced to Filter's static wind tunnel; the oars' own air load sized on a measured stroke: half the static share, a recovery load | **current**; a study |
+| §300 | [K13] traced to Filter's static wind tunnel; the oars' own air load sized on a measured stroke: half the static share, a recovery load | superseded in its model by §301 |
+| §301 | Each oar's air load in strips: shaft blade elements, the blade a plate swinging about the pin, measured low-AR coefficients and feather timing; Filter's table makes 13 % a class average | **current**; option `oar_air`, off |
+| §302 | BEMT module: Glauert's momentum inflow and a hover-rotor solver, validated to round-off on closed forms and on Knight & Hefner's rotors | **current** |

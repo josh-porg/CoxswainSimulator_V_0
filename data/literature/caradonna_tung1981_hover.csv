@@ -1,0 +1,9 @@
+# Caradonna & Tung (1981), NASA TM 81232: two-bladed model rotor in hover, untwisted untapered NACA 0012, aspect
+# ratio 6 (R = 1.143 m, c = R/6), 0.5 deg precone; C_T = T / (rho pi R^2 (Omega R)^2). Tip Mach 0.44 (1250 rpm,
+# Omega R = 150 m/s). Their lifting-surface code with the classical (Kocurek) wake overpredicted C_T by ~20 %; with the
+# measured wake, by < 5 % (their sec. 4).
+collective_deg,tip_mach,ct,source
+5,0.44,0.0021,Fig. 15
+8,0.439,0.00459,Fig. 4 (1250 rpm)
+8,0.44,0.00460,Fig. 6
+12,0.44,0.00796,Fig. 5 (1250 rpm)

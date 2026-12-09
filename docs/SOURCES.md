@@ -18083,3 +18083,272 @@ the wake shed into the following rower's air in crew boats, the latter not studi
    - only then the still-air question.
 
 H66 (new): the oars' air load is a recovery load about half Filter's static share. Tested by item 3.
+
+## 301. Each oar's own air load, in strips: shaft by blade-element theory, the blade a plate swinging about the pin (2026-12-08; research switch, off everywhere)
+
+The user approved §300's plan and set its terms. The shaft is done by blade-element theory. The blade is a flat plate
+rotating about an offset origin, the pin, so its centre of pressure cannot be put at half span and half chord
+without justification; helicopter and aircraft plate theory apply. Indicial effects may matter. The underwater blade
+model may carry over to air with coefficients for the medium. The air at the blade is the boat's motion plus the
+oar's rotation about the pin plus the wind.
+
+### Sources added (2026-12-08)
+- **Filter (2009), *The System Crew – Boat*, the full lecture** (`data/local/literature/filter2009_system_crew_boat/`;
+  the row2k addendum PDF, supplied by the user). The source of [K13]:
+  - p. 18: air resistance ≈ 13 % of the hydrodynamic resistance "at the respective boat speed", up to four times
+    in a headwind; shares boat and riggers 15 %, crew 35 %, oars 50 %;
+  - profiled shafts that turn within their profiles cut it by up to 20 % in the tunnel; long hair fluttering in a
+    headwind adds up to 14 %;
+  - p. 19: **a table of 2000 m time changes** for 1x, 2−, 4−, 8+ in winds of 1–6 m/s at 0/30/60/90°, measured
+    "stationary to the course" (typed: `data/literature/filter2009_wind_2000m.csv`; two printed anomalies flagged).
+- **Sabatini & Genovese (2006)**, *Gyroscopic measurements of the rower's oar pitch angle*, Proc. 7th WSEAS Int.
+  Conf. Automation & Information, pp. 1–6 (`gyroscopic_oar_pitch_angle/`). A gyro on a Concept2 scull's handle, one
+  male senior sculler, windless sea water. Table 1, at 22 and 44 spm: drive 0.86 / 0.56 s, recovery 1.79 / 0.79 s,
+  **the feather 0.38 / 0.20 s, the squaring 0.62 / 0.45 s.** Squaring takes longer than feathering. The blade is
+  "almost parallel to the water surface during middle recovery".
+- **Kleshnev (2021)**, *Blade work profile during recovery*, row2k, 29 Nov 2021 (`kleshnev_blade_recovery_profile/`;
+  the BioRow database, n > 37 000). The blade centre is **8–10 cm above the water mid-recovery** (vertical oar angle
+  ≈ 2.5°): 3.0 in the single at high rates, 3.5 in 2x and 4x, 2.0 in the 2−. It rises 2–3° before the catch to give
+  room to square (the half-width is ≈ 3°): the maximum is 4.6 → 6.1° in the single from 20 to 44 spm.
+- **Lentink & Dickinson (2009)**, *Rotational accelerations stabilize leading edge vortices on revolving fly wings*,
+  J. Exp. Biol. 212:2705 (abstract and its citing literature read). A revolving wing's flow is set by its Rossby
+  number r/c; the Coriolis and centripetal effects scale as 1/Ro and stabilise the leading-edge vortex at insect
+  values, Ro ≈ 3.
+- **Sane & Dickinson (2002)**, J. Exp. Biol. 205:1087 (`sane2002_rotation/`, already held): the quasi-steady
+  blade-element model of a revolving, pitching plate, with the rotational circulation term
+  C_rot = π (3/4 − x̂₀) for a pitch axis x̂₀ chords from the leading edge.
+- **Granlund, Ol & Bernal (2013)**, *Unsteady pitching flat plates*, J. Fluid Mech. 733 R5: pitch ramps of a flat
+  plate at several pivots, one algebraic relation for lift and drag at the higher rates. Abstract only; not read.
+
+### The model (`coxswain/hydro/oar_air.py`, `OarAirModel`)
+At a point p(r) = p_pin + r e_r on the oar the air is
+
+  w(r) = s(z) W − (V_hull + Ω × p(r) + r ė_r),
+
+with the wind W at the point's height through the log profile s(z), the hull's velocity and rotation at the point, and
+the oar's swing about the pin, ė_r = φ̇ ∂e_r/∂φ + ψ̇ ∂e_r/∂ψ. Each strip's force acts at its own point, so the moments
+about the hull and about the pin follow.
+
+**The shaft, blade-element strips.** 24 outboard strips, 40 → 35 mm (Kuyt et al.'s sculls), and 8 inboard at 30 mm.
+- The force follows the velocity normal to the axis (the cross-flow principle, verified on oar shafts at 30° and
+  60° of yaw by Kuyt et al.).
+- C_D(Re) is the smooth cylinder's subcritical curve (White, *Fluid Mechanics*), ≈ 1.2 across the shaft's Re of
+  5 × 10³ to 2 × 10⁴. At L/D ≈ 40 no finite-length correction is needed (0.98, White Table 7.3).
+- **The momentum half of BEMT is included** (user, 2026-12-08: negligible, but kept so that the method is the one
+  validated on known rotor cases, §302). The boat advances at 1–3 times the blade's swing speed (advance ratio
+  μ = V/ΩR), where annulus momentum does not apply, so the inflow is Glauert's uniform forward-flight form over the
+  oar's swept disc (pin to tip), `bemt.momentum_inflow`, iterated with the strips to 1e-11 m/s. It is about
+  0.01–0.05 m/s and lowers the oars' load by about 0.2 %. The blade's own near-field downwash is not counted twice:
+  it is already in its measured low-aspect-ratio coefficients, and its share of the disc-mean inflow is of order
+  A_blade/A_disc ≈ 0.6 %.
+
+**The blade, a plate swinging about the pin.** 9 spanwise strips, each with its own w(r) and its own incidence
+α = atan(|w·n| / |w − (w·n) n|) to the plate. The normal n turns from square to flat about the shaft with the
+feather θ; feathered, the face is down on both sides.
+- **The force is normal to the plate,** ½ ρ w² C_N(α) dA. Ortiz et al.'s drag/lift = tan α at every incidence and
+  aspect ratio puts it there, at Re 6 × 10⁴ to 2 × 10⁵, the blade's range.
+- **C_N(α) is Ortiz et al.'s measured free-stream curve** (their Fig. 4c, read at their incidences to ±0.05). It is
+  read at the aspect ratio the in-plane flow sees:
+  - across the blade (feathered), span = the blade's length: AR = L²/A = 2.6, their AR 2.5;
+  - along the shaft (square), span = its width: AR = A/L² = 0.38, their AR 0.4;
+  - interpolated in log AR between.
+  
+  **Below 25°, Torres & Mueller's measured law** for thin rectangular flat plates of AR 0.5–2 at Re 7 × 10⁴ to
+  10⁵ (AIAA J. 42:865, 2004; their fits as tabulated in Ortiz et al.'s Table 1): C_L = sin α cos α (K_p cos α +
+  π sin α), potential lift plus the side edges' vortex lift, as a normal force C_N = sin α (K_p cos α + π sin α),
+  up to their stall angle α_m (13° at AR 2, 35° at AR 0.5). Helmbold's slope is within 10 % of their measured K_p at
+  every AR (0.90–1.01), but the vortex term was missing: it is a third of C_N at 10° on the feathered blade.
+  From α_m the law joins Ortiz et al.'s 25° value, linearly where α_m < 25°; where α_m ≥ 25° (AR below ≈ 1.1) the
+  law is scaled by 1 + (r − 1)(α/25°)², r the two data sets' ratio at 25° (0.75–1.0). The two measured different
+  plates, and Ortiz et al. put the difference at the scatter between laboratories.
+- **No leading-edge suction, checked.** With the force normal to the plate, the drag due to lift is C_L tan α.
+  Torres & Mueller measured C_D − C_D0 = K C_L²: at 10° the normal force gives their K within 20 % at every AR from
+  0.5 to 2 (3 % at AR 2), as a sharp-edged plate at these Reynolds numbers should.
+- **Why not the water blade's law.** The strip machinery carries over from `blade_strips.py`, but the coefficients
+  do not. The water law (Helmbold's slope plus a face-on cross-flow coefficient) gives C_N 1.39 at 25° on an AR 2.6
+  plate, where Ortiz et al. measured 0.72: in air at these Reynolds numbers a thin plate is stalled by 25°. Its
+  face-on 2.2 is a free-surface value (below Froude ≈ 0.9, §190), against the free plate's 1.14.
+- **Feathered, the blade is still a lifting plate** (user, 2026-12-08). Flat (θ = 90°) its plane contains both the
+  boat's motion and the swing, so the incidence comes only from what tips the flow through it: the feather turning
+  (α = 90° − θ while it feathers and squares), the oar rising and falling (ψ̇ r), the hull's heave and pitch, and the
+  wind. Every one of those goes through the plate law above, so the feathered blade lifts at the measured small-angle
+  coefficients, and its drag due to lift follows. Its zero-lift drag is **Torres & Mueller's measured C_D0 = 0.015**
+  (thin plates, Re ≈ 10⁵), split into laminar friction on both faces (Blasius, 2 × 1.328/√Re, so it rises at the
+  blade's lower Re) and the rest, 0.0066, the edges' pressure drag. This replaces §300's 5 mm edge at C_D 1, which
+  was 0.027 on its own: the blunt edge was overstated about fourfold. Feathered throughout, the blade's own air load is
+  now 0.07 N (it was 0.13).
+
+**The centre of pressure.** §300 carried Ortiz et al.'s "centre of the plate" to the oar. That finding is for a
+stationary plate in uniform flow, and it is chordwise only. On the oar:
+- **Spanwise, it is not assumed:** it follows from each strip's own velocity. Translating-plate coefficients per
+  strip are justified by the Rossby number: the blade centre is r/c = 10.3 chords from the pin, against the Ro ≈ 3
+  at which revolving-wing effects appear. The boat's advance dominates the swing besides. On [BR24]'s stroke the
+  square blade's centre of pressure is **15 mm outboard of its centre mid-recovery** (1.800 against 1.785 m; 1.798
+  late) and 2 mm outboard early in the recovery, where the swing is slow.
+- **Chordwise,** Ortiz et al.'s Fig. 9b puts it 0–0.1 chord ahead of the centre over 25–70°. That moves the pin
+  moment's arm by at most 0.017 m of 1.8 m (under 1 %), so it is left at each strip's centre.
+
+**Near the water.** At 8–10 cm the blade is about half a chord above the surface. Ortiz et al.'s minimum clearance
+cut their AR 2.5 plate's C_N from ≈ 1.15 to ≈ 0.7 at 50–90°. That was in their floor's sheared boundary layer, so it
+is partly the slower air there, which the boat's own apparent wind does not have. `near_wall` is therefore a
+bracket on the blade's normal force: 1.0 (the default) to 0.6. No measurement of a normal plate near a free surface
+in air was found.
+
+**Unsteadiness.**
+- **The swing:** k = ωc/2U is 0.03–0.09.
+- **The pitch:** on Sabatini & Genovese's durations, θ̇c/2U is 0.05–0.10 for the feather and 0.03–0.04 for the
+  squaring. This supersedes §300's assumed 0.1 s flick (0.16).
+- **Indicial lift:** a Wagner response settles in about four semichords of travel (≈ 0.05 s), against the 0.5 s over
+  which the feathered blade's incidence changes as it rises and falls. Negligible.
+- **Dynamic stall:** low-AR plates have no sharp stall to delay (Ortiz et al.'s curves are smooth).
+- **The first-order pitch term:** the rotational circulation (Sane & Dickinson; the quasi-steady limit of
+  Theodorsen's pitch-rate term) is available as `pitch_axis` and bracketed. Where the shaft meets a hatchet blade
+  chordwise is not sourced.
+- **Added mass:** ≈ 0.01 kg per blade in air, not modelled.
+
+**The schedules.**
+- **The feather:** 0 → 90° over the first f_F of the recovery, held, squared over the last f_C, each a smoothstep.
+  f_F / f_C are Sabatini & Genovese's 0.21 / 0.35 at 22 spm and 0.25 / 0.57 at 44, interpolated in rate. At 32 spm
+  the blade is past 45° for 0.66 of the recovery, against Gravenhorst's 0.599 at 29–36 spm (18 scullers).
+- **The height:** Kleshnev's single, 0 at the release and the catch, his mid-recovery angle by 15 % of the recovery,
+  up to his pre-catch maximum at 95 %, then down to the catch. In the drive, −6° sin(πx). Zero vertical angle puts
+  the blade centre at the waterline (the pin 0.32 m up), so the oar's elevation is ψ − asin(z_pin / r_c).
+
+**In the simulator.**
+- `PhysicsProfile.oar_air` (False in every profile) sets `Boat.oar_air`. `DynamicOarSimulator` then gives every oar
+  its own `OarAirModel` from its rig and removes the aero model's lumped oar share (`oar_area` 0); the hull and crew
+  shares stay.
+- On the recovery, the feather and height are read on a clock built from the sweep: the oar's progress from the
+  finish to the catch, mapped to the fraction of the recovery's time the sweep takes to get there.
+- **Force and pin torque follow the hull's still-air convention:** the excess over still air, or all of it with
+  `charge_still_air`. A first version charged the crew the whole air torque while the hull charged only the excess.
+  That paid the oars' still air twice: [CR06] −0.6 % in a calm. Fixed before any result was kept.
+- The torque enters the hands-on-the-handle balance (`handle_torques`), so the crew holds the oar against it.
+- `rung2_population.py --oar-air` is the what-if; `_match_key` carries the switch.
+- Limitation: the clock crew holds its oar at the finish through the recovery, so there the air model sees a parked
+  oar. Rung 2's handle crew moves it.
+- Tests: `tests/unit/test_oar_air.py` (16). The checks against the plate law and against Glauert's relation are to
+  round-off (1e-12; the fixed point to 1e-10), with the induction off where a single coefficient is being checked.
+
+### On [BR24]'s stroke (`research/aero/oar_air_strips.py`; open loop, the measured vertical angle)
+
+| case | both oars, cycle mean | shaft | blade | on the recovery | peak |
+|---|---|---|---|---|---|
+| **central** (Sabatini timing, free stream) | **3.06 N** | 1.95 | 1.11 | 85 % | 13.4 N |
+| blade near the water (×0.6) | 2.63 | 1.95 | 0.68 | 83 % | 10.1 |
+| rotational term, pitch axis 0.25 / 0.80 chord | 3.11 / 3.05 | 1.95 | 1.16 / 1.10 | 85 / 85 % | 14.9 / 13.2 |
+| square throughout | 5.00 | 1.95 | 3.05 | 91 % | 17.6 |
+| feathered throughout | 2.03 | 1.95 | 0.07 | 78 % | 6.0 |
+| the lump's oar share at ⟨v²⟩ | 5.38 | | | constant | |
+
+In a 5 m/s headwind at 10 m the oars carry 3.7 N more; in the same tailwind, 2.0 N less. **The strips give 0.57 of
+the lump's oar share** (§300's sizing: 0.50), and the brackets move it by −14 % to +2 %. With the hull and crew
+shares unchanged, the single's still-air load falls from 13.0 % of the water drag to 10.2 % (8.6 of 84 N).
+
+### Filter's table is not a clean test (`research/aero/filter_wind_check.py`)
+The single at constant power, water drag ∝ v², Filter's calm 4.71 m/s. 2000 m time change in seconds:
+
+| wind (along the course) | Filter | lump | lump, no log profile | strips |
+|---|---|---|---|---|
+| head 2 m/s | +25.8 | +11.2 | +16.9 | +7.6 |
+| head 5 m/s | +73.7 | +34.0 | +55.0 | +22.8 |
+| tail 2 m/s | −20.6 | −8.3 | −11.0 | −5.7 |
+| tail 5 m/s | −31.0 | −15.5 | −17.0 | −11.0 |
+
+Filter's own 13 % at constant power, with the wind at full strength, gives +55.0 s in a 5 m/s headwind, not his +73.7.
+Scaling all three lump areas together, his single needs an air share of about **32 % of the water drag with the log
+profile** (+73.8 / +23.9 / −17.7 / −33.9 s at 2.5 × the areas), or **18–26 % with the wind at full strength**.
+
+The eight matched at 13 % with the log profile (§20: −11.3 / +5.8 % against −12.2 / +5.1 %). So Filter's single and
+eight are not one share. His own text explains it: "the influence of wind forces decreases from 1x to 8+ by the
+increasing inertial energy of the system crew – boat and the coverage of crewmembers". **The 13 % is a class
+average, and `AeroModel.calibrate` applies it to every boat.** A single carries one unshielded body and two sculls
+on a small hull, and on Filter's numbers its air share is two to three times the eight's.
+
+So the table does not test the oar model by itself; it tests the single's total air area. The oar strips lower that
+total (10.3 % against 13 %), and the table asks for more. The gap is the body and hull: a bottom-up rower's drag
+area is still unsourced (§300). Filter's method behind the table (constant power, or something else) is not given in
+the lecture, which is the other reading.
+
+### The ladder with still air charged and the oars in strips
+Rung 2 regenerated with `--still-air --oar-air` at both steps
+(`ladder_2026-12-09_whatif_stillair_oarair.log`; standing inputs not regenerated):
+
+| | adopted (§291) | still air, lump (§298) | still air, oars in strips |
+|---|---|---|---|
+| [CR06] D1 speed | −0.9 % | −5.6 % | **−5.2 %** (band ±3 %) |
+| [CR06] D5 oar progress rms | 0.036 | 0.054 | **0.054** (band 0.05) |
+| [BR24] D1 speed | +2.4 % | −2.6 % | −2.1 % |
+| criteria | 27, 0 fail | 27, 2 fail | **27, 2 fail** |
+
+The strips take 0.4 of a point off [CR06]'s deficit, as their lower still-air load should; the two failures stand.
+What decides still air is the single's total air area (Filter's table asks for more than 13 %, the strips give less),
+not the oars. Nothing is adopted; still air remains the user's decision.
+
+Without still air, the oars in strips charge only the excess over still air, which is zero in a calm (tested), so on
+the ladder's calm water they reproduce the adopted configuration; a confirming run is noted under §302. What the switch
+changes is the wind's effect: the oars' head- and tailwind loads at their own points, symmetric between sides
+(MODELLING_ASSUMPTIONS A6), and the blade's load only on the recovery.
+
+H66 (§300) stands, refined: the oars' air load is a recovery load, 0.57 of Filter's static share on a racing
+single's stroke.
+
+## 302. Blade-element momentum theory, validated on known rotor cases (2026-12-09)
+
+The user asked for the momentum half of BEMT in the oar model "even though it is negligible", so that the method and
+its functions can be validated against known BEMT cases. Analytical cases must then agree to round-off, not to
+percents (user, 2026-12-09: "5% is a wildly large allowable for error between analytical theory and prediction using
+that theory").
+
+### Sources added (2026-12-09)
+- **Knight & Hefner (1937)**, *Static thrust analysis of the lifting airscrew*, NACA TN 626
+  (`data/local/literature/knight_hefner1937_static_thrust/`; NTRS 19930081433). Model rotors 5 ft in diameter, 2–5
+  untwisted NACA 0015 blades of 2 in chord, a₀ = 5.75 /rad from their own airfoil test at the tip Reynolds number
+  (242 000). Tables I–II: C_T against collective for 2 and 3 blades (`data/literature/knight_hefner1937_hover.csv`).
+  **Their C_T is defined by T = (ρ/2) π R² (ΩR)² C_T** (p. 8), twice the modern coefficient.
+- **Caradonna & Tung (1981)**, *Experimental and analytical studies of a model helicopter rotor in hover*, NASA TM
+  81232 (`caradonna_tung1981_hover/`; NTRS 19820004169). Two untwisted NACA 0012 blades of aspect ratio 6; C_T 0.0021
+  / 0.0046 / 0.0080 at 5 / 8 / 12° (`data/literature/caradonna_tung1981_hover.csv`). Their lifting-surface code with
+  the classical (Kocurek) wake overpredicted C_T by about 20 %, and by under 5 % only with the measured wake.
+- **Torres & Mueller (2004)**, AIAA J. 42:865, through Ortiz et al.'s Table 1 (held): see §301. The report itself
+  (Mueller & Torres, NRL contract N00173-98-C-2025) is on typeset.io, which refuses automated downloads; requested
+  from the user.
+
+### The module (`coxswain/hydro/bemt.py`)
+- `momentum_inflow(F, V, A, ρ)`: Glauert's general actuator-disc relation w = −F / (2ρA |V + w|), solved as the
+  smallest positive root of a quartic in |w| (the normal working state). One function covers hover, axial climb, the
+  windmill's actuator disc and edgewise forward flight.
+- `rotor_hover(...)`: the classical annulus-by-annulus solver for hover and axial climb. Each annulus balances the
+  blade elements' ½σu²(C_l cos φ − C_d sin φ) against the momentum 4Fλ(λ − λ_c)x, with Prandtl's tip loss. The
+  root is bisected to 1e-15. `small_angle=True` imposes the closed forms' assumptions (φ = λ/x, U = Ωr, cos φ = 1).
+
+### Validation (`tests/unit/test_bemt.py`, 8 tests)
+
+| case | reference | agreement |
+|---|---|---|
+| hover | v = √(T/2ρA) | 1e-9 |
+| axial climb | v = −V_c/2 + √(V_c²/4 + v_h²) | 1e-9 |
+| actuator disc, a = 0.05–0.45 | C_T = 4a(1 − a); Betz's C_P = 16/27 at a = 1/3 | 1e-8 |
+| edgewise flight, μ = 2–20 | Glauert's v√(V² + v²) = T/2ρA | 1e-12 |
+| the same | Prandtl's elliptic wing of span 2R: T v / D_i V = V/√(V² + v²), exactly | 1e-12 |
+| untwisted rotor, small angles | λ(x) = (σa/16)(√(1 + 32θx/σa) − 1) (Leishman eq. 3.59; Knight & Hefner eq. 11) | 1e-12; dC_T/dx = 4λ²x to 1e-11 |
+| the same, thrust integral | adaptive quadrature of the closed form | 2e-6 (the midpoint rule's O(Δx²), 400 strips) |
+| ideal twist θ = θ_tip/x | uniform λ; C_T = 2λ²(1 − x_root²) | 1e-12 |
+| exact angles against small angles | the difference is second order in φ | < 2φ² at every strip |
+| **Knight & Hefner, measured** | 2 and 3 blades, a₀ = 5.75, tip loss | 6 % from 6 to 12°, 11 % at 4° |
+
+The measured case is the theory against experiment, not the code against the theory. At low collective BEMT reads
+high (+10 to +20 % below 4°), as Knight & Hefner found of their own theory ("fairly good agreement between theory and
+experiment except for small values"). Caradonna & Tung's rotor is a known hard case: BEMT with tip loss reads 27 %
+high at 8° and 12°, against their own prescribed-wake lifting-surface code's 20 % (`caradonna_tung1981_hover.csv`).
+It is recorded, not tested.
+
+### On the oar
+The oar's advance ratio is 1–3. Annulus momentum, which assumes the wake passes through the annulus that shed it,
+does not apply there, and the uniform forward-flight inflow does (Leishman ch. 2–3). The oar model uses
+`momentum_inflow` with the force of the whole oar over its swept disc (§301). The inflow is 0.01–0.05 m/s and lowers
+the oars' load by about 0.2 % (square blade at 5 m/s, `test_oar_air.py`). With the feathered blade's measured law
+(§301) the in-simulator load on [CR06]'s stroke, still air charged, went from 2.64 to 2.60 N.
+
+Rung 2 with the oars in strips and no still air: a confirming run (`rung2_oarair_v2.log`) is set going. A first run
+before the torque fix (§301) read [CR06] 4.130 m/s; by construction it should now reproduce §291's 4.155.

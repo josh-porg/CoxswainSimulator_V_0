@@ -1023,3 +1023,18 @@ Also H64 (the unsteady viscous excess, a candidate).
 group (§5) used an address that may be dead; the current address was taken from the University of Strathclyde's
 research portal. Drafted 2026-12-07 on the user's request; **sent 2026-12-07 with the user's approval** (Gmail thread
 1a251ffdd92a395e). Follow-up after 2026-12-21, drafted only. Meanwhile a library copy would answer it.
+
+## 22. A single scull's air load: a measured wind effect, and a rower's body drag area *(added 2026-12-09; no target yet, nothing drafted)*
+
+**What.** Any of: (a) a single's speed against a measured wind at known power (GPS, power meter, an anemometer on the
+boat or the bank), so the wind's effect on a single is measured rather than inferred; (b) a wind-tunnel or CFD drag
+area of a seated rower at the recovery and drive postures (bottom-up, not a share of a total); (c) the method behind
+Filter's (2009) 2000 m wind table (constant power, or not).
+
+**Why.** H67 (SOURCES §301): Filter's table asks a single for 2–3 × the 13 % class-average still-air share
+`AeroModel.calibrate` gives every boat, and the oars in strips carry less than their 50 % lump. Whether still air is
+charged (the user's decision, STATUS item 5) turns on the single's total air area, which no source gives by itself.
+
+**Also wanted:** Mueller & Torres's NRL report on low-aspect-ratio wings (contract N00173-98-C-2025; typeset.io
+refuses automated downloads): the full small-angle data behind §301's feathered blade.
+
