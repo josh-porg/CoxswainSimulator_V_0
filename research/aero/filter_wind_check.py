@@ -33,7 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [ROOT, HERE]
 
 from oar_air_strips import (BLADE_AREA, INBOARD, L_OAR, PIN_Y, PIN_Z, ddt, load,  # noqa: E402
-                            recovery_clock)
+                            oar_clocks)
 from coxswain.hydro.oar_air import OarAirModel, feather_angle  # noqa: E402
 from coxswain.hydro.wind import AeroModel  # noqa: E402
 
@@ -47,26 +47,24 @@ class Stroke:
 
     def __init__(self, model):
         t, c, T = load()
-        H = 0.5 * (c["H1"] + c["H2"])
-        self.drive = H > 0.05 * H.max()
-        self.s = recovery_clock(self.drive)
+        self.clocks = oar_clocks(c)
         self.rate = 60.0 / T
         self.T, self.c, self.model = T, c, model
         self.vbar = float(c["Vs"].mean())
-        self.trec = T * (1.0 - self.drive.mean())
         self.kin = []
         for A, V, side in (("A1", "V1", 1), ("A2", "V2", -1)):
             phi = -np.radians(c[A]); psi = np.radians(c[V])
-            self.kin.append((side, phi, ddt(phi, T), psi, ddt(psi, T)))
+            s = self.clocks[A]
+            self.kin.append((side, phi, ddt(phi, T), psi, ddt(psi, T), s, T * float((s >= 0).mean())))
 
     def mean_force(self, v, wind_hull):
         scale = v / self.vbar
         total = 0.0
-        for side, phi, phid, psi, psid in self.kin:
+        for side, phi, phid, psi, psid, s, trec in self.kin:
             for i in range(phi.size):
-                th, dth = feather_angle(self.s[i], self.rate)
+                th, dth = feather_angle(s[i], self.rate)
                 f, _m, _p = self.model.loads([0.0, side * PIN_Y, PIN_Z], side, phi[i], phid[i], psi[i], psid[i], th,
-                                             dth / self.trec, self.s[i] >= 0.0,
+                                             dth / trec, s[i] >= 0.0,
                                              [self.c["Vs"][i] * scale, 0.0, 0.0], np.zeros(3), wind_hull)
                 total += f[0]
         return total / self.kin[0][1].size

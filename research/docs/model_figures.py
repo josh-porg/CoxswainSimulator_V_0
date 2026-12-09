@@ -551,7 +551,86 @@ def fig_push_buildup():
     save(fig, "coxing_push_buildup.png")
 
 
-GROUPS = {"coxing": (fig_call_power, fig_push_buildup), "overview": (fig_coupled_system,), "courses": (fig_charles_reach,), "hull": (fig_resistance,), "muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history)}
+# --------------------------------------------------------------------------------------------------------- air
+def fig_oar_air():
+    """The oar-in-air model against measurements and theory: the plate's normal force at the blade's two aspect
+    ratios, BEMT on measured rotors, and early squaring's cost against Kleshnev's chart (SOURCES §301-304)."""
+    import csv
+    from coxswain.hydro.bemt import rotor_hover
+    from coxswain.hydro.oar_air import MUELLER_TORRES_STALL, ORTIZ_CN, TORRES_MUELLER, plate_cn
+    fig, ax = plt.subplots(2, 2, figsize=(10.0, 7.4))
+    fig.subplots_adjust(wspace=0.28, hspace=0.42)
+    a = np.linspace(0.2, 90.0, 400)
+    tm = {ar: (am, kp) for ar, am, kp, _k in TORRES_MUELLER}
+    for k, (ar, key, ortiz_ar, title, where) in enumerate(
+            ((0.5, 0.5, 0.4, "Plate C_N, AR 0.5 (square blade, flow along the shaft)", (52, 2.05)),
+             (2.0, 1.5, 2.5, "Plate C_N, AR 2 (flow across the blade)", (37, 1.95)))):
+        p = ax[0, k]
+        am, kp = tm[ar]
+        r = np.radians(a)
+        law = np.sin(r) * (kp * np.cos(r) + np.pi * np.sin(r))
+        p.plot(a, law, color=INK2, lw=1.1, ls=":")
+        p.text(*where, "dotted: Torres & Mueller's law\n(fitted up to α_m = %g°)" % am, fontsize=7.5, color=INK2)
+        p.plot(a, plate_cn(np.radians(a), ar, "ortiz"), color=BR24, lw=1.4, ls="--", label="bracket: Ortiz from 25°")
+        p.plot(a, plate_cn(np.radians(a), ar), color=CR06, label="model: law, their data past α_m, then Ortiz")
+        al, cl, cd = (np.array(v) for v in MUELLER_TORRES_STALL[key])
+        rr = np.radians(al)
+        p.plot(al, cl * np.cos(rr) + cd * np.sin(rr), "o", ms=5, color=CR06, mec="white", mew=0.8,
+               label="Mueller & Torres, AR %s (C_L cos α + C_D sin α)" % ("1.5–2" if key == 1.5 else ar))
+        oa, ocn = ORTIZ_CN[ortiz_ar]
+        p.plot(oa[1:], ocn[1:], "s", ms=5, mfc="white", mec=BR24, mew=1.3, label="Ortiz et al., AR %g" % ortiz_ar)
+        p.axvline(am, color=GRID, lw=1.0, zorder=0)
+        p.set(xlabel="incidence α, deg", ylabel="C_N", xlim=(0, 90), ylim=(0, 2.3), title=title)
+        p.legend(fontsize=7, loc="lower right")
+    # BEMT on measured rotors
+    p = ax[1, 0]
+    rows = [r for r in csv.reader(open(os.path.join(ROOT, "data", "literature", "knight_hefner1937_hover.csv")))
+            if r and not r[0].startswith("#") and r[0] != "blades"]
+    for blades, col in (("2", CR06), ("3", BR24)):
+        pts = [(float(d), float(ct)) for b, _s, d, _k, ct in rows if b == blades]
+        deg, ct = zip(*pts)
+        p.plot(deg, ct, "o", ms=5, color=col, mec="white", mew=0.8)
+        th = np.linspace(1.0, max(deg), 30)
+        bem = [rotor_hover(int(blades), 0.762, lambda x: 0.0508, lambda x, t=t: np.radians(t), 100.0,
+                           lambda al, x, m: (5.75 * al, 0.01), tip_loss=True, root=5.0 / 30.0).ct for t in th]
+        p.plot(th, bem, color=col)
+        label_end(p, th, bem, "Knight & Hefner, %s blades" % blades)
+    rows = [r for r in csv.reader(open(os.path.join(ROOT, "data", "literature", "caradonna_tung1981_hover.csv")))
+            if r and not r[0].startswith("#") and r[0] != "collective_deg"]
+    p.plot([float(r[0]) for r in rows], [float(r[2]) for r in rows], "D", ms=5, color=THIRD, mec="white", mew=0.8)
+    R = 1.143
+    th = np.linspace(2.0, 12.0, 30)
+    bem = [rotor_hover(2, R, lambda x: R / 6.0, lambda x, t=t: np.radians(t), 150.0 / R,
+                       lambda al, x, m: (5.73 * al, 0.01), tip_loss=True, root=0.2).ct for t in th]
+    p.plot(th, bem, color=THIRD)
+    label_end(p, th, bem, "Caradonna & Tung")
+    p.set(xlabel="collective pitch, deg", ylabel="C_T = T / ρπR²(ΩR)²", xlim=(0, 17),
+          title="BEMT (lines) on measured hovering rotors (points)")
+    # early squaring
+    p = ax[1, 1]
+    path = os.path.join(ROOT, "data", "local", "aero", "squaring_loss.json")
+    if os.path.exists(path):
+        res = json.load(open(path))
+        kq, kl = zip(*res["kleshnev"])
+        p.plot(np.array(kq) * 100, kl, "o-", color=INK, lw=1.2, ms=5, label="Kleshnev's chart (Southampton calc.)")
+        for boat, col in (("eight", CR06), ("single", BR24)):
+            for stall, ls in (("measured", "-"), ("ortiz", "--")):
+                rows = res[boat]["%s_wind_0" % stall]["rows"]
+                x = [100 * r["q"] for r in rows]
+                y = [r["loss_pct"] for r in rows]
+                p.plot(x, y, color=col, ls=ls, lw=2.0 if ls == "-" else 1.2)
+                if stall == "measured":
+                    label_end(p, x, y, "model, %s" % ("eight (approx.)" if boat == "eight" else "single [BR24]"))
+            rows = res[boat]["measured_wind_5"]["rows"]
+            p.plot([100 * r["q"] for r in rows], [r["loss_pct"] for r in rows], color=col, ls=":", lw=1.2)
+        p.text(104, 0.15, "dotted: 5 m/s headwind\ndashed: Ortiz bracket", fontsize=7.5, color=INK2)
+        p.legend(fontsize=7.5, loc="upper left")
+    p.set(xlabel="share of the recovery rowed square, %", ylabel="boat-speed loss, %", xlim=(0, 140), ylim=(0, 4.0),
+          title="Early squaring's cost against Kleshnev's chart")
+    save(fig, "oar_air_verification.png")
+
+
+GROUPS = {"coxing": (fig_call_power, fig_push_buildup), "overview": (fig_coupled_system,), "courses": (fig_charles_reach,), "hull": (fig_resistance,), "muscles": (fig_strength, fig_passive, fig_hip_stroke), "blade": (fig_blade_law,), "body": (fig_generated_stroke, fig_trunk_taper), "validation": (fig_ladder, fig_ladder_history), "air": (fig_oar_air,)}
 
 
 def main():

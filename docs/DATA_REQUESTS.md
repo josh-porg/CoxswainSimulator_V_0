@@ -1036,6 +1036,8 @@ Filter's (2009) 2000 m wind table (constant power, or not).
 charged (the user's decision, STATUS item 5) turns on the single's total air area, which no source gives by itself.
 
 **Also wanted:** the Southampton calculation of the blade's air drag and early squaring's cost that Kleshnev reports
-(RBN 2006/04, 2009/12; possibly M. Findlay's EngD work): its method and coefficients, for §303's comparison.
+(RBN 2006/04, 2009/12; possibly M. Findlay's EngD work): its method and coefficients, for §303–304's comparison
+(asked of Kleshnev, draft 2026-12-09). And classical low-aspect-ratio plate data from 30° to 90° (Winter 1936, NACA
+TM 798; Flachsbart): Mueller & Torres and Ortiz et al. differ by 1.6–2 × at AR ≤ 1 past stall (§304).
 (Mueller & Torres's report: received 2026-12-09, §303.)
 

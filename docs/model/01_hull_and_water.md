@@ -203,21 +203,39 @@ profile, minus the hull's motion and the oar's swing about the pin.
   0.01–0.05 m/s. `coxswain/hydro/bemt.py` is checked to round-off against the hover, climb, actuator-disc,
   forward-flight and hover-rotor closed forms, and within 6 % against Knight & Hefner's measured rotors (§302).
 - **The blade:** a flat plate swinging about the pin, in 9 spanwise strips. Each strip carries a normal force at its
-  own incidence and the aspect ratio its in-plane flow sees: Ortiz et al.'s measured curves from 25°, Torres &
-  Mueller's potential-plus-vortex-lift law below. Feathered, the plate still lifts whenever the flow tips through it
-  (the feather turning, the oar rising, heave, wind), and its zero-lift drag is their measured C_D0 0.015. The water
-  blade's law does not carry over: in air at these Reynolds numbers the plate is stalled by 25°.
+  own incidence and the aspect ratio its in-plane flow sees. Torres & Mueller's potential-plus-vortex-lift law holds
+  up to their α_m (13–35°). Past it come their own measurements through stall (C_L cos α + C_D sin α, read from their
+  report to 40–47.5°), then a 10° hand-over to Ortiz et al.'s curve to face-on (§304). The two laboratories differ
+  by 1.6–2 × past stall at AR ≤ 1. Ortiz et al. from 25° is the bracket; it moves the load by under 4 %. Feathered,
+  the plate still lifts whenever the flow tips through it (the feather turning, the oar rising, heave, wind), and its
+  zero-lift drag is their measured C_D0 0.015. The water blade's law does not carry over: in air at these Reynolds
+  numbers the plate stalls by 13–35°.
 - **The centre of pressure is not assumed.** Spanwise it follows from the strips (Rossby number r/c ≈ 10 justifies
   translating-plate coefficients per strip): 15 mm outboard of the blade centre mid-recovery. Chordwise, Ortiz et
   al.'s measured 0–0.1 chord moves the arm by under 1 %.
 - **Timing:** the feather from Sabatini & Genovese's gyroscope, the height from Kleshnev's recovery profile. The swing
   and pitch are quasi-steady to mildly unsteady (k 0.03–0.10); the rotational term and the water's proximity are
-  brackets.
+  brackets. On a measured stroke, the recovery is the blade's time out of the water from its own vertical angle. The
+  handle force rises about 0.2 s before the catch as the sensor turns with the squaring blade, so a force threshold
+  ends the recovery 12.5° early (§304).
 
-On [BR24]'s stroke the two oars carry 3.06 N, **0.57 of the lump**, 85 % of it on the recovery. They are symmetric
+On [BR24]'s stroke the two oars carry 2.55 N, **0.47 of the lump**, 85 % of it on the recovery. They are symmetric
 between sides, so a head or tail wind has no spurious yaw. Charged in the excess convention, they change nothing in a
-calm (rung 2 identical to the adopted run, §303). Squaring the blade early costs 1.06 % of speed when square
-throughout, 0.27–0.44 of Kleshnev's chart for an eight from a Southampton calculation of unknown method (§303).
+calm (rung 2 identical to the adopted run, §303).
+
+Early squaring is the one direct test of the square-versus-feathered contrast (§303–304; Figure 1.2, lower right). On
+an approximate eight (the single's stroke rescaled to 40 spm, a sweep arc and Kleshnev's peak speed), squaring the
+whole recovery costs 2.2 % of speed. That is 0.58 of Kleshnev's chart, a Southampton calculation of unknown method.
+The model gives 0.4 of his 1.5 s per 10° of early squaring, and reproduces his doubling in a 5 m/s headwind. The
+single gives about half the eight's cost: the class is most of the gap §303 found.
+
+![The oar in air against measurements and theory](../figures/oar_air_verification.png)
+
+*Figure 1.2.* The oar in air against measurements and theory.
+- Top: the plate's normal coefficient at the blade's two aspect ratios. The model (solid), the Ortiz bracket (dashed),
+  Torres & Mueller's fitted law (dotted), Mueller & Torres's measurements (dots) and Ortiz et al.'s (squares).
+- Lower left: BEMT against Knight & Hefner's and Caradonna & Tung's measured hovering rotors.
+- Lower right: early squaring's speed loss against Kleshnev's chart, single and eight.
 
 **Only the air beyond still air is charged** (`AeroModel.excess_loads`). The design premise is that hull
 coefficients fitted to measured totals already contain the still-air share; adding the full air load counted it
@@ -308,7 +326,7 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
   failure signed off or a sourced single-scull air area.
 - **The oars' one-sided air lump** in a head or tail wind (§1.7, A6): removed when the oars are in strips (§301);
   the lump remains where the switch is off.
-- **The oars' own air load** (§300–302): modelled oar by oar (`oar_air`, off), 0.57 of the lump's share on [BR24]'s
+- **The oars' own air load** (§300–302): modelled oar by oar (`oar_air`, off), 0.47 of the lump's share on [BR24]'s
   stroke. Not adopted: with still air charged [CR06] still fails D1 (−5.2 %) and D5. What decides still air is the
   single's total air area (H67), for which a measured single-scull wind effect or a rower's body drag area is wanted
   (DATA_REQUESTS #22).
@@ -346,3 +364,5 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 | §300 | [K13] traced to Filter's static wind tunnel; the oars' own air load sized on a measured stroke: half the static share, a recovery load | superseded in its model by §301 |
 | §301 | Each oar's air load in strips: shaft blade elements, the blade a plate swinging about the pin, measured low-AR coefficients and feather timing; Filter's table makes 13 % a class average | **current**; option `oar_air`, off |
 | §302 | BEMT module: Glauert's momentum inflow and a hover-rotor solver, validated to round-off on closed forms and on Knight & Hefner's rotors | **current** |
+| §303 | the air-drag literature: Mueller & Torres's report, Kleshnev's squaring chart, the class spreads | numbers superseded by §304 |
+| §304 | the plate past stall from Mueller & Torres's measurements; the recovery from the blade's height; early squaring on an eight, 0.58 of Kleshnev's chart; the verification figure | **current** |

@@ -18420,3 +18420,108 @@ practice. H67 stays open with this against it; DATA_REQUESTS #22 is unchanged.
 ### The confirming run (§302)
 Rung 2 with `--oar-air` and no still air (`rung2_oarair_v2.log`): [CR06] 4.155 m/s, [BR24] 4.753 m/s, every
 reported quantity identical to §291's to the last digit. In a calm the oars in strips leave the ladder unchanged.
+
+## 304. The blade past stall from Mueller & Torres's measurements; the recovery clock corrected; early squaring on an eight (2026-12-09)
+
+On the user's direction: use the measured data around the plate's stall (13–40°) to join the small-angle law to the
+high-angle data, test the squaring cost on an eight, and plot the models against the measurements and theories.
+
+### The plate past stall
+**Data.** Mueller & Torres's report (§303), Fig. A.41 (C_L) and A.42 (C_D) against α, rectangular thin plates at
+Re 10⁵, AR 0.5–2, read from the scan at 600 dpi at 2.5° steps to ±0.03 in C_L and ±0.04 in C_D
+(`data/literature/mueller_torres_rect_re1e5.csv`, `coxswain.hydro.oar_air.MUELLER_TORRES_STALL`). Past stall AR 1.5,
+1.75 and 2.0 coincide within the reading error (C_L ≈ 0.80 from 21° to 40°), so they are one set. AR ≤ 1 were measured
+to 47.5°, AR ≥ 1.25 to 40°.
+
+**Checks on the reading.**
+- Below each AR's α_m, the readings' C_N = C_L cos α + C_D sin α reproduces Torres & Mueller's fitted law within 3–8 %
+  (their fit to the same data).
+- The resultant is not exactly normal to the plate. The chordwise force C_D cos α − C_L sin α is 0.03 at 15° and
+  0.10–0.16 past stall, against the zero-lift 0.015 the model carries in the plate's plane. It is recorded, not
+  modelled: about 5–10 % of the normal force, along the plate.
+
+**The two laboratories past stall.** For AR ≤ 1 at 30–45°, Mueller & Torres's normal force is **1.6–2.0 × Ortiz et
+al.'s** (AR 0.5 at 45°: 2.0 against 0.98). For AR 1.5–2 it is 30 % above at 25° (0.93 against 0.70) and within
+10 % by 40° (1.13 against 1.04). §301's "20–25 % at the join" understated the disagreement at low AR. Classical
+low-AR plate data (Winter 1936, NACA TM 798; Flachsbart) would decide it; they are wanted (DATA_REQUESTS #22).
+
+**The join (`plate_cn`, `stall="measured"`, the default):**
+1. Below α_m: Torres & Mueller's law, unchanged.
+2. From α_m to their last measured angle: their measured C_N, linear in AR between the sets and held outside 0.5–1.5.
+   It is shifted by the law's misfit at α_m, with the shift fading linearly to zero at the last angle, so the curve is
+   continuous and exact at the last measured point.
+3. A straight hand-over to Ortiz et al.'s curve over the next 10°, then Ortiz to face-on.
+
+The old join (Ortiz from 25°) is kept as the bracket `stall="ortiz"`. Tests: the law exact below α_m at every AR; the
+measured value exact at the last angle; continuity at α_m, at the last angle and at the hand-over; the code's table
+equal to the CSV; the two laboratories' ratios as stated.
+
+**Effect.** It is small on the oar, because the low-AR, 30–50° region carries little of the blade's load:
+- [BR24] central: 2.55 N against 2.46 N with the bracket (the blade 0.60 against 0.51).
+- Squaring throughout, extra load: 3.24 against 3.11 N on the single, 33.9 against 33.0 N on the eight.
+
+### The recovery clock corrected
+Every oar-air study (§300–303) took the drive as the handle force above 5 % of its peak. The force channel rises
+before the catch because the sensor turns with the squaring blade (Kleshnev, personal communication 2026-11-22). So
+the "recovery" ended at sample 9, 12.5° of oar travel and 0.22 s before the blade's centre reached the water (sample
+16; vertical angle 0, BioRow convention). For those 0.22 s the square blade was treated as in the water.
+
+The recovery is now each oar's time with its blade centre above the water, from that oar's own vertical angle
+(`oar_air_strips.oar_clocks`). The feather schedule runs over this recovery (60 % of the cycle, against 44 %).
+[BR24]'s numbers (§301) become:
+
+| | §301 (force clock) | now (blade height) |
+|---|---|---|
+| central, both oars | 3.06 N (shaft 1.95, blade 1.11) | **2.55 N** (shaft 1.95, blade 0.60) |
+| square throughout / feathered throughout | 5.00 / 2.03 N | 5.27 / 2.03 N |
+| strips / lump | 0.57 | **0.47** |
+| 5 m/s head / tail wind, change | −3.68 / +2.01 N | −3.55 / +1.86 N |
+| blade past 45° (Gravenhorst 0.599) | — | 0.658 of the recovery |
+| centre of pressure (mid / early / late) | 1.800 / 1.787 / 1.798 m | 1.800 / 1.790 / 1.795 m |
+
+The central load falls because the squaring now happens near the catch, where the swing is slow, not mid-recovery.
+The simulator's own `oar_air` is unaffected: it reads the blade's state from the simulation, not from a force
+threshold. Filter's table, rerun: still air with the oars in strips is 8.08 N (9.6 % of the water drag, was 8.59 N), the oars 2.62 N against the lump's 5.46 N; rms against Filter along the course 30.6 s (was 30.5 s; the lump's 23.8 and 13.4 s unchanged).
+
+### Early squaring on a single and on an eight (`research/aero/squaring_loss_check.py`)
+**The eight (approximate; no eight's stroke is held).** [BR24]'s measured stroke rescaled:
+- 40 spm, Kleshnev's example rate;
+- the horizontal angle mapped onto a sweep arc of −55 to +35°;
+- the speed curve's shape scaled about 6.1 m/s, so its peak is Kleshnev's 7.03 m/s (SD/mean 10.5 %, inside his
+  8–15 %);
+- the catalogue eight's rig and sweep oar (0.110 m² blade, pins 0.85 m out and 0.38 m up), four oars a side in step,
+  no shielding between oars.
+
+Its recovery swing peaks at 7.5 m/s at the blade centre and 3.2 m/s at the handle, 9–11 % above Kleshnev's 6.88 and
+2.92 m/s. Water drag is the simulator's own hull model, for both boats: 441.6 N for the eight and 72.3 N for the
+single, the single in place of §303's 81.6 N from Filter. Hull and crew in still air are Filter's half of 13 %.
+
+| square over the last … of the recovery | 20 % | 40 % | 60 % | 80 % | 100 % |
+|---|---|---|---|---|---|
+| Kleshnev's chart | 0.5 % | 1.4 | 2.4 | 3.3 | 3.8 % (15 s) |
+| eight, model, calm | 0.14 % | 0.72 | 1.58 | 2.07 | **2.20 %** (7.2 s) |
+| eight, 5 m/s headwind | 0.29 % | 1.02 | 2.08 | 2.72 | 2.96 % |
+| single [BR24], calm | 0.06 % | 0.37 | 0.92 | 1.24 | 1.33 % (5.7 s) |
+| eight, Ortiz bracket, calm | 0.10 % | 0.68 | 1.55 | 2.04 | 2.15 % |
+
+Per 10° of early squaring before the catch (Kleshnev RBN 2006/04: 1.5 s calm, 3 s in a 5 m/s headwind):
+
+| squared from … before the catch | 10° | 20° | 30° |
+|---|---|---|---|
+| eight, calm | 0.6 s | 1.3 s | 1.9 s |
+| eight, 5 m/s headwind | 1.2 s | 2.1 s | 2.8 s |
+
+**Reading.**
+- **On the eight the model gives 0.28–0.66 of the chart (0.58 squared throughout) and 0.4 of his per-10° figure.**
+  The class accounts for most of §303's gap: the single gives 0.12–0.38.
+- **The headwind factor per 10° is 2.0, as Kleshnev's 2006/04 (×2).** His 2009/12 "10 s calm, up to 30 s headwind"
+  (×3) disagrees with his own 2006 figure. The model's ×1.3 from mid-recovery is the same physics over a longer arc.
+- **The shape differs at small q.** The model's last 20 % of the recovery is the oar's slow approach to the catch,
+  where a square blade meets little air. The chart rises from the start, as a calculation at a constant blade speed
+  would; Kleshnev quotes "nearly 15 m/s".
+- **What remains,** a factor of about 1.7 squared throughout, is not resolvable without the Southampton method.
+
+### Verification figure
+`docs/figures/oar_air_verification.png` (`model_figures.py --only air`): the plate's C_N at AR 0.5 and 2 (model,
+bracket, Torres & Mueller's law, both laboratories' data); BEMT against Knight & Hefner's and Caradonna & Tung's
+measured rotors; the squaring cost against Kleshnev's chart.

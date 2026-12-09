@@ -21,6 +21,7 @@ accuracy. Where a value was read off a figure rather than a table, the file says
 | `pitto2024_trunk_inclination.csv` | the same paper, Fig. 2 middle column — mean T6, L2 and pelvis inclination from vertical through the stroke, on the split clock; digitised. The T6 course is the trunk's segment clock (`coxswain/crew/body_options.SegmentClock.pitto2024_trunk`) | §211 |
 | `filter2009_wind_2000m.csv` | Filter (2009) *The System Crew – Boat*, p. 19 — change of 2000 m times (s) for 1x, 2−, 4−, 8+ in head, tail and cross winds of 1–6 m/s at 0/30/60/90°; typed from the printed table, two printed anomalies flagged in the header | §301 |
 | `knight_hefner1937_hover.csv` | Knight & Hefner (1937) NACA TN 626, Tables I-II — model rotors' static thrust against collective (2 and 3 blades); their C_T is twice the modern one | BEMT validation (`tests/unit/test_bemt.py`, SOURCES §302) |
+| `mueller_torres_rect_re1e5.csv` | Mueller & Torres, Univ. Notre Dame / NRL report (N00173-98-C-2025), Fig. A.41–A.42 — C_L and C_D of thin rectangular plates, AR 0.5–2, Re 1e5, through stall to 40–47.5°, read at 2.5° steps (±0.03 / ±0.04) | the oar blade past stall, `oar_air.MUELLER_TORRES_STALL` (§304) |
 | `caradonna_tung1981_hover.csv` | Caradonna & Tung (1981) NASA TM 81232 — two-bladed hover rotor, C_T at 5/8/12 deg collective | BEMT's known overprediction on a strong-wake rotor (SOURCES §302) |
 
 Not here, deliberately:

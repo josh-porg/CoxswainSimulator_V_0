@@ -48,8 +48,10 @@ measured free-stream curve (:data:`ORTIZ_CN`), read at the aspect ratio the in-p
 (square, the flow's in-plane part runs along the shaft) it is the blade's width, ``AR = A/L^2 ~ 0.4`` -- the two
 curves they measured, interpolated in log AR between. Below 25 deg it is Torres & Mueller's measured law for thin
 rectangular plates of AR 0.5-2 at Re 7e4-1e5 (2004, AIAA J. 42:865; their fits tabulated by Ortiz et al., Table 1),
-``C_L = sin a cos a (K_p cos a + pi sin a)`` -- potential lift and the side edges' vortex lift -- as a normal force,
-joined to Ortiz et al.'s 25-degree value past their stall angle (:func:`plate_cn`). Helmbold's slope is within 10 %
+``C_L = sin a cos a (K_p cos a + pi sin a)`` -- potential lift and the side edges' vortex lift -- as a normal force;
+past their ``alpha_m`` (13-35 deg) their own measurements through stall (Mueller & Torres's report, Fig. A.41/A.42,
+``C_L cos a + C_D sin a``) to their last angle, 40-47.5 deg, handed over to Ortiz et al.'s curve within 10 degrees
+(:func:`plate_cn`; Ortiz et al. from 25 deg is the bracket). Helmbold's slope is within 10 %
 of their measured ``K_p``. With the force normal to the plate (no leading-edge suction) the drag due to lift is
 ``C_L tan(alpha)``, which reproduces their measured ``K C_L^2`` within 20 % at every AR (3 % at AR 2).
 
@@ -112,7 +114,7 @@ from .bemt import momentum_inflow
 from .wind import AIR_DENSITY, ANEMOMETER_HEIGHT, WATER_ROUGHNESS
 
 __all__ = ["OarAirModel", "feather_angle", "vertical_angle", "recovery_fractions", "plate_cn", "cylinder_cd",
-           "ORTIZ_CN", "TORRES_MUELLER", "EDGE_CD0", "CYLINDER_CD", "AIR_VISCOSITY"]
+           "ORTIZ_CN", "TORRES_MUELLER", "MUELLER_TORRES_STALL", "EDGE_CD0", "CYLINDER_CD", "AIR_VISCOSITY"]
 
 #: Kinematic viscosity of air at 15 C, m^2/s.
 AIR_VISCOSITY = 1.48e-5
@@ -137,6 +139,32 @@ ORTIZ_CN = {
 TORRES_MUELLER = ((0.5, 35.0, 0.831, 0.67), (0.75, 33.0, 1.26, 0.565), (1.0, 28.0, 1.59, 0.53),
                   (1.25, 20.0, 1.85, 0.483), (1.5, 15.0, 2.10, 0.417), (1.75, 14.0, 2.35, 0.409),
                   (2.0, 13.0, 2.59, 0.374))
+
+#: Mueller & Torres's report (Univ. Notre Dame, NRL contract N00173-98-C-2025) Fig. A.41/A.42: the same thin
+#: rectangular plates at Re 1e5 through and past stall, read at 2.5-degree steps to +-0.03 in C_L and +-0.04 in C_D
+#: (data/literature/mueller_torres_rect_re1e5.csv). ``{AR: ((alpha_deg...), (C_L...), (C_D...))}``; past stall AR 1.5,
+#: 1.75 and 2.0 coincide within the reading error, so one set (key 1.5) serves AR >= 1.5. AR <= 1 were measured to
+#: 47.5 deg, AR >= 1.25 to 40 deg.
+MUELLER_TORRES_STALL = {
+    0.5: ((15.0, 17.5, 20.0, 22.5, 25.0, 27.5, 30.0, 32.5, 35.0, 37.5, 40.0, 42.5, 45.0, 47.5),
+          (0.385, 0.48, 0.585, 0.69, 0.80, 0.90, 0.99, 1.075, 1.15, 1.21, 1.22, 1.25, 1.33, 1.20),
+          (0.13, 0.18, 0.25, 0.33, 0.43, 0.55, 0.665, 0.80, 0.93, 1.05, 1.16, 1.30, 1.52, 1.52)),
+    0.75: ((15.0, 17.5, 20.0, 22.5, 25.0, 27.5, 30.0, 32.5, 35.0, 37.5, 40.0, 42.5, 45.0, 47.5),
+           (0.49, 0.60, 0.725, 0.84, 0.95, 1.05, 1.13, 1.215, 1.27, 1.29, 1.25, 1.20, 1.13, 0.89),
+           (0.165, 0.23, 0.315, 0.41, 0.515, 0.645, 0.775, 0.91, 1.05, 1.18, 1.26, 1.31, 1.35, 1.17)),
+    1.0: ((15.0, 17.5, 20.0, 22.5, 25.0, 27.5, 30.0, 32.5, 35.0, 37.5, 40.0, 42.5, 45.0, 47.5),
+          (0.60, 0.745, 0.87, 0.975, 1.06, 1.135, 1.21, 1.255, 1.27, 1.05, 0.96, 0.925, 0.86, 0.81),
+          (0.21, 0.29, 0.39, 0.48, 0.595, 0.72, 0.855, 0.96, 1.09, 0.98, 0.98, 1.025, 1.04, 1.045)),
+    1.25: ((15.0, 17.5, 20.0, 22.5, 25.0, 27.5, 30.0, 32.5, 35.0, 37.5, 40.0),
+           (0.66, 0.79, 0.92, 0.935, 0.82, 0.84, 0.86, 0.875, 0.885, 0.895, 0.90),
+           (0.25, 0.32, 0.40, 0.47, 0.50, 0.55, 0.63, 0.69, 0.765, 0.84, 0.915)),
+    1.5: ((12.5, 15.0, 17.5, 20.0, 22.5, 25.0, 27.5, 30.0, 32.5, 35.0, 37.5, 40.0),
+          (0.63, 0.74, 0.82, 0.84, 0.80, 0.795, 0.80, 0.80, 0.805, 0.80, 0.795, 0.78),
+          (0.18, 0.255, 0.33, 0.405, 0.45, 0.485, 0.54, 0.59, 0.635, 0.70, 0.76, 0.825)),
+}
+
+#: Width of the hand-over from the last measured angle of :data:`MUELLER_TORRES_STALL` to Ortiz et al.'s curve, deg.
+STALL_HANDOVER = 10.0
 
 #: Their zero-lift drag of the thin plates, "typical values" 0.015 (Ortiz et al. 2015, p. 2439): taken at Re 1e5
 #: and split into laminar friction on both faces (Blasius) and the rest, the edges' pressure drag.
@@ -175,10 +203,39 @@ def _torres_mueller(aspect):
     return a_m, k_p
 
 
-def plate_cn(alpha, aspect):
+def _stall_data(deg, aspect):
+    """Mueller & Torres's measured normal coefficient ``C_L cos a + C_D sin a`` (:data:`MUELLER_TORRES_STALL`) at
+    ``deg``, linear in AR between their row sets (held outside 0.5-1.5) and held past each set's last angle; and the
+    last measured angle at that AR. Arrays of one shape."""
+    keys = sorted(MUELLER_TORRES_STALL)
+    ars = np.array(keys)
+    curves = []
+    for k in keys:
+        a, cl, cd = (np.array(c) for c in MUELLER_TORRES_STALL[k])
+        r = np.radians(a)
+        curves.append(np.interp(deg, a, cl * np.cos(r) + cd * np.sin(r)))
+    vals = np.stack(curves)
+    x = np.clip(aspect, ars[0], ars[-1])
+    i = np.clip(np.searchsorted(ars, x, side="right") - 1, 0, len(ars) - 2)
+    t = (x - ars[i]) / (ars[i + 1] - ars[i])
+    take = lambda j: np.take_along_axis(vals, j[None], axis=0)[0]  # noqa: E731
+    ends = np.array([MUELLER_TORRES_STALL[k][0][-1] for k in keys])
+    return (1.0 - t) * take(i) + t * take(i + 1), np.interp(x, ars, ends)
+
+
+def plate_cn(alpha, aspect, stall="measured"):
     """Normal-force coefficient of a thin plate at incidence ``alpha`` (rad, 0..pi/2) and aspect ratio ``aspect``.
 
-    From 25 deg up, Ortiz et al.'s measured curves (:data:`ORTIZ_CN`), interpolated in log AR between 0.4 and 2.5 and
+    Up to Torres & Mueller's ``alpha_m`` their fitted law, ``C_N = sin a (K_p cos a + pi sin a)``
+    (:data:`TORRES_MUELLER`). Past it (``stall="measured"``, the default) their own measurements through stall
+    (:data:`MUELLER_TORRES_STALL`, ``C_L cos a + C_D sin a``), shifted by the law's misfit at ``alpha_m`` and the shift
+    fading linearly to nothing at their last measured angle (40-47.5 deg); then a straight hand-over over
+    :data:`STALL_HANDOVER` degrees to Ortiz et al.'s measured curve (:data:`ORTIZ_CN`, log AR between 0.4 and 2.5),
+    which carries on to face-on. The two laboratories disagree past stall at low AR (Mueller & Torres's normal force
+    1.6-2 x Ortiz et al.'s at AR <= 1, 30-45 deg; within ~10 % at AR 1.5-2 by 40 deg): ``stall="ortiz"`` is the
+    bracket, the join used before (Ortiz et al. from 25 deg, described next).
+
+    ``stall="ortiz"``: from 25 deg up, Ortiz et al.'s measured curves (:data:`ORTIZ_CN`), interpolated in log AR between 0.4 and 2.5 and
     held outside. Below, Torres & Mueller's measured law as a normal force, ``C_N = sin a (K_p cos a + pi sin a)``
     (:data:`TORRES_MUELLER`), up to their ``alpha_m``; from ``alpha_m`` (13-35 deg) it joins Ortiz et al.'s 25-degree
     value: linearly where ``alpha_m < 25 deg``, and where ``alpha_m >= 25 deg`` (AR below ~1.1) by scaling the law by
@@ -202,10 +259,25 @@ def plate_cn(alpha, aspect):
     a_s = np.minimum(a_m, a25)
     joined = np.where(alpha <= a_s, law(np.minimum(alpha, a_s)),
                       law(a_s) + (at25 - law(a_s)) * (alpha - a_s) / np.maximum(a25 - a_s, 1e-9))
-    ratio = at25 / law(a25)
-    scaled = law(alpha) * (1.0 + (ratio - 1.0) * (alpha / a25) ** 2)
-    small = np.where(low_stall, joined, scaled)
-    return np.where(deg < 25.0, small, measured)
+    if stall == "ortiz":
+        ratio = at25 / law(a25)
+        scaled = law(alpha) * (1.0 + (ratio - 1.0) * (alpha / a25) ** 2)
+        small = np.where(low_stall, joined, scaled)
+        return np.where(deg < 25.0, small, measured)
+    if stall != "measured":
+        raise ValueError("stall must be 'measured' or 'ortiz', got %r" % (stall,))
+    deg, aspect, a_m, k_p, alpha = np.broadcast_arrays(deg, aspect, a_m, k_p, alpha)
+    deg_m = np.degrees(a_m)
+    data, end = _stall_data(deg, aspect)
+    data_m, _ = _stall_data(deg_m, aspect)
+    data_end, _ = _stall_data(end, aspect)
+    shift = (law(a_m) - data_m) * np.clip((end - deg) / np.maximum(end - deg_m, 1e-9), 0.0, 1.0)
+    hand = end + STALL_HANDOVER
+    or_hand = (1.0 - w) * np.interp(hand, *lo) + w * np.interp(hand, *hi)
+    ramp = data_end + (or_hand - data_end) * (deg - end) / STALL_HANDOVER
+    out = np.where(deg <= deg_m, law(alpha),
+                   np.where(deg <= end, data + shift, np.where(deg < hand, ramp, measured)))
+    return out if out.ndim else float(out)
 
 
 def recovery_fractions(rate_spm):
@@ -287,6 +359,9 @@ class OarAirModel:
     #: The momentum half of BEMT: Glauert's uniform induced velocity over the oar's swept disc (pin to tip),
     #: :func:`~coxswain.hydro.bemt.momentum_inflow`, iterated with the strips.
     induction: bool = True
+    #: Past Torres & Mueller's ``alpha_m``: ``"measured"``, their own data through stall, or ``"ortiz"``, the
+    #: bracket (:func:`plate_cn`).
+    stall: str = "measured"
     density: float = AIR_DENSITY
     viscosity: float = AIR_VISCOSITY
     reference_height: float = ANEMOMETER_HEIGHT
@@ -421,7 +496,7 @@ class OarAirModel:
         sin_b = np.sqrt(np.maximum(1.0 - cos_b * cos_b, 0.0))
         span = self.blade_length * sin_b + self.chord * cos_b
         aspect = span * span / self.blade_area
-        cn = plate_cn(alpha, aspect) * self.near_wall
+        cn = plate_cn(alpha, aspect, self.stall) * self.near_wall
         da = self.blade_area / self.blade_length * dr_blade
         dF = (0.5 * self.density * cn * speed * speed * da * np.sign(w_n))[:, None] * n[None, :]
         # rotational circulation of the pitching plate (Sane & Dickinson 2002), along the normal

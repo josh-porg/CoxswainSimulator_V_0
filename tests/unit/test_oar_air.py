@@ -22,14 +22,42 @@ def test_no_profile_sets_oar_air_yet():
 def test_plate_law_matches_ortiz_face_on_and_torres_mueller_at_small_angles():
     assert plate_cn(np.pi / 2, 2.5) == pytest.approx(1.14)
     assert plate_cn(np.pi / 2, 0.4) == pytest.approx(1.04)
-    # below their stall angle, Torres & Mueller's law as a normal force: potential plus vortex lift
-    a = np.radians(8.0)
-    assert plate_cn(a, 2.0) == pytest.approx(np.sin(a) * (2.59 * np.cos(a) + np.pi * np.sin(a)), rel=1e-9)
-    # AR 1 stalls past 25 deg, so the law is scaled to meet Ortiz et al. there: a few per cent at 8 deg
-    assert plate_cn(a, 1.0) == pytest.approx(np.sin(a) * (1.59 * np.cos(a) + np.pi * np.sin(a)), rel=0.06)
-    # continuous where the law hands over to Ortiz et al.'s measured curves
+    # below their alpha_m, Torres & Mueller's law as a normal force, exactly, at every AR in their table
+    from coxswain.hydro.oar_air import TORRES_MUELLER
+    for ar, am, kp, _k in TORRES_MUELLER:
+        a = np.radians(am - 0.5)
+        assert plate_cn(a, ar) == pytest.approx(np.sin(a) * (kp * np.cos(a) + np.pi * np.sin(a)), rel=1e-12)
+    # the bracket keeps the join used before: continuous where the law hands over to Ortiz et al. at 25 deg
     for ar in (0.5, 1.0, 2.5):
-        assert plate_cn(np.radians(24.999), ar) == pytest.approx(plate_cn(np.radians(25.0), ar), rel=1e-3)
+        assert plate_cn(np.radians(24.999), ar, "ortiz") == pytest.approx(plate_cn(np.radians(25.0), ar, "ortiz"),
+                                                                           rel=1e-3)
+
+
+def test_past_stall_the_plate_follows_mueller_and_torres_measurements_then_ortiz():
+    """Their measured C_L cos a + C_D sin a at their last angle exactly (the misfit shift has faded); continuous at
+    alpha_m, at the last measured angle and at the hand-over; Ortiz et al. beyond; the table is the committed CSV."""
+    import csv
+    import os
+    from coxswain.hydro.oar_air import MUELLER_TORRES_STALL, ORTIZ_CN, STALL_HANDOVER, TORRES_MUELLER
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "data", "literature", "mueller_torres_rect_re1e5.csv")
+    rows = [r for r in csv.reader(open(path)) if r and not r[0].startswith("#")][1:]
+    for ar, (a, cl, cd) in MUELLER_TORRES_STALL.items():
+        mine = [(float(x), float(y), float(z)) for k, x, y, z in rows if float(k) == ar]
+        assert mine == list(zip(a, cl, cd)), ar
+        r = np.radians(a[-1])
+        assert plate_cn(r, ar) == pytest.approx(cl[-1] * np.cos(r) + cd[-1] * np.sin(r), rel=1e-12)
+    am = {ar: m for ar, m, _kp, _k in TORRES_MUELLER}
+    for ar in (0.5, 0.75, 1.0, 1.25, 1.5, 2.0):
+        end = MUELLER_TORRES_STALL[min(ar, 1.5)][0][-1]
+        for knot in (am[ar], end, end + STALL_HANDOVER):
+            lo, hi = plate_cn(np.radians(knot - 1e-6), ar), plate_cn(np.radians(knot + 1e-6), ar)
+            assert lo == pytest.approx(hi, abs=1e-6), (ar, knot)
+    w = np.log(2.0 / 0.4) / np.log(2.5 / 0.4)
+    ortiz = (1 - w) * np.interp(70.0, *ORTIZ_CN[0.4]) + w * np.interp(70.0, *ORTIZ_CN[2.5])
+    assert plate_cn(np.radians(70.0), 2.0) == pytest.approx(ortiz, rel=1e-12)
+    # the two laboratories past stall: within ~10 % at AR 2 by 40 deg, 1.6-2 x apart at AR 0.5
+    assert plate_cn(np.radians(40.0), 2.0) / plate_cn(np.radians(40.0), 2.0, "ortiz") == pytest.approx(1.0, abs=0.1)
+    assert 1.6 < plate_cn(np.radians(40.0), 0.5) / plate_cn(np.radians(40.0), 0.5, "ortiz") < 2.0
 
 
 def test_helmbold_is_torres_muellers_potential_slope():

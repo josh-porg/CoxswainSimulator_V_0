@@ -58,7 +58,17 @@ def recovery_clock(drive):
     return s
 
 
-def run(model, t, c, T, drive, s_rec, rate, wind=0.0, mode="schedule"):
+def oar_clocks(c):
+    """Each oar's recovery clock (:func:`recovery_clock`) from its own blade height: the blade is in the water while
+    its vertical angle is at or below 0 (BioRow: 0 puts the blade's centre at the waterline; +-3 deg its edges).
+
+    Not the handle force: the force channel rises ~0.2 s before the blade reaches the water, as the sensor turns with
+    the squaring blade (Kleshnev, personal communication 2026-11-22), so a force threshold ends the recovery ~12 deg of
+    oar travel before the catch (SOURCES §304)."""
+    return {A: recovery_clock(c[V] <= 0.0) for A, V in (("A1", "V1"), ("A2", "V2"))}
+
+
+def run(model, t, c, T, clocks, rate, wind=0.0, mode="schedule"):
     v = c["Vs"]
     Fx = np.zeros(t.size); Fs = np.zeros(t.size); Fb = np.zeros(t.size)
     r_cp = []
@@ -67,9 +77,9 @@ def run(model, t, c, T, drive, s_rec, rate, wind=0.0, mode="schedule"):
         phi = -np.radians(c[A])                      # BioRow: catch negative; the model: catch positive
         psi = np.radians(c[V])
         phid, psid = ddt(phi, T), ddt(psi, T)
-        Trec = T * (1.0 - drive.mean())
+        Trec = T * float((clocks[A] >= 0).mean())
         for i in range(t.size):
-            s = s_rec[i]
+            s = clocks[A][i]
             if mode == "square":
                 th, thd = 0.0, 0.0
             elif mode == "feathered":
@@ -104,9 +114,8 @@ def blade_cop(model, phi, phid, psi, psid, v, th):
 def main():
     t, c, T = load()
     os.makedirs(OUT, exist_ok=True)
-    H = 0.5 * (c["H1"] + c["H2"])
-    drive = H > 0.05 * H.max()
-    s_rec = recovery_clock(drive)
+    clocks = oar_clocks(c)
+    s_rec = clocks["A1"]
     rate = 60.0 / T
     f_f, f_c = recovery_fractions(rate)
     base = OarAirModel(tip=L_OAR - INBOARD, inboard=INBOARD, blade_area=BLADE_AREA, blade_length=0.45)
@@ -126,8 +135,8 @@ def main():
              ("square_throughout", base, "square"),
              ("feathered_throughout", base, "feathered")]
     for name, model, mode in cases:
-        Fx, Fs, Fb = run(model, t, c, T, drive, s_rec, rate, mode=mode)
-        rec = s_rec >= 0
+        Fx, Fs, Fb = run(model, t, c, T, clocks, rate, mode=mode)
+        rec = (clocks["A1"] >= 0) | (clocks["A2"] >= 0)
         r = dict(mean=float(Fx.mean()), shaft=float(Fs.mean()), blade=float(Fb.mean()),
                  recovery_share=float(Fx[rec].sum() / Fx.sum()), peak=float(Fx.min()))
         res[name] = r
@@ -144,7 +153,7 @@ def main():
         res["cop_" + label.replace(" ", "_")] = cp
     # wind: 5 m/s head and tail at 10 m, the oars' change against still air
     for wind in (5.0, -5.0):
-        Fx, _, _ = run(base, t, c, T, drive, s_rec, rate, wind=wind)
+        Fx, _, _ = run(base, t, c, T, clocks, rate, wind=wind)
         res["wind_%+.0f" % wind] = float(Fx.mean())
         print("  wind %+.0f m/s (headwind +): oars %.2f N, change %+.2f N"
               % (wind, Fx.mean(), Fx.mean() - res["central"]["mean"]))
