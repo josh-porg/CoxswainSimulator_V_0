@@ -18352,3 +18352,71 @@ the oars' load by about 0.2 % (square blade at 5 m/s, `test_oar_air.py`). With t
 
 Rung 2 with the oars in strips and no still air: a confirming run (`rung2_oarair_v2.log`) is set going. A first run
 before the torque fix (§301) read [CR06] 4.130 m/s; by construction it should now reproduce §291's 4.155.
+
+## 303. The air-drag literature the user pointed to: Kleshnev's blade-squaring cost, the boat classes, Mueller & Torres (2026-12-09)
+
+The user supplied Mueller & Torres's report and pointed to the drag literature: the source of the 13 % (with its
+breakdowns by boat class) and Kleshnev's.
+
+### Sources added
+- **Mueller & Torres**, *Aerodynamics of Low Aspect Ratio Wings at Low Reynolds Numbers with Applications to Micro
+  Air Vehicle Design and Optimization*, Univ. Notre Dame final report, NRL contract N00173-98-C-2025
+  (`data/local/literature/mueller_torres_low_ar_wings/`, supplied by the user). Thin plates (t/c 1.96 %, 5:1
+  elliptical edges), four planforms, AR 0.5–2, Re 7 × 10⁴ to 2 × 10⁵.
+  - Fig. A.41–A.42, rectangular plates at Re 10⁵: C_D at zero incidence ≈ 0.02 at every AR, as §301's C_D0 0.015
+    (+ the friction rise at the blade's lower Re).
+  - §3.4: the Reynolds number's effect is within the data's uncertainty except near stall.
+  - At 25° their rectangular plates give C_N ≈ 0.87–0.89 (AR 0.5 and 2), where Ortiz et al. measured 0.66 (AR 0.4)
+    and 0.72 (AR 2.5). **The two data sets differ by 20–25 % at the join** (§301 joins to Ortiz et al.); that is
+    the blade's normal-force uncertainty between 15 and 30°, recorded, not bracketed in the code.
+- **Kleshnev, RBN 2006/04**, *Facts: air drag of the blade during recovery* (`kleshnev_rbn2006_04_blade_air/`).
+  Eight at 40 spm: blade centre ≈ 6.9 m/s from the swing (2.92 m/s at the handle times the gearing) plus 7.0 m/s
+  boat speed, "nearly 15 m/s" relative to the air. The blade's air drag is ≈ 3 % of the total in calm and over 10 %
+  in a 5 m/s headwind. Southampton engineers' calculations: every 10° of early squaring before the catch costs
+  ≈ 1.5 s per 2000 m (3 s in a 5 m/s headwind); squaring at mid-recovery ≈ 5 s.
+- **Kleshnev, RBN 2009/12** ([K13], held): besides Filter's numbers, **a chart of speed loss against the share of
+  the recovery rowed square**, read at 20 % steps: 0 / 0.5 / 1.4 / 2.4 / 3.3 / 3.8 %, squared throughout ≈ 15 s per
+  2000 m; from mid-recovery "up to 10 s" in calm and 30 s in a 5 m/s headwind. And Fig. 3, **the winners' speed
+  spread at World Championships and Olympics 1993–2009 by boat class**: M1x −6.8 / +3.4 % (range 10.2 %), W1x 9.0 %,
+  M8+ −7.3 / +4.1 % (11.4 %), W8+ 14.2 %, all boats 11.9 %.
+- **Kleshnev, RBN 2005/11**, *Relative speeds in the various boat types based on hydrodynamic drag factors*
+  (`kleshnev_rbn2005_11_boat_types/`): water drag factors by class from CFD (M. Findlay, Southampton EngD) and from
+  AIS measurements. Water only; it does not bear on the air share.
+- **Filter (2009)** re-read for the class breakdown: the lecture gives the shares (15 / 35 / 50 %) and the 13 % as
+  averages, and the class dependence only through the p. 19 time table (§301) and the remark that the wind's
+  influence "decreases from 1x to 8+". The p. 20 diagram is the vector sum of the boat's own and the true wind.
+
+### Early squaring: the oar model against Kleshnev's chart (`research/aero/squaring_loss_check.py`)
+[BR24]'s measured single stroke; the blade flat from the release and square over the last q of the recovery
+(instant turns, the chart's idealisation); the extra oar load turned into a speed loss at constant power, total
+resistance ∝ v² (water 81.6 N at 4.64 m/s, hull and crew still air 5.4 N, the oars' own):
+
+| square over the last … of the recovery | 20 % | 40 % | 50 % | 60 % | 80 % | 100 % |
+|---|---|---|---|---|---|---|
+| extra oar load, calm | 0.60 N | 1.51 | 1.95 | 2.30 | 2.73 | 2.90 |
+| speed loss, model, calm | 0.22 % | 0.56 | 0.72 | 0.85 | 1.00 | **1.06 %** (4.6 s) |
+| Kleshnev's chart | 0.5 % | 1.4 | (1.9) | 2.4 | 3.3 | **3.8 %** (15 s) |
+| speed loss, model, 5 m/s headwind | 0.29 % | 0.72 | 0.93 | 1.10 | 1.33 | 1.45 % |
+
+**The model's cost of squaring is 0.27–0.44 of Kleshnev's.** The shapes are alike (half the loss by 40–50 % of the
+recovery squared), and the levels differ:
+- His numbers are an eight's: a blade at ≈ 15 m/s against the single's ≈ 10 m/s. Per rower, an eight's one sweep
+  blade (≈ 0.12 m²) at 15 m/s meets about 1.7 × the air load of a sculler's two 0.078 m² blades at 10 m/s, at a
+  similar water drag per rower (Kleshnev 2005/11's factors). That accounts for about half of the gap.
+- The rest is not resolvable from a newsletter: the Southampton calculation's method and coefficients are not
+  given. A 2-D plate's C_D ≈ 2 in place of the measured low-AR 1.14 would account for it.
+- His headwind figure (30 s against 10 s from mid-recovery, ×3) is not reproduced by any quadratic drag law: in a
+  5 m/s headwind the model's ratio is 1.3. A blade at 15 + 5 m/s against 15 m/s gives 1.8 in force.
+
+Recorded as a comparison between two models, not a validation. The model is not changed.
+
+### The classes: a check on H67
+Filter's time table makes a single's air share two to three times the eight's (§301). Kleshnev's regatta spreads
+do not show it: the single's winners spread 10.2 % (men) and 9.0 % (women) against the eights' 11.4 % and 14.2 %.
+The spreads mix wind with everything else that varies between regattas (water, temperature, entries), so they
+cannot carry the table's 2–3 ×; but they argue against a single being much more wind-sensitive than an eight in
+practice. H67 stays open with this against it; DATA_REQUESTS #22 is unchanged.
+
+### The confirming run (§302)
+Rung 2 with `--oar-air` and no still air (`rung2_oarair_v2.log`): [CR06] 4.155 m/s, [BR24] 4.753 m/s, every
+reported quantity identical to §291's to the last digit. In a calm the oars in strips leave the ladder unchanged.

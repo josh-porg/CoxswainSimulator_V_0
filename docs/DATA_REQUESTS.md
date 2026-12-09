@@ -1035,6 +1035,7 @@ Filter's (2009) 2000 m wind table (constant power, or not).
 `AeroModel.calibrate` gives every boat, and the oars in strips carry less than their 50 % lump. Whether still air is
 charged (the user's decision, STATUS item 5) turns on the single's total air area, which no source gives by itself.
 
-**Also wanted:** Mueller & Torres's NRL report on low-aspect-ratio wings (contract N00173-98-C-2025; typeset.io
-refuses automated downloads): the full small-angle data behind §301's feathered blade.
+**Also wanted:** the Southampton calculation of the blade's air drag and early squaring's cost that Kleshnev reports
+(RBN 2006/04, 2009/12; possibly M. Findlay's EngD work): its method and coefficients, for §303's comparison.
+(Mueller & Torres's report: received 2026-12-09, §303.)
 

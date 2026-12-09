@@ -216,7 +216,8 @@ profile, minus the hull's motion and the oar's swing about the pin.
 
 On [BR24]'s stroke the two oars carry 3.06 N, **0.57 of the lump**, 85 % of it on the recovery. They are symmetric
 between sides, so a head or tail wind has no spurious yaw. Charged in the excess convention, they change nothing in a
-calm.
+calm (rung 2 identical to the adopted run, §303). Squaring the blade early costs 1.06 % of speed when square
+throughout, 0.27–0.44 of Kleshnev's chart for an eight from a Southampton calculation of unknown method (§303).
 
 **Only the air beyond still air is charged** (`AeroModel.excess_loads`). The design premise is that hull
 coefficients fitted to measured totals already contain the still-air share; adding the full air load counted it
