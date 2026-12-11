@@ -18763,4 +18763,4 @@ Filed in `data/local/literature/`, one folder each:
   reached from here, and no published address for him was found. **Open.**
 - Bennema (2023), *Predicting speed: a statistical analysis of biomechanical features in rowing*, Princeton ORFE
   senior thesis (adviser J. Klusowski; restricted in Thesis Central, not available for walk-in reading): an email to
-  the adviser is **drafted, not sent.**
+  the adviser was **sent 2026-12-11**, with the user's approval. An update on the model went to Formaggia the same day.
