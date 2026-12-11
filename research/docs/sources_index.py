@@ -22,7 +22,7 @@ def r(a, b):
 #: topic -> (model-reference chapter or document, sections). A section may sit under more than one topic.
 TOPICS = [
     ("Hull, water and resistance", "model ch. 1; DAMPING",
-     ["1", "5", "6", "35", "37", "54", "62", "66", "69", "110", "142", "166", "168", "176", "288", "289", "291", "297", "298", "300", "301", "302", "303", "304", "305", "306"]),
+     ["1", "5", "6", "35", "37", "54", "62", "66", "69", "110", "142", "166", "168", "176", "288", "289", "291", "297", "298", "300", "301", "302", "303", "304", "305", "306", "307"]),
     ("Oar and blade", "model ch. 2; BLADE_HYDRODYNAMICS_REVIEW",
      ["7", "13", "17", "48", "131", "161", "162", "163", "164", "165", "171", "172", "173"] + r(183, 193)
      + ["196"] + r(198, 201) + r(217, 224) + ["226", "227"] + r(229, 231) + r(235, 238) + r(244, 251)
@@ -42,7 +42,7 @@ TOPICS = [
      ["12", "15", "18", "19", "22", "143", "194", "195", "197"]),
     ("Steering", "model ch. 1 §1.8", ["10", "36", "60", "61", "70", "125", "169"]),
     ("River, courses, bridges and wind", "model ch. 6; SCENERY",
-     ["8", "9", "14", "20", "58", "59", "115", "116", "117", "120", "120a", "121", "135", "136", "300", "301", "302", "303", "304", "305", "306"]),
+     ["8", "9", "14", "20", "58", "59", "115", "116", "117", "120", "120a", "121", "135", "136", "300", "301", "302", "303", "304", "305", "306", "307"]),
     ("Race day: pacing, rules, results and lakes", "RACEDAY",
      ["10b", "63", "65", "67", "68"] + r(71, 108) + ["118", "119"]),
     ("Scenery and the trainer", "SCENERY; TRAINER",
@@ -75,6 +75,7 @@ CORRECTIONS = [
     ("304", "305", "Mueller & Torres re-digitised by marker detection; their AR 1.5-2 set dropped; Winter as the third laboratory"),
     ("301", "306", "H67 not supported: a single's still air from its parts is 8-15 % of its water drag, not Filter's table's 32 %"),
     ("298", "306", "the sourced single-scull air area now exists; it does not rescue [CR06]"),
+    ("301", "307", "Rowing Australia scales Filter's wind corrections to 50 % from its own trialling: a third line against H67"),
 ]
 
 

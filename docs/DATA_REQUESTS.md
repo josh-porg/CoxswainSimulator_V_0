@@ -1028,6 +1028,8 @@ research portal. Drafted 2026-12-07 on the user's request; **sent 2026-12-07 wit
 
 **Update 2026-12-11 (SOURCES §306):** (b) bracketed from the literature: Hoerner's seated man, 0.57 m² (via Coppel 2010 eq. 5.3), and an upright cyclist's body measured at 0.193 m² (Blocken et al. 2013), with in-line sheltering from the same source. The single comes out at 8.4–15.4 % of its water drag, so the still-air decision no longer waits on this request. Still useful: (a), a measured wind effect on a single; a rower's own body measured in rowing posture.
 
+**Update 2026-12-11 (SOURCES §307):** Rowing Australia halves Filter's wind corrections in its trials (Binnie et al. 2023). For (a), the target is Holt et al. (2022, Scand. J. Med. Sci. Sports 32:710, paywalled): its headwind coefficient at known power, from 45 instrumented races. Also wanted: Lazauskas (1997, Adelaide report L9702), the basis of the seated-man figure. His site refuses automated clients and no published address was found, so the user is to supply it. Bennema (2023, Princeton ORFE senior thesis; restricted): a request to the adviser, J. Klusowski (address from his Princeton CV), was drafted 2026-12-11 and awaits the user's approval.
+
 **What.** Any of: (a) a single's speed against a measured wind at known power (GPS, power meter, an anemometer on the
 boat or the bank), so the wind's effect on a single is measured rather than inferred; (b) a wind-tunnel or CFD drag
 area of a seated rower at the recovery and drive postures (bottom-up, not a share of a total); (c) the method behind

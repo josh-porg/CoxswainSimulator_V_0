@@ -18720,3 +18720,47 @@ passes either way (−2.1 % with strips).
   between the two bounds.
 - Sheltering is from two cyclists, not eight bodies.
 - The body's swing relative to the boat is left out, a few per cent of the body's term.
+
+## 307. Filter's wind table is halved in practice; papers received 2026-12-11 (2026-12-11)
+
+### Filter's corrections scaled to 50 % (Binnie et al. 2023)
+Binnie, Astridge, Watts, Goods et al. (2023), *Quantifying on-water performance in rowing: a perspective on current
+challenges and future directions*, Front. Sports Act. Living 5:1101654 (CC BY;
+`data/local/literature/binnie2023_quantifying_onwater/`).
+- Rowing Australia's underage trials (Canberra, May 2022) have weather stations at 0, 300, 800, 1300 and 1800 m,
+  measuring wind just above the water. Times are corrected to calm and 26 °C water.
+- Wind corrections follow Filter (2009), but are **"scaled to 50%" of Filter's values "based on historical
+  trialling of this model."** Water temperature uses Lazauskas's regression (*Rowing Science Notes*, 2012).
+- The trial's winds were mild, 0–2.4 m/s. The mean margin between crews went from −2.60 s raw (99 % CI −5.96 to 0.75)
+  to −0.01 s corrected (−2.23 to 2.22). The sample is small and the distances vary (1500 or 1800 m).
+
+**Bearing on §306 and H67.** A national federation's own trialling halves Filter's wind effect. Halving the ≈ 32 % his
+table asks of a single gives ≈ 16 %, the top of §306's bottom-up 8.4–15.4 %. That is a third independent line against
+H67, after Kleshnev's class spreads (§303) and the bottom-up sum (§306). It is practice, not a published fit, and
+covers crew boats as well as singles.
+
+**Still wanted:** Holt, Siegel, Ball, Hopkins & Aughey (2022), *Prediction of 2000-m on-water rowing performance with
+measures derived from instrumented boats*, Scand. J. Med. Sci. Sports 32(4):710–719 (paywalled). Mean race power,
+stroke rate and headwind predict 2000 m race speed (45 races, Peach PowerLine and GPS). Its headwind coefficient,
+which would be a measured wind effect at known power, was not read. DATA_REQUESTS #22a.
+
+### Papers received (the user's downloads, 2026-12-11)
+Filed in `data/local/literature/`, one folder each:
+
+| folder | paper | bearing |
+|---|---|---|
+| `formaggia2009_ijnmf_published` | Formaggia, Miglio, Mola & Montano, *A model for the dynamics of rowing boats*, IJNMF 61 (2009; online 2008) | [F09], the publisher's copy. R_air is neglected there as "much smaller" than the water's |
+| `cabrera_ruina2006_oar_efficiency` | Cabrera & Ruina, *Propulsive efficiency of rowing oars* (preprint, 2006) | η ≈ 0.84 from [CR06]'s own single-scull data; air on the oars neglected. Her boat drag comes from Lazauskas (1998) eights data scaled to a single, so it is not an independent measure of her total drag |
+| `jones2024_isbs_onwater_delta` | Jones, Bailey, Thomas, White, Rees, Summers & Bezodis, *Developing a new performance measure…*, ISBS 2024 | 340 pairs of 2000 m ergometer and single-scull times (162 athletes, 2006–2022). A mixed model gives on-water time = β₀ + β₁ × ergometer time, with β₁ 0.80 (men) and 0.78 (women) and the year as a random effect for the environment. Bears on the ergometer-to-water gap (TRACKING) and the rowing plan |
+| `baudouin2004_jbiomech_pairs` | Baudouin & Hawkins, *Investigation of biomechanical factors affecting rowing performance*, J. Biomech. 37 (2004) | instrumented pair: power, synchrony and drag contribution per rower; boat speed 5.12 ± 0.24 m/s. Crew interaction, not the single |
+| `mpimis_gikas_mobile_mapping` | Mpimis & Gikas, *Monitoring and evaluation of rowing performance using mobile mapping data* | the precursor of Mpimis et al. (2023, Sensors), already held. Methods only |
+| `jensen2023_pca_step_test` | Jensen, Stellingwerff, Pollock, Wakeling & Klimstra, *Can principal component analysis…*, Mach. Learn. Knowl. Extr. 5 (2023), CC BY | kinematics-to-force PCA in elite rowers during a step test. Technique features |
+| `jaggi2026_erg_ml` | Jaggi & Dandia, *Predicting 2000-meter indoor rowing performance using accessible machine learning models*, J. Appl. Data Sci. 7(2) (2026) | ergometer only; no physics |
+| `eights_physics_essay` | an untitled essay on the physics of eights (c. 2004, after Lazauskas 1997) | qualitative. Notes that each rower shields those behind (§306's sheltering), no numbers |
+
+### Requests (DATA_REQUESTS)
+- Lazauskas (1997), the seated-man figure's basis: his site refuses automated clients, the web archive's copy was not
+  reached from here, and no published address for him was found. **Open.**
+- Bennema (2023), *Predicting speed: a statistical analysis of biomechanical features in rowing*, Princeton ORFE
+  senior thesis (adviser J. Klusowski; restricted in Thesis Central, not available for walk-in reading): an email to
+  the adviser is **drafted, not sent.**
