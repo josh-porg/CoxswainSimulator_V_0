@@ -82,3 +82,10 @@ if __name__ == "__main__":
     print("camera files copied:", k)
     if "--no-commit" not in sys.argv:
         print(commit())
+    try:                                                           # the station history the cloud pull has fetched since (camnet/sync_madis.py)
+        sys.path.insert(0, os.path.join(ROOT, "research", "lakes", "camnet")); import sync_madis
+        print("station history:", sync_madis.sync())
+        if "--no-commit" not in sys.argv:
+            print(sync_madis.commit())
+    except Exception as e:                                         # noqa: BLE001
+        print("station history not synced:", str(e)[:200])

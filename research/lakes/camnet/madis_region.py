@@ -18,7 +18,8 @@ checks rejected or questioned (X, Q, B) are left blank.
   data/local/camnet/madis/stations_meta.json station -> provider, sub-provider, lat, lon, elev_m, first and last hour
 Order: newest first, September-March only, back to --since. Politeness and kill switch as madis_archive.py: one request
 at a time, --gap seconds apart (default 15: the lake's own pull may be running too), a failure waits 60 s, three in a
-row stop the run; a file data/local/camnet/madis/STOP stops it. It resumes from progress.json. Nothing is scheduled.
+row stop the run; a file data/local/camnet/madis/STOP stops it. It resumes from progress.json. Since 2026-12-10 it runs
+in the cloud (madis_cloud.py, the site repository's madis-pull.yml) in --minutes slices; sync_madis.py brings it back.
 """
 import argparse, csv, json, os, re, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -120,7 +121,8 @@ def windows(since, days):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--gap", type=float, default=15.0); ap.add_argument("--days", type=int, default=0)
     ap.add_argument("--since", default="2023-10-01")
-    a = ap.parse_args()
+    ap.add_argument("--minutes", type=float, default=0, help="stop after this long with exit code 3 (the cloud run's slices); 0 = no limit")
+    a = ap.parse_args(); t_start = time.time()
     os.makedirs(OUT, exist_ok=True)
     pp = os.path.join(OUT, "progress.json"); done = set(json.load(open(pp))) if os.path.exists(pp) else set()
     todo = [t for t in windows(datetime.strptime(a.since, "%Y-%m-%d"), a.days) if t.strftime("%Y%m%d_%H%M") not in done]
@@ -129,6 +131,8 @@ def main():
     for t in todo:
         if os.path.exists(STOP):
             log("STOP file found: exiting"); return 1
+        if a.minutes and time.time() - t_start > a.minutes * 60:
+            log("%g minutes used: %d windows this run, %d left" % (a.minutes, n, len(todo) - n)); return 3
         try:
             rows, meta = hourly(query(t)); fails = 0
         except Exception as e:                                       # noqa: BLE001

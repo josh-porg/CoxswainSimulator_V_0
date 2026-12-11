@@ -15,7 +15,8 @@ The archive's hourly netCDF files hold the whole country (~25 MB each), so a box
 Politeness and kill switch (IEM went quiet after a burst, memory iem-request-pacing): one request at a time, --gap
 seconds apart (default 5); a failure waits 60 s; three failures in a row stop the run. Create the file
 data/local/madis/STOP to stop it (checked before every request). It resumes where it stopped (data/local/madis/<lake>/
-progress.json). Nothing is scheduled; it runs only when started.
+progress.json). Nothing is scheduled here; since 2026-12-10 the pull runs in the cloud (camnet/madis_cloud.py, the site
+repository's madis-pull.yml), in --minutes slices, and camnet/sync_madis.py brings the result back.
 Order: newest first. --seasons: October-March only (fog and the autumn-winter wind; default all months).
 --days N: only the last N days (a test). Output: data/local/madis/<lake>/<YYYY-MM>.csv (station, UTC time, provider,
 sub-provider, then each variable and its QC flag), duplicates on window edges dropped. Log: data/local/madis/log.txt.
@@ -73,7 +74,8 @@ def windows(seasons, days):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("lake"); ap.add_argument("--seasons", action="store_true")
     ap.add_argument("--gap", type=float, default=5.0); ap.add_argument("--days", type=int, default=0)
-    a = ap.parse_args()
+    ap.add_argument("--minutes", type=float, default=0, help="stop after this long with exit code 3 (the cloud run's slices); 0 = no limit")
+    a = ap.parse_args(); t_start = time.time()
     os.makedirs(OUT, exist_ok=True)
     pp = os.path.join(OUT, "progress.json"); done = set(json.load(open(pp))) if os.path.exists(pp) else set()
     fp = os.path.join(OUT, "filled.json"); filled = set(json.load(open(fp))) if os.path.exists(fp) else set()
@@ -87,6 +89,9 @@ def main():
         if os.path.exists(STOP):
             json.dump(sorted(done), open(pp, "w")); json.dump(sorted(filled), open(fp, "w"))     # or the windows since the last save are fetched twice
             log("STOP file found: exiting"); return 1
+        if a.minutes and time.time() - t_start > a.minutes * 60:
+            json.dump(sorted(done), open(pp, "w")); json.dump(sorted(filled), open(fp, "w"))
+            log("%g minutes used: %d windows this run, %d left" % (a.minutes, n, len(todo) - n)); return 3
         try:
             rows = query(t - timedelta(hours=2), 59)                 # the window's first hour
             if not fill:
