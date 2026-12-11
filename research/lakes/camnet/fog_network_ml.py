@@ -65,7 +65,8 @@ def load():
         files = sorted(glob.glob(os.path.join(OUT, "airports", sid + "_*.csv.gz")))
         if not files:
             continue
-        a = dict(fog=np.full(nT, NAN), vis=np.full(nT, NAN), T=np.full(nT, NAN), Td=np.full(nT, NAN), w=np.full(nT, NAN), d=np.full(nT, NAN), ceil=np.full(nT, NAN))
+        a = dict(fog=np.full(nT, NAN), vis=np.full(nT, NAN), T=np.full(nT, NAN), Td=np.full(nT, NAN), w=np.full(nT, NAN), d=np.full(nT, NAN), ceil=np.full(nT, NAN),
+                 wet=np.full(nT, NAN), br=np.full(nT, NAN), p=np.full(nT, NAN))
         n = 0
         for p in files:
             for r in csv.DictReader(gzip.open(p, "rt")):
@@ -83,6 +84,8 @@ def load():
                     a["fog"][k] = max(a["fog"][k], float(fg)) if a["fog"][k] == a["fog"][k] else float(fg)
                 if vis == vis:
                     a["vis"][k] = min(a["vis"][k], vis) if a["vis"][k] == a["vis"][k] else vis
+                if vis == vis or wx:
+                    a["wet"][k] = max(np.nan_to_num(a["wet"][k]), float(wet)); a["br"][k] = max(np.nan_to_num(a["br"][k]), float("BR" in wx))
                 for key, col in (("T", "tmpf"), ("Td", "dwpf"), ("w", "sknt"), ("d", "drct")):
                     v = f(r[col])
                     if v == v:
@@ -94,6 +97,15 @@ def load():
                 if r.get("skyc1") not in (None, "M", ""):
                     c = min(c, 12000.0); a["ceil"][k] = min(a["ceil"][k], c) if a["ceil"][k] == a["ceil"][k] else c
                 n += 1
+        for p in sorted(glob.glob(os.path.join(OUT, "airports_pressure", sid + "_*.csv.gz"))):      # altimeter setting, hPa (fetch_metar.py --fields "alti mslp")
+            for r in csv.DictReader(gzip.open(p, "rt")):
+                try:
+                    k = int((datetime.strptime(r["valid"], "%Y-%m-%d %H:%M") - T0).total_seconds() // 3600)
+                except (ValueError, KeyError):
+                    continue
+                v = f(r.get("alti")) * 33.8639
+                if 0 <= k < nT and 900 < v < 1080:
+                    a["p"][k] = v
         if np.nanmean(a["fog"] == a["fog"]) < 0.5 or np.nansum(a["fog"]) < 150:
             print("  %s left out (%d reports, %.0f%% of hours, %d fog hours)" % (sid, n, 100 * np.mean(a["fog"] == a["fog"]), np.nansum(a["fog"])))
             continue
@@ -111,6 +123,34 @@ def node_features(a, hrs_local, doy):
     wx = np.column_stack([np.clip(dpd, 0, 30), dpd - lag(dpd, 1), dpd - lag(dpd, 3), a["T"] - lag(a["T"], 3), np.clip(a["w"], 0, 30)])
     vz = np.column_stack([lv, lv - lag(lv, 1), np.fmin(lv, np.fmin(lag(lv, 1), lag(lv, 2))), lc, lc - lag(lc, 2), (a["ceil"] <= 500).astype(float) + 0 * a["ceil"],
                           lag(a["fog"], 1), np.fmax(lag(a["fog"], 1), np.fmax(lag(a["fog"], 2), lag(a["fog"], 3)))])
+    return wx, vz
+
+
+def _win(x, k, fn):
+    """fn over the last k hours (this one included), NaN-aware."""
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return fn(np.stack([x] + [lag(x, j) for j in range(1, k)]), axis=0)
+
+
+def rich_features(a, tau):
+    """The longer memory a single station offers, as a published benchmark builds it (github.com/AtaSakik/esenboga-fog-nowcasting):
+    returns (weather block: temperature, dew point, humidity, wind, pressure, rain; visibility block: visibility, fog and mist
+    history). Used for the target place only (for every neighbour it would cost ~1 GB). Missing readings are NaN."""
+    n = len(a["T"]); get = lambda k: a.get(k, np.full(n, NAN))                                          # noqa: E731
+    T, Td, w, d, p, wet = a["T"], a["Td"], a["w"], a["d"], get("p"), get("wet")
+    Tc, Tdc = (T - 32) / 1.8, (Td - 32) / 1.8; dpd = T - Td
+    rh = 100 * np.exp(17.625 * Tdc / (243.04 + Tdc)) / np.exp(17.625 * Tc / (243.04 + Tc))
+    u = -w * np.sin(np.radians(d)); v = -w * np.cos(np.radians(d))
+    wx = np.column_stack([T, Td, rh, u, v, (w <= 3).astype(float) + 0 * w, T - lag(T, 1), T - lag(T, 6), Td - lag(Td, 1), Td - lag(Td, 3), Td - lag(Td, 6),
+                          dpd - lag(dpd, 6), w - lag(w, 1), w - lag(w, 3), _win(T, 12, np.nanmax) - T, _win(dpd, 6, np.nanmin), _win(rh, 6, np.nanmax),
+                          _win(w, 3, np.nanmean), _win(w, 6, np.nanmax), p, p - lag(p, 3), p - lag(p, 12), wet, _win(wet, 12, np.nanmean), tau])
+    lv = np.log10(np.clip(get("vis"), 0.06, 10)); fog = get("fog")
+    last = np.maximum.accumulate(np.where(fog == 1, np.arange(n), -1).astype(float))
+    since = np.where(last >= 0, np.minimum(np.arange(n) - last, 72), 72).astype(float)
+    vz = np.column_stack([_win(lv, 3, np.nanmin), _win(lv, 6, np.nanmin), _win(fog, 6, np.nanmean), _win(fog, 24, np.nanmean), since,
+                          _win(get("br"), 6, np.nanmean), lv - lag(lv, 3), lv - lag(lv, 6)])
     return wx, vz
 
 
@@ -181,12 +221,13 @@ def target_rows(C, a, fj, lat0, lon0, el0, others, need_label=True, now=0):
     t_ground = np.where((fall > 20) & (c < 3000), c / fall.clip(1), 48.0)
     phys = np.column_stack([t_sat_lin, brunt[0], brunt[1], brunt[2], tk, eta.min(1), np.exp(-eta / 2).sum(1), np.clip(t_ground, 0, 48), ws,
                             np.nan_to_num((fall > 20) & (c <= 1000)).astype(float)])
-    return dict(k=K, y=y, own_wx=np.column_stack([fwx[K], C["tfe"][K]]), own_vz=fvz[K], nb=nb, summ=summ, phys=phys)
+    rwx, rvz = rich_features(a, tau)
+    return dict(k=K, y=y, own_wx=np.column_stack([fwx[K], C["tfe"][K]]), own_vz=fvz[K], nb=nb, summ=summ, phys=phys, rich_wx=rwx[K], rich_vz=rvz[K])
 
 
 def finish(rows, C):
     D = {k: np.concatenate(v) for k, v in rows.items()}
-    for k in ("own_wx", "own_vz", "summ", "phys"):
+    for k in ("own_wx", "own_vz", "summ", "phys", "rich_wx", "rich_vz"):
         D[k] = D[k].astype(np.float32)
     D["t"] = C["t_utc"][D["k"]]; D["month"] = C["month"][D["k"]]; D["hour"] = C["hrs"][D["k"]].astype(int)
     return D

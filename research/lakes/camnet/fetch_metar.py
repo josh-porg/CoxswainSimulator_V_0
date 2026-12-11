@@ -17,6 +17,7 @@ FIELDS = "vsby wxcodes tmpf dwpf sknt drct skyc1 skyl1 skyc2 skyl2 skyc3 skyl3 m
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--stations", required=True); ap.add_argument("--start", type=int, required=True)
     ap.add_argument("--end", type=int, required=True, help="last year included"); ap.add_argument("--out", required=True); ap.add_argument("--chunk", type=int, default=4)
+    ap.add_argument("--fields", default=" ".join(FIELDS), help="IEM field names, space separated (default: the fog studies' set)")
     a = ap.parse_args(); out = os.path.join(ROOT, "data", "local", a.out); os.makedirs(out, exist_ok=True); fails = 0
     for sid in a.stations.split(","):
         for y0 in range(a.start, a.end + 1, a.chunk):
@@ -27,7 +28,7 @@ def main():
                 continue
             url = ("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=%s&%s&year1=%d&month1=1&day1=1&year2=%d&month2=1&day2=1"
                    "&tz=Etc%%2FUTC&format=onlycomma&latlon=no&missing=M&trace=T&direct=no&report_type=3&report_type=4"
-                   % (sid, "&".join("data=" + f for f in FIELDS), y0, y1 + 1))
+                   % (sid, "&".join("data=" + f for f in a.fields.split()), y0, y1 + 1))
             try:
                 with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=600) as r:
                     txt = r.read().decode()
