@@ -18764,3 +18764,54 @@ Filed in `data/local/literature/`, one folder each:
 - Bennema (2023), *Predicting speed: a statistical analysis of biomechanical features in rowing*, Princeton ORFE
   senior thesis (adviser J. Klusowski; restricted in Thesis Central, not available for walk-in reading): an email to
   the adviser was **sent 2026-12-11**, with the user's approval. An update on the model went to Formaggia the same day.
+
+## 308. Kleshnev's squaring figures traced: 2006/04 to Findlay's private figures, 2009/12 to Filter's lecture, which holds no squaring calculation (2026-12-11)
+
+Kleshnev answered the two questions behind §303–304 (his thread, 2026-12-11) and attached two sources:
+- **RBN 2006/04 rests on Findlay's data,** probably from private communication rather than a publication. The paper
+  he attached is Findlay & Turnock (2010), *Mechanics of a rowing stroke: surge speed variations of a single scull*,
+  Proc. IMechE Part P 224:89–100, DOI 10.1243/17543371JSET49
+  (`data/local/literature/findlay2010_kleshnev_supplied/`).
+- **RBN 2009/12 refers to Filter's lecture *The System Crew – Boat*.** The attached copy, a .doc dated "January 2004/
+  modified 2009", is in `data/local/literature/filter2009_system_crew/`, with its 35 embedded figures extracted.
+
+### Findlay & Turnock (2010)
+- A one-degree-of-freedom single-scull velocity prediction program: a seven-segment athlete, a sinusoidal handle force,
+  the no-slip oar, and ITTC 1957 friction with a form factor plus 7 % wave drag.
+- **Air drag is computed per component on its own apparent wind, from Hoerner's data,** with the body segments'
+  velocities in the apparent wind: the same construction as §306. It is charged to the shell through the stretcher.
+- **No air drag figures are reported, and the oars carry none:** "the mass of the oars" is listed as a future
+  improvement, and no blade orientation enters. Its single: 80 kg, 1.82 m, 14 kg boat, 20 spm, air 11.5 °C.
+- The squaring numbers of RBN 2006/04 are therefore not in this paper. Findlay's EngD thesis (Southampton, funded by
+  UK Sport and the British International Rowing Association) and the bumps-race paper (Findlay & Turnock, ISEA 2008:
+  "drag components from the boat, oars and athletes") may hold them. The Southampton repository refuses automated
+  clients, and the browser pane meets a bot check; not pursued.
+
+### Filter's lecture, the .doc copy
+- **Its text and figures match the PDF already held (§300–301).** Its aerodynamic page gives the 13 % of the water
+  drag, the 15 / 35 / 50 % shares, the shaft fairing's 20 %, long hair's +14 %, and the wind table.
+- **No figure or sentence on squaring, feathering or the blade's orientation.** The p. 20 "Diagram of forces of air
+  resistance" is the vector sum of the boat's own and the true wind (§303). The native image of the
+  water-drag curves by class (1x Δ 110 kg to 8+ Δ 870 kg, 3–6 m/s, 15 °C) is at higher resolution than the PDF's
+  page, if those curves are ever wanted.
+
+### What follows for the 2009/12 chart
+Its levels cannot come from Filter's numbers alone. **Filter's shares cap the cost of squaring throughout at
+2.0 %:**
+- Take the whole oars' share, 50 % of 13 % = 6.5 % of the water drag. Suppose all of it is gained by squaring and none
+  is carried feathered.
+- At constant power, v ∝ R^(−1/3), so (1.13 / 1.065)^(1/3) − 1 = 2.0 % speed loss.
+- The chart's 3.8 % needs 11.8 % more resistance, nearly Filter's whole air share.
+
+So the chart's curve is Kleshnev's own construction on Filter's figures. This is an inference: he says only that the
+chart "referred to" the lecture.
+
+**Against the model** (§304, eight squared throughout, calm):
+- the model gives 2.20 %, just above that cap, because its oars in strips carry slightly more than the lump's 6.5 %
+  when square;
+- the chart is 1.7–1.9 × both.
+
+**H66's comparison stands on Filter's share, not on the chart.** The remaining gap to the chart is not a model defect
+that a source shows; it closes no further without Findlay's own figures.
+
+**Requests.** The Southampton question is answered as far as Kleshnev can: Findlay's figures were private, not written up. DATA_REQUESTS: Findlay's EngD thesis, if the user can open it on Southampton's repository.

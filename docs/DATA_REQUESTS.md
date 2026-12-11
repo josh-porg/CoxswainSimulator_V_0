@@ -1041,7 +1041,7 @@ charged (the user's decision, STATUS item 5) turns on the single's total air are
 
 **Also wanted:** the Southampton calculation of the blade's air drag and early squaring's cost that Kleshnev reports
 (RBN 2006/04, 2009/12; possibly M. Findlay's EngD work): its method and coefficients, for §303–304's comparison
-(asked of Kleshnev, **sent 2026-12-10** in his thread, with the user's approval). Classical low-aspect-ratio plate
+(asked of Kleshnev, **sent 2026-12-10** in his thread, with the user's approval). **Answered 2026-12-11** (SOURCES §308): 2006/04 rests on Findlay's figures, probably private communication (Findlay & Turnock 2010, which he attached, has no oar air drag); 2009/12 refers to Filter's lecture, which holds no squaring calculation. Still wanted: Findlay's Southampton EngD thesis or the ISEA 2008 bumps paper (oar air drag in the model); Southampton's repository refuses automated clients, so the user would have to open it. Classical low-aspect-ratio plate
 data: **Winter (1936, NACA TM 798) obtained 2026-12-10** and used as the third laboratory (§305); Flachsbart still
 wanted, and any AR 1.5–2 plate data through stall (Mueller & Torres's markers for these cannot be separated, §305).
 (Mueller & Torres's report: received 2026-12-09, §303.)
