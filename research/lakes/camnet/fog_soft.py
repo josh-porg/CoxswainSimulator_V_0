@@ -5,7 +5,7 @@
 Why (user, 2026-12-10): (1) the diagnosis says the surface cannot tell which saturated hours fog, so add published
 model output for the column and the sky (fetch_column.py); (2) forecast fog that impedes a practice for ten minutes or
 more on a soft scale (impairment.py), not any fog in a point-hour.
-Same samples, inputs and split as net-gbt in fog_network_ml.py (regime B: the place has a weather station only; hours
+Same samples, inputs (inputs.py, without the sky, which part 1 tests) and split as net-gbt in fog_network_ml.py (regime B: the place has a weather station only; hours
 not in fog now; fit to 2024-06, tune 2024-07..2025-06, test 2025-07 on), 2 h lead only.
 
 Column inputs (per airport, the model hour at or before the report, and its change over 3 h): low/mid/high cloud,
@@ -36,38 +36,13 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 CODE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CODE)
 import fog_network_ml as F  # noqa: E402
 import impairment as IM  # noqa: E402
+import inputs as I  # noqa: E402
 import resources as R  # noqa: E402
 import verify as V  # noqa: E402
 
-OUT = F.OUT; COL = os.path.join(OUT, "column"); LEAD = 1                     # index of the 2 h lead
-SKY = ["cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "visibility", "temperature_2m", "dew_point_2m", "wind_speed_10m", "wind_speed_80m", "shortwave_radiation", "precipitation"]
-PROFILE = ["boundary_layer_height"] + ["temperature_%dhPa" % p for p in (975, 950, 925, 850)] + ["relative_humidity_%dhPa" % p for p in (975, 950, 925, 850)] + ["wind_speed_925hPa"]
+OUT = F.OUT; COL = I.COL; LEAD = 1                                          # index of the 2 h lead
+column, column_features = I.column, I.column_features
 EVENT = 0.08
-
-
-def column(ids, nT):
-    """{variable: [stations, hours]} from the fetched model series (NaN where none)."""
-    M = {v: np.full((len(ids), nT), np.nan, np.float32) for v in SKY + PROFILE}
-    for j, sid in enumerate(ids):
-        for p in sorted(glob.glob(os.path.join(COL, sid + "_*.csv.gz"))):
-            rows = list(csv.reader(gzip.open(p, "rt"))); head = [h.split(" (")[0] for h in rows[0]]; ix = {v: head.index(v) for v in M if v in head}
-            k = np.array([int((datetime.strptime(r[0], "%Y-%m-%dT%H:%M") - F.T0).total_seconds() // 3600) for r in rows[1:]]); ok = (k >= 0) & (k < nT)
-            for v, i in ix.items():
-                M[v][j, k[ok]] = np.array([float(r[i]) if r[i] not in ("", "NaN") else np.nan for r in rows[1:]], np.float32)[ok]
-    return M
-
-
-def column_features(M, D, A, ids, which):
-    """Rows of D -> model features at the row's hour and their 3 h change. which: 'sky' or 'column'."""
-    j, k = D["j"], D["k"]; g = lambda v, lag=0: M[v][j, np.clip(k - lag, 0, None)]                    # noqa: E731
-    t2 = g("temperature_2m"); obs_c = np.array([(A[ids[q]]["T"][kk] - 32) / 1.8 for q, kk in zip(j, k)], np.float32)
-    f = [g("cloud_cover_low"), g("cloud_cover_mid"), g("cloud_cover_high"), g("cloud_cover_low") - g("cloud_cover_low", 3), g("cloud_cover_high") - g("cloud_cover_high", 3),
-         np.log10(np.clip(g("visibility"), 50, 50000)), t2 - g("dew_point_2m"), (t2 - g("dew_point_2m")) - (g("temperature_2m", 3) - g("dew_point_2m", 3)),
-         g("wind_speed_10m"), g("wind_speed_80m"), g("shortwave_radiation"), g("precipitation"), obs_c - t2]
-    if which == "column":
-        f += [g("boundary_layer_height"), g("boundary_layer_height") - g("boundary_layer_height", 3)] + [g("temperature_%dhPa" % p) - t2 for p in (975, 950, 925, 850)]
-        f += [g("relative_humidity_%dhPa" % p) for p in (975, 950, 925, 850)] + [g("wind_speed_925hPa")]
-    return np.column_stack(f).astype(np.float32)
 
 
 def report_grid(sid, nT):
@@ -162,14 +137,14 @@ def main():
                     help="soft target from every report (all 13 airports; floor at 1/4 mile at 11) or from the one-minute sensor record (7 airports, no floor; fetch_asos1min.py)")
     a = ap.parse_args(); t00 = time.time(); R.start("fog_soft", need_gb=2.5)
     S, ids, A, nT = F.load(); D, G = F.build(S, ids, A, nT); N = len(D["y"]); y = D["y"][:, LEAD].astype(np.float32); t = D["k"].astype(np.int64)
-    X = np.concatenate([D["own_wx"], D["summ"], D["nb"][:, :F.NEAR].reshape(N, -1)], 1).astype(np.float32); del D["nb"]
+    X = np.concatenate([I.own(D, "B"), I.network(D)], 1); del D["nb"]                                         # net-gbt's default without the sky: the sky is what part 1 tests
     tr = D["t"] < F.TRAIN_END; tu = (D["t"] >= F.TRAIN_END) & (D["t"] < F.TUNE_END); te = D["t"] >= F.TUNE_END
     if a.quick:
         thin = np.arange(N) % 6 == 0; tr &= thin; tu &= thin; te &= thin
     days = (t - 8) // 24; dpd = D["own_wx"][:, 0]; out = dict(samples=dict(fit=int(tr.sum()), tune=int(tu.sum()), test=int(te.sum())))
     print("samples %d: fit %d, tune %d, test %d (%.0f s)" % (N, tr.sum(), tu.sum(), te.sum(), time.time() - t00), flush=True)
     M = column(ids, nT); got = {v: float(np.isfinite(M[v][D["j"], t]).mean()) for v in ("cloud_cover_low", "temperature_925hPa")}
-    sig = dict(samples=N, fit=int(tr.sum()), test=int(te.sum()), last_hour=int(t.max()), quick=a.quick)
+    sig = dict(samples=N, fit=int(tr.sum()), test=int(te.sum()), last_hour=int(t.max()), quick=a.quick, inputs=I.VERSION)
     cp = R.Checkpoint("fog_soft_column", dict(sig, column_files=len(glob.glob(os.path.join(COL, "*.csv.gz")))))      # pieces that use the column: redone when more of it has arrived
     tsig = dict(sig, truth=a.truth, sensor_files=len(glob.glob(os.path.join(SENSOR, "*.csv.gz"))) if a.truth == "sensor" else 0, steps=IM.STEPS, m14=IM.M14, sharp=IM.SHARP, window=IM.WINDOW_MIN)
     cps = R.Checkpoint("fog_soft_target", tsig)                                                                   # pieces that depend on the target (truth and impairment scale)
@@ -191,7 +166,7 @@ def main():
         keep = f | u | e; t0 = time.time()
         pb = np.zeros(N, np.float32); pb[keep] = cp.get("bin/%s/net" % which, lambda: clf(X[f], y[f]).predict_proba(X[keep])[:, 1].astype(np.float32))
         XC = np.concatenate([X, C], 1); pc = np.zeros(N, np.float32); pc[keep] = cp.get("bin/%s/net+%s" % (which, which), lambda: clf(XC[f], y[f]).predict_proba(XC[keep])[:, 1].astype(np.float32))
-        po = np.zeros(N, np.float32); po[keep] = cp.get("bin/%s/only" % which, lambda: clf(np.concatenate([D["own_wx"], C], 1)[f], y[f]).predict_proba(np.concatenate([D["own_wx"], C], 1)[keep])[:, 1].astype(np.float32))
+        po = np.zeros(N, np.float32); po[keep] = cp.get("bin/%s/only" % which, lambda: clf(np.concatenate([I.own(D, "B"), C], 1)[f], y[f]).predict_proba(np.concatenate([I.own(D, "B"), C], 1)[keep])[:, 1].astype(np.float32))
         sat = e & (dpd <= 1); ye, de = y[e], days[e]; r = dict(fit_rows=int(f.sum()), fit_from=str(D["t"][f].min())[:10], test_rows=int(e.sum()), features=int(C.shape[1]), inputs_dropped_as_empty=dropped)
         r["net"] = score(pb, e, u); r["net+" + which] = score(pc, e, u); r["own weather + %s, no network" % which] = score(po, e, u)
         r["saturated hours"] = {"net": score(pb, sat), "net+" + which: score(pc, sat)}

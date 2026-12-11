@@ -13,7 +13,8 @@ One request per airport and season, saved as data/local/camnet/column/<airport>_
 asked for again (the current season is refetched when older than a day). Rerun to resume.
 Politeness: one request at a time, --gap seconds apart (default 40: the free tier counts a request by its days and
 variables, about 40 units each here, against 5,000 an hour and 10,000 a day); a refusal waits 5 minutes; three in a row
-stop the run. Kill switch: a file data/local/camnet/column/STOP. Only the airports' coordinates are sent.
+stop the run. Kill switch: a file data/local/camnet/column/STOP. Only the airports' coordinates are sent, and those of
+any --point (the lake: --point LAKE:47.6607:-122.1057, a public place, for lake_apply.py).
 Caution for forecasting: a model hour is known about an hour (HRRR) to a few hours (GFS) after its run starts, so a
 forecast made at hour t may use the column only up to about t-1; fog_soft.py lags it by an hour.
 """
@@ -39,9 +40,12 @@ def seasons(since):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--gap", type=float, default=40.0); ap.add_argument("--since", type=int, default=2018)
     ap.add_argument("--model", default="gfs_seamless")
+    ap.add_argument("--point", action="append", default=[], help="NAME:lat:lon, an extra place (saved as column/NAME_<year>.csv.gz)")
     a = ap.parse_args(); os.makedirs(OUT, exist_ok=True)
     S = json.load(open(os.path.join(ROOT, "data", "local", "camnet", "airports", "stations.json")))
     have = {os.path.basename(p)[:3] for p in os.listdir(os.path.join(ROOT, "data", "local", "camnet", "airports")) if p.endswith(".csv.gz")}
+    for pt in a.point:
+        name, la, lo = pt.split(":"); S[name] = dict(lat=float(la), lon=float(lo)); have.add(name)
     todo = []
     for sid in sorted(S):
         if sid not in have:

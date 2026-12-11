@@ -24,6 +24,7 @@ CODE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, CODE); sys.path.insert(0, os.path.join(CODE, "..", "sammamish"))
 import fog_network_ml as F                                   # noqa: E402
 import camera_label as CL                                    # noqa: E402
+import inputs as I                                           # noqa: E402
 
 PT = ZoneInfo("America/Los_Angeles")
 MADIS = os.path.join(F.ROOT, "data", "local", "madis", "sammamish")
@@ -61,13 +62,15 @@ def camera(nT):
 def main():
     S, ids, A, nT = F.load(); C = F.context(S, ids, A, nT)
     D, _ = F.build(S, ids, A, nT); N = len(D["y"])
-    nbflat = D["nb"][:, :F.NEAR].reshape(N, -1)
     a = lake_station(nT); fj = camera(nT)
     print("river station hours:", int(np.isfinite(a["T"]).sum()), "| camera hours: fog %d, clear %d" % (int((fj == 1).sum()), int((fj == 0).sum())))
     r = F.target_rows(C, a, fj, LAT, LON, ELEV, list(range(len(ids))), need_label=False)
-    L = F.finish({k: [v] for k, v in r.items()}, C); nl = len(L["k"]); lflat = L["nb"][:, :F.NEAR].reshape(nl, -1)
-    sets = {"own": (D["own_wx"], L["own_wx"]), "net": (np.concatenate([D["own_wx"], D["summ"], nbflat], 1), np.concatenate([L["own_wx"], L["summ"], lflat], 1)),
-            "phys": (np.concatenate([D["own_wx"], D["summ"], nbflat, D["phys"][:, :7]], 1), np.concatenate([L["own_wx"], L["summ"], lflat, L["phys"][:, :7]], 1))}
+    L = F.finish({k: [v] for k, v in r.items()}, C); nl = len(L["k"]); L["j"] = np.zeros(nl, int)
+    skD = I.sky(D, A, ids, nT); skL = I.sky(L, {"LAKE": a}, ["LAKE"], nT)                         # the model sky over the lake: fetch_column.py --point LAKE:...
+    print("lake hours with the model sky: %d of %d" % (int(np.isfinite(skL[:, 0]).sum()), nl))
+    XD, XL = I.net_gbt(D, "B", skD, I.network(D)), I.net_gbt(L, "B", skL, I.network(L))             # net-gbt's default inputs (inputs.py)
+    sets = {"own": (I.own(D, "B"), I.own(L, "B")), "net": (XD, XL),
+            "phys": (np.concatenate([XD, D["phys"][:, :7]], 1), np.concatenate([XL, L["phys"][:, :7]], 1))}
     P = {}
     for name, (X, XL) in sets.items():
         P[name] = np.column_stack([F.gbt(X, D["y"][:, li]).predict_proba(XL)[:, 1] for li in range(len(F.LEADS))]); print("fitted", name, flush=True)

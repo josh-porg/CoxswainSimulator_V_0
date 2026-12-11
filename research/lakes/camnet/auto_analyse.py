@@ -15,12 +15,13 @@ last successful run (auto_state.json), or the first time its minimum is met:
   lake_field     MB of Sammamish station archive (+10%) field_interp --set lake (physical interpolation, stations left out)
   homes_field    MB of regional station record (+10%, from 1 MB)   field_interp --set homes
   camera_nodes   days of camera-network record (+7, from 2)        camera_nodes (readings; forecasts once READY)
-  airports       days since the airports were last fetched (30)    fetch_airports, fetch_water, fog_network_ml (+ verify),
-                                                                   field_interp --set region, fog_hopfield --regimes B, fog_persist
-                                                                   (the Hopfield memory model), fetch_column (archived
-                                                                   model column, ~1.5 h, paced), fog_soft (column test and
+  airports       days since the airports were last fetched (30)    fetch_airports, fetch_water, fetch_column (archived
+                                                                   model column incl. the lake point, paced; first, as the
+                                                                   sky is a net-gbt input, inputs.py), fog_network_ml
+                                                                   (+ verify), field_interp --set region, fog_hopfield
+                                                                   --regimes B (the Hopfield memory model), fog_soft (column test and
                                                                    the rowing impairment target), fetch_asos1min + fog_soft
-                                                                   --truth sensor (one-minute visibility as dense-fog truth)
+                                                                   --truth sensor (one-minute visibility as dense-fog truth), fog_persist
                                                                                                     (about 6 h in all)
 Before each program the run waits for free memory and hands it only the cores idle at that moment (resources.py); the
 heavy programs save each finished piece, so a run that is stopped or killed resumes when it is next started.
@@ -59,9 +60,11 @@ STAGES = {
     "homes_field": (lambda: mb("camnet/madis/????-??.csv", "camnet/stations/*.csv*"), "MB of regional station record", 1.0, "x0.10", [[os.path.join(CODE, "field_interp.py"), "--set", "homes"]], 4.0),
     "camera_nodes": (lambda: days("camnet/net/????-??-??.csv*"), "days of camera-network record", 2, 7, [[os.path.join(CODE, "camera_nodes.py")]], 4.0),
     "airports": (lambda: int(time.time() // 86400), "day number (airports refetched every 30 days)", 0, 30,
-                 [[os.path.join(CODE, "fetch_airports.py")], [os.path.join(CODE, "fetch_water.py")], [os.path.join(CODE, "fog_network_ml.py"), "--epochs", "6"],
+                 [[os.path.join(CODE, "fetch_airports.py")], [os.path.join(CODE, "fetch_water.py")],
+                  [os.path.join(CODE, "fetch_column.py"), "--point", "LAKE:47.6607:-122.1057"],          # the sky is one of net-gbt's inputs (inputs.py): fetched first
+                  [os.path.join(CODE, "fog_network_ml.py"), "--epochs", "6"],
                   [os.path.join(CODE, "field_interp.py"), "--set", "region"], [os.path.join(CODE, "fog_hopfield.py"), "--regimes", "B"],
-                  [os.path.join(CODE, "fetch_column.py")], [os.path.join(CODE, "fog_soft.py")],
+                  [os.path.join(CODE, "fog_soft.py")],
                   [os.path.join(CODE, "fetch_asos1min.py")], [os.path.join(CODE, "fog_soft.py"), "--truth", "sensor"],
                   [os.path.join(CODE, "fog_persist.py")]], 10.0),
 }

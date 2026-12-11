@@ -33,6 +33,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 CODE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, CODE)
 import fog_network_ml as F                                   # noqa: E402
+import inputs as I                                           # noqa: E402
 import verify as V                                           # noqa: E402
 from hopfield import HopfieldNowcast, raw_lookup             # noqa: E402
 import resources as R  # noqa: E402
@@ -128,16 +129,16 @@ def main():
     if a.quick:
         thin = np.arange(N) % 6 == 0; tr &= thin; tu &= thin; te &= thin; keep = tu | te; a.epochs = 2
     print("samples %d: fit %d, tune %d, test %d (%.0f s)" % (N, tr.sum(), tu.sum(), te.sum(), time.time() - t00), flush=True)
-    nbflat = D["nb"][:, :F.NEAR].reshape(N, -1).copy(); del D["nb"]; clim = climatology(D, tr)                # the full neighbour block is 0.5 GB and not needed here
+    net = I.network(D); del D["nb"]; clim = climatology(D, tr); sk = I.sky(D, A, ids, nT)                     # the full neighbour block is 0.5 GB and not needed here
     old = None; p_old = os.path.join(OUT, "fog_network_pred.npz")
     if os.path.exists(p_old):
         z = np.load(p_old, allow_pickle=True)
-        if len(z["y"]) == keep.sum() and np.array_equal(z["y"], Y[keep]) and np.array_equal(z["hour"], D["k"][keep]):
+        if len(z["y"]) == keep.sum() and np.array_equal(z["y"], Y[keep]) and np.array_equal(z["hour"], D["k"][keep]) and "inputs" in z.files and str(z["inputs"]) == I.VERSION:
             old = z
         else:
-            print("  fog_network_pred.npz is of other samples: the transformer is left out of the table")
+            print("  fog_network_pred.npz is of other samples or inputs: the transformer is left out of the table")
     path = os.path.join(OUT, "fog_hopfield.json" if not a.quick else "fog_hopfield_quick.json")
-    cp = R.Checkpoint("fog_hopfield", dict(samples=N, fit=int(tr.sum()), tune=int(tu.sum()), test=int(te.sum()), last_hour=int(t.max()), epochs=a.epochs, quick=a.quick, near=F.NEAR))
+    cp = R.Checkpoint("fog_hopfield", dict(samples=N, fit=int(tr.sum()), tune=int(tu.sum()), test=int(te.sum()), last_hour=int(t.max()), epochs=a.epochs, quick=a.quick, near=F.NEAR, inputs=I.VERSION))
 
     def write(key, value):                                       # re-read first: another regime's run may have written since (STRUCTURAL_ISSUES S26)
         r = json.load(open(path)) if os.path.exists(path) else {}
@@ -145,8 +146,7 @@ def main():
         r["samples"] = dict(fit=int(tr.sum()), tune=int(tu.sum()), test=int(te.sum())); json.dump(r, open(path, "w"), indent=1)
 
     for regime in a.regimes.split(","):
-        own = np.concatenate([D["own_wx"], D["own_vz"]], 1) if regime == "A" else D["own_wx"]
-        X = np.concatenate([own, D["summ"], nbflat], 1).astype(np.float32); P = {"clim": clim}
+        X = I.net_gbt(D, "A" if regime == "A" else "B", sk, net); P = {"clim": clim}                            # net-gbt's default inputs (inputs.py)
         if regime == "U":
             leave_out(a, D, X, Y, t, tr, tu, te, keep, ids, old, clim, write, cp); continue
         if regime == "S":

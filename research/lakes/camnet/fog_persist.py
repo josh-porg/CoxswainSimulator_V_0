@@ -8,7 +8,7 @@ much of the score; to compare with them, and to say how well fog that has set in
 season hour is asked here, in fog or not.
 
 Samples: every September-March hour at the 13 airports whose fog state now and in the next 3 hours is known (same
-network inputs as net-gbt). Target: fog AT hour t+L (L = 1, 2, 3), the published definition. Split as fog_network_ml.
+network inputs as net-gbt, inputs.py). Target: fog AT hour t+L (L = 1, 2, 3), the published definition. Split as fog_network_ml.
 Inputs, two cases:
   B+now   the place's temperature, dew point, wind + whether it is in fog now (the lake with its camera) + the network
   A       the same with the place's own visibility and cloud base instead of the flag (an airport)
@@ -31,6 +31,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 CODE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CODE)
 import fog_network_ml as F  # noqa: E402
+import inputs as I  # noqa: E402
 import resources as R  # noqa: E402
 import verify as V  # noqa: E402
 
@@ -68,10 +69,10 @@ def main():
     fog = np.stack([A[i]["fog"] for i in ids]); k = D["k"].astype(np.int64); j = D["j"]
     now = fog[j, k].astype(np.float32)
     yat = np.column_stack([fog[j, np.minimum(k + L, fog.shape[1] - 1)] for L in F.LEADS]).astype(np.float32)
-    net = np.concatenate([D["summ"], D["nb"][:, :F.NEAR].reshape(N, -1)], 1); del D["nb"]
-    X = {"B+now": np.concatenate([D["own_wx"], now[:, None], net], 1).astype(np.float32),
-         "A": np.concatenate([D["own_wx"], D["own_vz"], net], 1).astype(np.float32)}
-    del net
+    net = I.network(D); del D["nb"]; sk = I.sky(D, A, ids, nT)
+    X = {"B+now": np.concatenate([I.net_gbt(D, "B", sk, net), now[:, None]], 1),                  # net-gbt's default inputs (inputs.py)
+         "A": I.net_gbt(D, "A", sk, net)}
+    del net, sk
     tr = D["t"] < F.TRAIN_END; tu = (D["t"] >= F.TRAIN_END) & (D["t"] < F.TUNE_END); te = D["t"] >= F.TUNE_END
     if a.quick:
         thin = np.arange(N) % 6 == 0; tr &= thin; tu &= thin; te &= thin
@@ -79,7 +80,7 @@ def main():
     print("samples %d (in fog now %.1f%%): fit %d, tune %d, test %d (%.0f s)" % (N, 100 * now.mean(), tr.sum(), tu.sum(), te.sum(), time.time() - t00), flush=True)
     out = dict(samples=dict(total=N, fit=int(tr.sum()), tune=int(tu.sum()), test=int(te.sum()), in_fog_now_share=round(float(now.mean()), 4),
                             test_in_fog_now=int((te & (now == 1)).sum())), results={})
-    cp = R.Checkpoint("fog_persist", dict(samples=N, fit=int(tr.sum()), test=int(te.sum()), last_hour=int(k.max()), quick=a.quick))
+    cp = R.Checkpoint("fog_persist", dict(samples=N, fit=int(tr.sum()), test=int(te.sum()), last_hour=int(k.max()), quick=a.quick, inputs=I.VERSION))
     key = (j * 10000 + D["month"] * 100 + D["hour"]) * 2 + now.astype(np.int64); u, inv = np.unique(key, return_inverse=True)
     for li, L in enumerate(F.LEADS):
         y = yat[:, li]; P = {"persistence": now.copy()}

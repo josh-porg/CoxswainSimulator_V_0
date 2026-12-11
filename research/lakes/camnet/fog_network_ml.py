@@ -14,7 +14,8 @@ test on 2025-07 on.
 Two regimes for what the target place has:
   A  its own visibility and cloud base as well as temperature, dew point and wind (an airport)
   B  temperature, dew point and wind only (a home weather station, as at the lake): its visibility is never an input
-Models:
+Models (inputs from inputs.py since 2026-12-11: own = the place's readings + the longer single-station memory without
+pressure; every network model also gets the model sky over the place):
   clim      fog rate by node, month and local hour (training years)
   own-lr    logistic on the place's own readings
   own-gbt   boosted trees on the same
@@ -251,6 +252,8 @@ def brier(p, y):
 
 
 def gbt(X, y, Xv=None, yv=None):
+    import resources as R
+    R.guard(); R.apply_threads()
     m = HistGradientBoostingClassifier(max_depth=4, learning_rate=0.08, max_iter=250, min_samples_leaf=80, l2_regularization=1.0,
                                        early_stopping=False, random_state=0)
     return m.fit(X, y)
@@ -263,11 +266,10 @@ def lr(X, y):
     return lambda Q: m.predict_proba(np.nan_to_num((Q - mu) / sd))[:, 1]
 
 
-def attention_model(D, tr, tu, te_all, regimeA, epochs, n_nodes):
+def attention_model(D, own, tr, tu, te_all, epochs, n_nodes):
     import torch
     from torch import nn
     torch.manual_seed(0); torch.set_num_threads(max(1, (os.cpu_count() or 4) - 2))
-    own = np.concatenate([D["own_wx"], D["own_vz"] if regimeA else np.zeros_like(D["own_vz"])], 1)
     Fn = D["nb"].shape[2]; Fo = own.shape[1]
     def norm_fit(X):
         mu = np.nanmean(X.reshape(-1, X.shape[-1]), 0); sd = np.nanstd(X.reshape(-1, X.shape[-1]), 0) + 1e-6; return mu, sd
@@ -314,8 +316,11 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--no-nn", action="store_true"); ap.add_argument("--epochs", type=int, default=6)
     args = ap.parse_args()
     from encoder_model import bootstrap
+    import inputs as I
+    import resources as R
+    R.start("fog_network_ml", need_gb=3.0)
     S, ids, A, nT = load(); print(len(ids), "nodes:", " ".join(ids))
-    D, G = build(S, ids, A, nT); N = len(D["y"])
+    D, G = build(S, ids, A, nT); N = len(D["y"]); sk = I.sky(D, A, ids, nT)
     tr = D["t"] < TRAIN_END; tu = (D["t"] >= TRAIN_END) & (D["t"] < TUNE_END); te = D["t"] >= TUNE_END
     print("samples %d: train %d, tune %d, test %d; fog within 3 h: %.2f%% (test %.2f%%)" % (N, tr.sum(), tu.sum(), te.sum(), 100 * D["y"][:, 2].mean(), 100 * D["y"][te, 2].mean()))
     nbflat = D["nb"][:, :NEAR].reshape(N, -1)
@@ -330,9 +335,9 @@ def main():
         base = D["y"][tr, li].mean()
         clim[:, li] = [(sums.get(k_, 0.0) + 5 * base) / (cnts.get(k_, 0) + 5) for k_ in key]
     for regime in ("A", "B"):
-        own = np.concatenate([D["own_wx"], D["own_vz"]], 1) if regime == "A" else D["own_wx"]
-        sets = {"own": own, "net-summ": np.concatenate([own, D["summ"]], 1), "net": np.concatenate([own, D["summ"], nbflat], 1),
-                "phys": np.concatenate([own, D["summ"], nbflat, D["phys"] if regime == "A" else D["phys"][:, :7]], 1)}
+        own = I.own(D, regime)                                           # inputs.py: own readings + the longer single-station memory
+        sets = {"own": own, "net-summ": np.concatenate([own, sk, D["summ"]], 1), "net": np.concatenate([own, sk, D["summ"], nbflat], 1),
+                "phys": np.concatenate([own, sk, D["summ"], nbflat, D["phys"] if regime == "A" else D["phys"][:, :7]], 1)}
         fit = tr
         P = {"clim": clim}
         P["near-lr"] = np.column_stack([lr(D["summ"][fit][:, 1:3], D["y"][fit, li])(D["summ"][:, 1:3]) for li in range(len(LEADS))])   # the simple rule: fog nearby?
@@ -343,7 +348,7 @@ def main():
         P["phys-gbt"] = np.column_stack([gbt(sets["phys"][fit], D["y"][fit, li]).predict_proba(sets["phys"])[:, 1] for li in range(len(LEADS))])
         print("regime %s: trees and logistic fitted" % regime, flush=True)
         if not args.no_nn:
-            P["net-attn"] = attention_model(D, tr, tu, tu | te, regime == "A", args.epochs, len(ids))
+            P["net-attn"] = attention_model(D, np.concatenate([own, sk], 1), tr, tu, tu | te, args.epochs, len(ids))
         out = {}
         for name, p in P.items():
             o = {}
@@ -389,7 +394,7 @@ def main():
                    base_rate_test={"%d h" % L: round(float(D["y"][te, li].mean()), 4) for li, L in enumerate(LEADS)}, results=res),
               open(os.path.join(OUT, "fog_network_ml.json"), "w"), indent=1)
     np.savez_compressed(os.path.join(OUT, "fog_network_pred.npz"), models=json.dumps(models), y=D["y"][keep].astype(np.float32), node=D["j"][keep], hour=D["k"][keep],
-                        is_test=te[keep], ids=np.array(ids), **save)
+                        is_test=te[keep], ids=np.array(ids), inputs=I.VERSION, **save)
     import verify
     verify.main()
 
