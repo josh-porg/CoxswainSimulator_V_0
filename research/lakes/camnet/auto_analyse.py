@@ -19,7 +19,9 @@ last successful run (auto_state.json), or the first time its minimum is met:
                                                                    field_interp --set region, fog_hopfield --regimes B
                                                                    (the Hopfield memory model), fetch_column (archived
                                                                    model column, ~1.5 h, paced), fog_soft (column test and
-                                                                   the rowing impairment target)    (about 6 h in all)
+                                                                   the rowing impairment target), fetch_asos1min + fog_soft
+                                                                   --truth sensor (one-minute visibility as dense-fog truth)
+                                                                                                    (about 6 h in all)
 Before each program the run waits for free memory and hands it only the cores idle at that moment (resources.py); the
 heavy programs save each finished piece, so a run that is stopped or killed resumes when it is next started.
 A stage that fails keeps its old mark, so it is tried again next week; its output is in reports/logs/<stage>.log.
@@ -59,7 +61,8 @@ STAGES = {
     "airports": (lambda: int(time.time() // 86400), "day number (airports refetched every 30 days)", 0, 30,
                  [[os.path.join(CODE, "fetch_airports.py")], [os.path.join(CODE, "fetch_water.py")], [os.path.join(CODE, "fog_network_ml.py"), "--epochs", "6"],
                   [os.path.join(CODE, "field_interp.py"), "--set", "region"], [os.path.join(CODE, "fog_hopfield.py"), "--regimes", "B"],
-                  [os.path.join(CODE, "fetch_column.py")], [os.path.join(CODE, "fog_soft.py")]], 10.0),
+                  [os.path.join(CODE, "fetch_column.py")], [os.path.join(CODE, "fog_soft.py")],
+                  [os.path.join(CODE, "fetch_asos1min.py")], [os.path.join(CODE, "fog_soft.py"), "--truth", "sensor"]], 10.0),
 }
 
 
