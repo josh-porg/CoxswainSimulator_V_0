@@ -16,7 +16,7 @@ last successful run (auto_state.json), or the first time its minimum is met:
   homes_field    MB of regional station record (+10%, from 1 MB)   field_interp --set homes
   camera_nodes   days of camera-network record (+7, from 2)        camera_nodes (readings; forecasts once READY)
   airports       days since the airports were last fetched (30)    fetch_airports, fetch_water, fog_network_ml (+ verify),
-                                                                   field_interp --set region, fog_hopfield --regimes B
+                                                                   field_interp --set region, fog_hopfield --regimes B, fog_persist
                                                                    (the Hopfield memory model), fetch_column (archived
                                                                    model column, ~1.5 h, paced), fog_soft (column test and
                                                                    the rowing impairment target), fetch_asos1min + fog_soft
@@ -62,7 +62,8 @@ STAGES = {
                  [[os.path.join(CODE, "fetch_airports.py")], [os.path.join(CODE, "fetch_water.py")], [os.path.join(CODE, "fog_network_ml.py"), "--epochs", "6"],
                   [os.path.join(CODE, "field_interp.py"), "--set", "region"], [os.path.join(CODE, "fog_hopfield.py"), "--regimes", "B"],
                   [os.path.join(CODE, "fetch_column.py")], [os.path.join(CODE, "fog_soft.py")],
-                  [os.path.join(CODE, "fetch_asos1min.py")], [os.path.join(CODE, "fog_soft.py"), "--truth", "sensor"]], 10.0),
+                  [os.path.join(CODE, "fetch_asos1min.py")], [os.path.join(CODE, "fog_soft.py"), "--truth", "sensor"],
+                  [os.path.join(CODE, "fog_persist.py")]], 10.0),
 }
 
 

@@ -133,10 +133,11 @@ def context(S, ids, A, nT):
                 tfe=np.column_stack([np.sin(2 * np.pi * hrs / 24), np.cos(2 * np.pi * hrs / 24), np.sin(2 * np.pi * doy / 365.25), np.cos(2 * np.pi * doy / 365.25)]))
 
 
-def target_rows(C, a, fj, lat0, lon0, el0, others, need_label=True):
+def target_rows(C, a, fj, lat0, lon0, el0, others, need_label=True, now=0):
     """Samples for one target place: a = its readings (T, Td, w, d; vis and ceil may be all NaN), fj = its fog record
-    (NaN where unknown), others = indices of the network nodes it may read. need_label: only hours it is known to be
-    out of fog with the next three hours known; otherwise every season hour with its own weather (y is NaN where unknown)."""
+    (NaN where unknown), others = indices of the network nodes it may read. need_label: only hours whose fog state now is
+    `now` (0 out of fog, 1 in fog, None either, known) with the next three hours known; otherwise every season hour with
+    its own weather (y is NaN where unknown)."""
     fog, feats, onset, tau, el = C["fog"], C["feats"], C["onset"], C["tau"], C["el"]
     others = np.asarray(others)
     dx = (C["lon"][others] - lon0) * 111.2 * math.cos(math.radians(47.5)); dy = (C["lat"][others] - lat0) * 111.2      # km east, north of the target
@@ -146,7 +147,7 @@ def target_rows(C, a, fj, lat0, lon0, el0, others, need_label=True):
     fut = [np.fmax.reduce(sh[:L]) for L in LEADS]                                                                     # fog within L hours
     ok = C["season"] & np.isfinite(a["T"]) & np.isfinite(a["Td"]) & np.isfinite(lag(a["T"], 3))
     if need_label:
-        ok &= (fj == 0) & np.isfinite(np.array(sh)).all(0)
+        ok &= (np.isfinite(fj) if now is None else (fj == now)) & np.isfinite(np.array(sh)).all(0)
     K = np.where(ok)[0]
     if not len(K):
         return None
@@ -191,10 +192,10 @@ def finish(rows, C):
     return D
 
 
-def build(S, ids, A, nT):
+def build(S, ids, A, nT, now=0):
     C = context(S, ids, A, nT); n = len(ids); rows = {}
     for j in range(n):
-        r = target_rows(C, A[ids[j]], C["fog"][j], C["lat"][j], C["lon"][j], C["el"][j], [m for m in range(n) if m != j])
+        r = target_rows(C, A[ids[j]], C["fog"][j], C["lat"][j], C["lon"][j], C["el"][j], [m for m in range(n) if m != j], now=now)
         if r is None:
             continue
         r["j"] = np.full(len(r["k"]), j)
