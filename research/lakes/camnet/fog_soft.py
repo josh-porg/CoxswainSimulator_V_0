@@ -141,13 +141,14 @@ def main():
     out["column"] = dict(rows_with_sky=round(got["cloud_cover_low"], 3), rows_with_profile=round(got["temperature_925hPa"], 3))
     for which, need in (() if a.skip_column else (("sky", "cloud_cover_low"), ("column", "temperature_925hPa"))):
         C = column_features(M, D, A, ids, which); has = np.isfinite(M[need][D["j"], t]); f, u, e = tr & has, tu & has, te & has
+        filled = np.isfinite(C[f]).mean(0); dropped = [int(q) for q in np.where(filled < 0.05)[0]]; C = C[:, filled >= 0.05]   # an input the archive leaves empty (boundary-layer height) is dropped
         if f.sum() < 20000 or y[f].sum() < 300 or e.sum() < 5000:
             out["column"][which] = dict(status="too few rows with it", fit=int(f.sum()), test=int(e.sum())); print("  %s: too few rows (fit %d, test %d)" % (which, f.sum(), e.sum()), flush=True); continue
         keep = f | u | e; t0 = time.time()
         pb = np.zeros(N, np.float32); pb[keep] = cp.get("bin/%s/net" % which, lambda: clf(X[f], y[f]).predict_proba(X[keep])[:, 1].astype(np.float32))
         XC = np.concatenate([X, C], 1); pc = np.zeros(N, np.float32); pc[keep] = cp.get("bin/%s/net+%s" % (which, which), lambda: clf(XC[f], y[f]).predict_proba(XC[keep])[:, 1].astype(np.float32))
         po = np.zeros(N, np.float32); po[keep] = cp.get("bin/%s/only" % which, lambda: clf(np.concatenate([D["own_wx"], C], 1)[f], y[f]).predict_proba(np.concatenate([D["own_wx"], C], 1)[keep])[:, 1].astype(np.float32))
-        sat = e & (dpd <= 1); ye, de = y[e], days[e]; r = dict(fit_rows=int(f.sum()), fit_from=str(D["t"][f].min())[:10], test_rows=int(e.sum()), features=int(C.shape[1]))
+        sat = e & (dpd <= 1); ye, de = y[e], days[e]; r = dict(fit_rows=int(f.sum()), fit_from=str(D["t"][f].min())[:10], test_rows=int(e.sum()), features=int(C.shape[1]), inputs_dropped_as_empty=dropped)
         r["net"] = score(pb, e, u); r["net+" + which] = score(pc, e, u); r["own weather + %s, no network" % which] = score(po, e, u)
         r["saturated hours"] = {"net": score(pb, sat), "net+" + which: score(pc, sat)}
         r["difference_ci95"] = dict(avg_precision=paired(lambda i: average_precision_score(ye[i], pc[e][i]) - average_precision_score(ye[i], pb[e][i]), de),
