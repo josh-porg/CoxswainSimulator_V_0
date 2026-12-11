@@ -70,24 +70,64 @@ def column_features(M, D, A, ids, which):
     return np.column_stack(f).astype(np.float32)
 
 
-def soft_labels(ids, nT):
-    """[stations, hours]: the hour's highest 10-minute-sustained impairment, from every report (not the hourly bins)."""
-    nG = nT * 12; out = np.full((len(ids), nT), np.nan, np.float32); stats = {}
+def report_grid(sid, nT):
+    """5-minute grids from every report: impairment and 'wet' (rain or snow without a fog code), each held at most 75 min."""
+    nG = nT * 12; g = np.full(nG, np.nan); wg = np.full(nG, np.nan)
+    for p in sorted(glob.glob(os.path.join(OUT, "airports", sid + "_*.csv.gz"))):
+        for r in csv.DictReader(gzip.open(p, "rt")):
+            try:
+                t = datetime.strptime(r["valid"], "%Y-%m-%d %H:%M"); v = float(r["vsby"])
+            except (ValueError, KeyError):
+                continue
+            i = int((t - F.T0).total_seconds() // 300)
+            if not 0 <= i < nG:
+                continue
+            wx = r["wxcodes"] if r["wxcodes"] != "M" else ""; wet = any(c in wx for c in ("RA", "SN", "DZ", "PL", "GR", "UP")) and "FG" not in wx
+            I = 0.0 if wet else float(IM.from_miles(v, automatic_floor=(sid != "SEA")))
+            g[i] = I if not np.isfinite(g[i]) else max(g[i], I); wg[i] = float(wet) if not np.isfinite(wg[i]) else max(wg[i], float(wet))
+    last = np.maximum.accumulate(np.where(np.isfinite(g), np.arange(nG), -1)); ok = (last >= 0) & (np.arange(nG) - last <= 15); li = np.clip(last, 0, None)
+    return np.where(ok, g[li], np.nan), np.where(ok, wg[li], np.nan)
+
+
+SENSOR = os.path.join(OUT, "asos1min")
+
+
+def sensor_minutes(sid, nT):
+    """Per-minute meteorological optical range (m) from the one-minute extinction record: MOR = 3.0 / sigma miles
+    (Koschmieder at the 5% contrast threshold; sigma per mile, checked against SEA's reports 2026-12-11: where it
+    reported 1/8 mile or less, the median 3/sigma over the 10 minutes before was 0.11 mile). Sensor 1, else 2."""
+    nM = nT * 60; mor = np.full(nM, np.nan, np.float32)
+    for p in sorted(glob.glob(os.path.join(SENSOR, sid + "_*.csv.gz"))):
+        for r in csv.DictReader(gzip.open(p, "rt")):
+            c = r["c1"] if r["c1"] not in ("M", "") else r["c2"]
+            if c in ("M", ""):
+                continue
+            i = int((datetime.strptime(r["valid"], "%Y-%m-%d %H:%M") - F.T0).total_seconds() // 60)
+            if 0 <= i < nM:
+                mor[i] = 3.0 / max(float(c), 1e-3) * IM.MILE
+    return mor
+
+
+def soft_labels(ids, nT, truth="reports"):
+    """[stations, hours]: the hour's highest 10-minute-sustained impairment. truth 'reports': every report (not the
+    hourly bins). truth 'sensor': the one-minute optical range (gaps of 1-2 minutes held; minutes in rain or snow
+    without fog, by the reports, count as none); NaN at airports without the record."""
+    out = np.full((len(ids), nT), np.nan, np.float32); stats = {}
     for j, sid in enumerate(ids):
-        g = np.full(nG, np.nan)
-        for p in sorted(glob.glob(os.path.join(OUT, "airports", sid + "_*.csv.gz"))):
-            for r in csv.DictReader(gzip.open(p, "rt")):
-                try:
-                    t = datetime.strptime(r["valid"], "%Y-%m-%d %H:%M"); v = float(r["vsby"])
-                except (ValueError, KeyError):
-                    continue
-                i = int((t - F.T0).total_seconds() // 300)
-                if not 0 <= i < nG:
-                    continue
-                wx = r["wxcodes"] if r["wxcodes"] != "M" else ""; wet = any(c in wx for c in ("RA", "SN", "DZ", "PL", "GR", "UP"))
-                I = 0.0 if (wet and "FG" not in wx) else float(IM.from_miles(v, automatic_floor=(sid != "SEA")))
-                g[i] = I if not np.isfinite(g[i]) else max(g[i], I)
-        last = np.maximum.accumulate(np.where(np.isfinite(g), np.arange(nG), -1)); held = np.where((last >= 0) & (np.arange(nG) - last <= 15), g[np.clip(last, 0, None)], np.nan)
+        if truth == "sensor":
+            mor = sensor_minutes(sid, nT)
+            if not np.isfinite(mor).any():
+                continue
+            _, wet = report_grid(sid, nT); wet = np.repeat(wet, 5)
+            last = np.maximum.accumulate(np.where(np.isfinite(mor), np.arange(len(mor)), -1)); ok = (last >= 0) & (np.arange(len(mor)) - last <= 2)
+            I = np.where(ok, IM.impairment(mor[np.clip(last, 0, None)]), np.nan); I = np.where(wet == 1, 0.0, I)
+            J = IM.sustained(I, 1)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore"); h = J.reshape(nT, 60); cover = np.isfinite(h).mean(1); out[j] = np.where(cover >= 0.5, np.nanmax(h, 1), np.nan)
+            stats[sid] = dict(hours=int(np.isfinite(out[j]).sum()), hours_any=int((out[j] > 0.005).sum()), hours_event=int((out[j] >= EVENT).sum()),
+                              **{"hours_%s" % k: int((out[j] >= q).sum()) for k, q in (("0p2", 0.2), ("0p4", 0.4), ("0p7", 0.7))}, highest=round(float(np.nanmax(out[j])), 3))
+            continue
+        held, _ = report_grid(sid, nT)
         J = IM.sustained(held, 5)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore"); out[j] = np.nanmax(J.reshape(nT, 12), 1)
@@ -118,6 +158,8 @@ def paired(fn, days):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--quick", action="store_true", help="every 6th hour: mechanics only")
     ap.add_argument("--skip-column", action="store_true", help="only the soft target (the column files may still be downloading)")
+    ap.add_argument("--truth", choices=("reports", "sensor"), default="reports",
+                    help="soft target from every report (all 13 airports; floor at 1/4 mile at 11) or from the one-minute sensor record (7 airports, no floor; fetch_asos1min.py)")
     a = ap.parse_args(); t00 = time.time(); R.start("fog_soft", need_gb=2.5)
     S, ids, A, nT = F.load(); D, G = F.build(S, ids, A, nT); N = len(D["y"]); y = D["y"][:, LEAD].astype(np.float32); t = D["k"].astype(np.int64)
     X = np.concatenate([D["own_wx"], D["summ"], D["nb"][:, :F.NEAR].reshape(N, -1)], 1).astype(np.float32); del D["nb"]
@@ -129,7 +171,9 @@ def main():
     M = column(ids, nT); got = {v: float(np.isfinite(M[v][D["j"], t]).mean()) for v in ("cloud_cover_low", "temperature_925hPa")}
     sig = dict(samples=N, fit=int(tr.sum()), test=int(te.sum()), last_hour=int(t.max()), quick=a.quick)
     cp = R.Checkpoint("fog_soft_column", dict(sig, column_files=len(glob.glob(os.path.join(COL, "*.csv.gz")))))      # pieces that use the column: redone when more of it has arrived
-    cps = R.Checkpoint("fog_soft_target", dict(sig, steps=IM.STEPS, m14=IM.M14, sharp=IM.SHARP, window=IM.WINDOW_MIN))  # pieces that depend on the impairment scale
+    tsig = dict(sig, truth=a.truth, sensor_files=len(glob.glob(os.path.join(SENSOR, "*.csv.gz"))) if a.truth == "sensor" else 0, steps=IM.STEPS, m14=IM.M14, sharp=IM.SHARP, window=IM.WINDOW_MIN)
+    cps = R.Checkpoint("fog_soft_target", tsig)                                                                   # pieces that depend on the target (truth and impairment scale)
+    cpk = R.Checkpoint("fog_soft_target_sky", dict(tsig, column_files=len(glob.glob(os.path.join(COL, "*.csv.gz")))))  # ... and on the column
 
     def score(p, m, thr_from=None):
         o = V.threshold_free(p[m], y[m]); o = {q: o[q] for q in ("base_rate", "brier_skill", "roc_auc", "avg_precision")}
@@ -139,7 +183,7 @@ def main():
 
     # ---- 1 the column and the sky, on the yes/no target
     out["column"] = dict(rows_with_sky=round(got["cloud_cover_low"], 3), rows_with_profile=round(got["temperature_925hPa"], 3))
-    for which, need in (() if a.skip_column else (("sky", "cloud_cover_low"), ("column", "temperature_925hPa"))):
+    for which, need in (() if (a.skip_column or a.truth == "sensor") else (("sky", "cloud_cover_low"), ("column", "temperature_925hPa"))):
         C = column_features(M, D, A, ids, which); has = np.isfinite(M[need][D["j"], t]); f, u, e = tr & has, tu & has, te & has
         filled = np.isfinite(C[f]).mean(0); dropped = [int(q) for q in np.where(filled < 0.05)[0]]; C = C[:, filled >= 0.05]   # an input the archive leaves empty (boundary-layer height) is dropped
         if f.sum() < 20000 or y[f].sum() < 300 or e.sum() < 5000:
@@ -161,7 +205,7 @@ def main():
         json.dump(out, open(os.path.join(OUT, "fog_soft_partial.json"), "w"), indent=1)
 
     # ---- 2 the rowing target
-    Jh, stats = soft_labels(ids, nT); j = D["j"]
+    Jh, stats = soft_labels(ids, nT, a.truth); j = D["j"]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore"); ys = np.fmax(Jh[j, np.clip(t + 1, 0, nT - 1)], Jh[j, np.clip(t + 2, 0, nT - 1)])
     ok = np.isfinite(ys); f, u, e = tr & ok, tu & ok, te & ok; keep = f | u | e; ev = (ys >= EVENT).astype(np.float32)
@@ -175,7 +219,7 @@ def main():
     P = {"place-month-hour mean": cl, "yes/no forecast x mean impairment in fog": via, "trees on the soft target (squared error)": ps, "trees on the soft target (Poisson)": pp,
          "trees on the event x mean impairment in the event": pe * float(ys[f & (ev == 1)].mean())}
     if not a.skip_column and (f & has).sum() > 0.8 * f.sum():
-        XC = np.concatenate([X, C], 1); pk = np.zeros(N, np.float32); pk[keep] = cp.get("soft/net+sky", lambda: np.clip(reg(XC[f], ys[f], "poisson").predict(XC[keep]), 0, 1).astype(np.float32))
+        XC = np.concatenate([X, C], 1); pk = np.zeros(N, np.float32); pk[keep] = cpk.get("soft/net+sky", lambda: np.clip(reg(XC[f], ys[f], "poisson").predict(XC[keep]), 0, 1).astype(np.float32))
         P["trees on the soft target (Poisson) + sky"] = pk
     mse0 = float(np.mean((cl[e] - ys[e]) ** 2))
     soft = dict(hours=int(e.sum()), mean_target=round(float(ys[e].mean()), 5), share_any=round(float((ys[e] > 0.005).mean()), 4), share_event=round(float(ev[e].mean()), 4),
@@ -186,10 +230,23 @@ def main():
         if ev[e].sum() >= 20:
             thr = V.best_threshold(p[u], ev[u]); o["event"] = dict(roc_auc=round(float(roc_auc_score(ev[e], p[e])), 3), avg_precision=round(float(average_precision_score(ev[e], p[e])), 3),
                                                                   **{q: V.scores(*V.contingency(p[e] >= thr, ev[e]))[q] for q in ("pod", "precision", "ets")})
-        soft["models"][name] = o; print("  soft %-42s skill %+.3f rank r %.3f event %s" % (name, o["skill"], o["rank_correlation"], o.get("event")), flush=True)
+        for lv in ((0.2, 0.4) if a.truth == "sensor" else ()):                # denser: fleet out of sight (~200 m), no stopping room (~110 m)
+            el = (ys >= lv).astype(np.float32)
+            if el[e].sum() >= 20 and el[u].sum() >= 5:
+                thr = V.best_threshold(p[u], el[u]); o["event_%s" % str(lv).replace(".", "p")] = dict(base_rate=round(float(el[e].mean()), 4), roc_auc=round(float(roc_auc_score(el[e], p[e])), 3),
+                    avg_precision=round(float(average_precision_score(el[e], p[e])), 3), **{q: V.scores(*V.contingency(p[e] >= thr, el[e]))[q] for q in ("pod", "precision", "ets")})
+        soft["models"][name] = o; print("  soft %-42s skill %+.3f rank r %.3f event %s %s %s" % (name, o["skill"], o["rank_correlation"], o.get("event"), o.get("event_0p2", ""), o.get("event_0p4", "")), flush=True)
+    if a.truth == "sensor":                                                # the two truths, hour by hour, where both exist
+        Jr, _ = soft_labels(ids, nT, "reports"); both = np.isfinite(Jh) & np.isfinite(Jr); cmpd = {}
+        for name, m in (("reports say under 1/4 mile (0.08+)", both & (Jr >= EVENT)), ("reports say 1/4-1 mile", both & (Jr > 0.005) & (Jr < EVENT)), ("reports say clear of fog", both & (Jr <= 0.005))):
+            v = Jh[m]
+            if v.size:
+                cmpd[name] = dict(hours=int(v.size), sensor_median=round(float(np.median(v)), 3), sensor_share_0p2_or_more=round(float((v >= 0.2).mean()), 3),
+                                  sensor_share_0p4_or_more=round(float((v >= 0.4).mean()), 3), sensor_share_under_0p08=round(float((v < EVENT).mean()), 3))
+        soft["sensor_vs_reports"] = cmpd; print("  sensor vs reports:", cmpd, flush=True)
     out["soft target"] = soft; print("  soft target fitted and scored (%.0f s)" % (time.time() - t0), flush=True)
     if not a.quick:
-        path = os.path.join(OUT, "fog_soft.json"); old = json.load(open(path)) if os.path.exists(path) else {}
+        path = os.path.join(OUT, "fog_soft.json" if a.truth == "reports" else "fog_soft_sensor.json"); old = json.load(open(path)) if os.path.exists(path) else {}
         if a.skip_column and "column" in old:
             out["column"] = old["column"]                              # keep an earlier run's column result
         json.dump(out, open(path, "w"), indent=1)
