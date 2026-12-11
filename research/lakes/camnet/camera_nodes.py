@@ -39,6 +39,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 
 CODE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, CODE); sys.path.insert(0, os.path.join(CODE, "..")); sys.path.insert(0, os.path.join(CODE, "..", "sammamish"))
+import impairment as IM                                      # noqa: E402
 import lake_fog_data as LD                                   # noqa: E402
 import terrain as TR                                         # noqa: E402
 import verify as V                                           # noqa: E402
@@ -75,11 +76,13 @@ def light_of(hours):
 
 
 def readings(FR):
-    """Hourly per camera: rel (mean of the labelled frames' ratio over reference) and fog (1, 0, NaN)."""
+    """Hourly per camera: rel (mean of the labelled frames' ratio over reference), fog (1, 0, NaN) and soft: the
+    hour's highest practice impairment held over two consecutive frames (10 minutes), each frame's rel read as a
+    visibility by Koschmieder's law (impairment.py; the 200 m between far and near bands is assumed until calibrated)."""
     hmax = int(max(t.max() for t, _ in FR.values())) + 1; L = light_of(range(hmax + 1)); lt = np.array([L[h] for h in range(hmax + 1)])
-    cams = sorted(FR); rel = np.full((len(cams), hmax + 1), np.nan); fog = rel.copy()
+    cams = sorted(FR); rel = np.full((len(cams), hmax + 1), np.nan); fog = rel.copy(); soft = rel.copy()
     for ci, c in enumerate(cams):
-        t, v = FR[c]; hr = t.astype(int); day = hr // 24; hod = t % 24; li = lt[hr]
+        t, v = FR[c]; o = np.argsort(t); t, v = t[o], v[o]; hr = t.astype(int); day = hr // 24; hod = t % 24; li = lt[hr]; rf = np.full(len(t), np.nan)
         for d in np.unique(day):
             past = (day < d) & (day >= d - REF_DAYS)
             if past.sum() < REF_MIN:
@@ -93,11 +96,17 @@ def readings(FR):
                     m &= np.abs(hod - (h % 24 + 0.5)) <= 2
                 if m.sum() < REF_MIN:
                     continue
-                r = v[today & (hr == h)] / max(np.percentile(v[m], REF_Q), 1e-6)
+                r = v[today & (hr == h)] / max(np.percentile(v[m], REF_Q), 1e-6); rf[today & (hr == h)] = r
                 lab = np.where(r < REL_FOG, 1.0, np.where(r > REL_CLEAR, 0.0, np.nan)); rel[ci, h] = r.mean()
                 if np.isfinite(lab).any():
                     sh = np.nanmean(lab); fog[ci, h] = 1.0 if sh >= 0.5 else (0.0 if sh == 0 else np.nan)
-    return cams, rel, fog, lt
+        if np.isfinite(rf).sum() >= 2:                                # soft label: each frame with the one before it, if they are 5-15 minutes apart
+            I = np.where(np.isfinite(rf), IM.impairment(IM.camera_visibility(np.nan_to_num(rf, nan=1.0))), np.nan)
+            prev = np.r_[np.nan, I[:-1]]; gap = np.r_[np.inf, np.diff(t)]; pair = np.where((gap > 0.07) & (gap < 0.26), np.stack([I, prev]), np.nan)
+            J = np.mean(np.maximum(pair, 1e-3) ** IM.SOFT_P, 0) ** (1.0 / IM.SOFT_P); J = np.where(J <= 1.2e-3, 0.0, J)
+            for h in np.unique(hr[np.isfinite(J)]):
+                soft[ci, h] = np.nanmax(J[hr == h])
+    return cams, rel, fog, lt, soft
 
 
 def lag(x, k):
@@ -224,8 +233,12 @@ def main():
     if not FR:
         print("no camera record yet"); return
     n_days = len(glob.glob(os.path.join(a.data, "net", "????-??-??.csv*")))
-    cams, rel, fog, lt = readings(FR); R = readiness(cams, rel, fog, n_days)
-    out = dict(made=datetime.now().isoformat(timespec="minutes"), readiness=R)
+    cams, rel, fog, lt, soft = readings(FR); R = readiness(cams, rel, fog, n_days)
+    ok = np.isfinite(soft); out = dict(made=datetime.now().isoformat(timespec="minutes"), readiness=R)
+    out["soft_label"] = dict(camera_hours=int(ok.sum()), mean=round(float(np.nanmean(soft)), 4) if ok.any() else None,
+                             **{"share_%s_or_more" % str(q).replace(".", "p"): round(float((soft[ok] >= q).mean()), 4) if ok.any() else None for q in (0.05, 0.2, 0.4, 0.7)},
+                             note="practice impairment held 10 min; visibility from the camera by Koschmieder with an assumed 200 m span: not calibrated")
+    print("soft label:", out["soft_label"])
     print("camera record: %(days_recorded)d days, %(cameras)d cameras (%(cameras_with_a_reading)d with a reading), %(camera_hours_labelled)d labelled camera-hours, "
           "%(fog_camera_hours)d in fog, %(onsets)d onsets, %(fog_nights)d fog nights; ready: %(ready)s" % R)
     if R["ready"] or a.force:

@@ -17,7 +17,11 @@ last successful run (auto_state.json), or the first time its minimum is met:
   camera_nodes   days of camera-network record (+7, from 2)        camera_nodes (readings; forecasts once READY)
   airports       days since the airports were last fetched (30)    fetch_airports, fetch_water, fog_network_ml (+ verify),
                                                                    field_interp --set region, fog_hopfield --regimes B
-                                                                   (the Hopfield memory model)      (about 4 h of compute)
+                                                                   (the Hopfield memory model), fetch_column (archived
+                                                                   model column, ~1.5 h, paced), fog_soft (column test and
+                                                                   the rowing impairment target)    (about 6 h in all)
+Before each program the run waits for free memory and hands it only the cores idle at that moment (resources.py); the
+heavy programs save each finished piece, so a run that is stopped or killed resumes when it is next started.
 A stage that fails keeps its old mark, so it is tried again next week; its output is in reports/logs/<stage>.log.
 The report (data/local/camnet/reports/<date>.md) says what ran, what did not and how far each is from its step, and
 quotes the headline scores. Then data/local's own paths (camnet, sammamish/fog, madis) are committed and pushed to the
@@ -26,7 +30,8 @@ private backup.
 import argparse, glob, json, os, subprocess, sys, time
 from datetime import datetime
 
-CODE = os.path.dirname(os.path.abspath(__file__))
+CODE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CODE)
+import resources as R  # noqa: E402
 ROOT = os.path.abspath(os.path.join(CODE, "..", "..", ".."))
 LOCAL = os.path.join(ROOT, "data", "local")
 OUT = os.path.join(LOCAL, "camnet")
@@ -53,7 +58,8 @@ STAGES = {
     "camera_nodes": (lambda: days("camnet/net/????-??-??.csv*"), "days of camera-network record", 2, 7, [[os.path.join(CODE, "camera_nodes.py")]], 4.0),
     "airports": (lambda: int(time.time() // 86400), "day number (airports refetched every 30 days)", 0, 30,
                  [[os.path.join(CODE, "fetch_airports.py")], [os.path.join(CODE, "fetch_water.py")], [os.path.join(CODE, "fog_network_ml.py"), "--epochs", "6"],
-                  [os.path.join(CODE, "field_interp.py"), "--set", "region"], [os.path.join(CODE, "fog_hopfield.py"), "--regimes", "B"]], 8.0),
+                  [os.path.join(CODE, "field_interp.py"), "--set", "region"], [os.path.join(CODE, "fog_hopfield.py"), "--regimes", "B"],
+                  [os.path.join(CODE, "fetch_column.py")], [os.path.join(CODE, "fog_soft.py")]], 10.0),
 }
 
 
@@ -72,9 +78,12 @@ def run_stage(name, log):
         for cmd in cmds:
             if os.path.exists(OFF):
                 fh.write("AUTO_OFF present: stopped\n"); return False, "stopped by AUTO_OFF"
-            fh.write("\n=== %s\n" % " ".join(os.path.basename(c) for c in cmd)); fh.flush()
+            R._state["log"] = lambda m: (fh.write(m + "\n"), fh.flush())
+            free = R.guard(pause_max_min=30); n = R.threads()             # wait for memory before each program; give it only the idle cores
+            env = dict(os.environ, OMP_NUM_THREADS=str(n), OPENBLAS_NUM_THREADS=str(n), MKL_NUM_THREADS=str(n))
+            fh.write("\n=== %s (%.1f GB free, %d threads)\n" % (" ".join(os.path.basename(c) for c in cmd), free, n)); fh.flush()
             try:
-                r = subprocess.run([PY, "-W", "ignore", "-u"] + cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT, timeout=hours * 3600 - (time.time() - t0),
+                r = subprocess.run([PY, "-W", "ignore", "-u"] + cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT, env=env, timeout=hours * 3600 - (time.time() - t0),
                                    creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0))
             except subprocess.TimeoutExpired:
                 return False, "%s ran past %g h" % (os.path.basename(cmd[0]), hours)

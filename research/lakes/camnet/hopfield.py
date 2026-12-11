@@ -36,19 +36,25 @@ Training. Each step draws a batch of queries and a fresh stratified memory from 
 `gap` hours of a query are hidden from it: the hour before, or the same night at a neighbour, would give the answer
 away, and no such memory exists when a real forecast is made. Early stopping on the tuning period's Brier score.
 """
-import math, os
+import math, os, sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import resources as R  # noqa: E402
 
-def raw_lookup(Xq, Xm, Ym, logw, mu, sd, betas, chunk=512):
+
+def raw_lookup(Xq, Xm, Ym, logw, mu, sd, betas, chunk=None):
     """The network with nothing learned: stored patterns are the standardised readings themselves.
     Returns {beta: retrieved rates [Nq, L]}; weights softmax(-beta * mean squared difference + log w)."""
     import torch
     z = lambda X: torch.from_numpy(np.nan_to_num(np.clip((X - mu) / sd, -6, 6)).astype(np.float32))      # noqa: E731
     M = z(Xm); Y = torch.from_numpy(Ym.astype(np.float32)); lw = torch.from_numpy(logw.astype(np.float32)); m2 = (M * M).sum(1)
     out = {b: np.zeros((len(Xq), Ym.shape[1]), np.float32) for b in betas}
-    for i in range(0, len(Xq), chunk):
+    chunk = chunk or R.rows(len(Xm) * 4 * 4, 32, 1024)                                                   # rows x memory, a few copies: sized to the memory free now
+    for n, i in enumerate(range(0, len(Xq), chunk)):
+        if n % 40 == 0:
+            R.guard()
         q = z(Xq[i:i + chunk]); d2 = ((q * q).sum(1)[:, None] + m2[None] - 2 * q @ M.T) / M.shape[1]
         for b in betas:
             out[b][i:i + chunk] = (torch.softmax(-b * d2 + lw[None], 1) @ Y).numpy()
@@ -115,13 +121,13 @@ class HopfieldNowcast:
         """X [N, F] readings (NaN = missing), Y [N, L] 0/1 (last column = longest lead, used to stratify), t hours [N]."""
         import torch
         from torch import nn
-        torch.manual_seed(self.seed); torch.set_num_threads(max(1, (os.cpu_count() or 4) - 2)); rng = np.random.default_rng(self.seed)
+        torch.manual_seed(self.seed); R.apply_threads(); rng = np.random.default_rng(self.seed)
         self.mu = np.nanmean(X[::5], 0); self.sd = np.nanstd(X[::5], 0) + 1e-6; self.L = Y.shape[1]
         self.net = self._net(X.shape[1], self.L); opt = torch.optim.AdamW(self.net.parameters(), lr=self.lr, weight_decay=1e-4); lossf = nn.BCEWithLogitsLoss()
         N = len(X); steps = self.epochs * math.ceil(N / self.batch); sched = torch.optim.lr_scheduler.OneCycleLR(opt, self.lr, total_steps=steps, pct_start=0.1)
         Yt = torch.from_numpy(Y.astype(np.float32)); tt = torch.from_numpy(np.asarray(t, np.int64)); best, state = 1e9, None
         for ep in range(self.epochs):
-            self.net.train(); perm = rng.permutation(N); tot = 0.0; nb = 0
+            self.net.train(); perm = rng.permutation(N); tot = 0.0; nb = 0; R.guard(); R.apply_threads()
             for b0 in range(0, N, self.batch):
                 qi = np.sort(perm[b0:b0 + self.batch]); opt.zero_grad()
                 if self.mode == "mlp":
@@ -150,13 +156,17 @@ class HopfieldNowcast:
         self.Ym = torch.from_numpy(np.asarray(Y)[mi].astype(np.float32)); self.lw = torch.from_numpy(lw); self.tm = torch.from_numpy(np.asarray(t, np.int64)[mi]); self.mem_index = mi
         return self
 
-    def predict(self, X, t=None, features=False, chunk=256):
+    def predict(self, X, t=None, features=False, chunk=None):
         """Probabilities [N, L]. t given: memories within `gap` hours of each query are hidden (use for hours that may be in the memory).
         features: also the look-up itself per head (retrieved rates, log effective number of memories)."""
         import torch
         self.net.eval(); out = np.zeros((len(X), self.L), np.float32); feats = []
+        if chunk is None:                                                    # rows x heads x memory floats, about five copies alive at once
+            chunk = 4096 if self.mode == "mlp" else R.rows(self.heads * len(self.lw) * 4 * 5, 16, 1024)
         with torch.no_grad():
-            for i in range(0, len(X), chunk):
+            for n, i in enumerate(range(0, len(X), chunk)):
+                if n % 40 == 39:
+                    R.guard()
                 x = self._prep(X[i:i + chunk])
                 if self.mode == "mlp":
                     out[i:i + chunk] = torch.sigmoid(self.net(x)).numpy(); continue

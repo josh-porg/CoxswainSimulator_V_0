@@ -35,6 +35,7 @@ sys.path.insert(0, CODE)
 import fog_network_ml as F                                   # noqa: E402
 import verify as V                                           # noqa: E402
 from hopfield import HopfieldNowcast, raw_lookup             # noqa: E402
+import resources as R  # noqa: E402
 
 OUT = F.OUT; LEADS = F.LEADS
 BETAS = (2.0, 4.0, 8.0, 16.0, 32.0)
@@ -63,13 +64,16 @@ def month_starts(t, te):
     return out
 
 
-def leave_out(a, D, X, Y, t, tr, tu, te, keep, ids, old, clim, write):
+def leave_out(a, D, X, Y, t, tr, tu, te, keep, ids, old, clim, write, cp):
     """Regime U: the Hopfield model fitted and its memory stored without the place, then asked about it."""
     N = len(Y); U = np.full((N, len(LEADS)), np.nan, np.float32)
     for j, sid in enumerate(ids):
         fit = tr & (D["j"] != j); q = keep & (D["j"] == j); tune = tu & (D["j"] != j); t0 = time.time()
-        m = HopfieldNowcast("hop", epochs=max(2, a.epochs - 3), log=lambda s: None)                 # the full fit is best at epoch 3 of 6
-        m.fit(X[fit], Y[fit], t[fit], X[tune], Y[tune]); U[q] = m.predict(X[q])
+
+        def one():
+            m = HopfieldNowcast("hop", epochs=max(2, a.epochs - 3), log=lambda s: None)             # the full fit is best at epoch 3 of 6
+            m.fit(X[fit], Y[fit], t[fit], X[tune], Y[tune]); return m.predict(X[q])
+        U[q] = cp.get("U/" + sid, one)                                                              # each place is saved as it finishes
         print("  leave out %s: hop fitted (%.0f s)" % (sid, time.time() - t0), flush=True)
     PU = {"hop": U}; ok = np.isfinite(U[:, 0])
     if old is not None:
@@ -87,16 +91,20 @@ def leave_out(a, D, X, Y, t, tr, tu, te, keep, ids, old, clim, write):
         np.savez_compressed(os.path.join(OUT, "fog_hopfield_pred_U.npz"), y=Y[keep], node=D["j"][keep], hour=D["k"][keep], is_test=te[keep], hop=U[keep])
 
 
-def short_record(a, D, X, Y, t, tr, tu, te, clim, write):
+def short_record(a, D, X, Y, t, tr, tu, te, clim, write, cp):
     """Regime S: what if the record were weeks long, as the cameras' is? Regime B's inputs; fit only to a window of the
     fitting period, test on the usual test period. Per window: the trees fitted to it; the Hopfield model fitted to it
     (enough passes for ~1500 steps, epoch chosen on the tuning year, which a young network would not have: in its favour);
     and the Hopfield model with keys learned on all the fitting years but only the window in its memory (how much
     memory the look-up needs once "alike" is known)."""
     import math
-    out = {}; full = HopfieldNowcast("hop", epochs=3, log=lambda s: None).fit(X[tr], Y[tr], t[tr], X[tu], Y[tu]); print("  S: keys fitted on all years", flush=True)
+    out = {}; full = None
     for name, d0, d1 in SHORT:
         w = tr & (D["t"] >= d0) & (D["t"] < d1); n = int(w.sum()); t0 = time.time()
+        if cp.has("S/" + name):                                                                     # this window was finished by an earlier run
+            out[name] = cp.load("S/" + name); write("regime S (short record)", out); print("  S %s: from an earlier run" % name, flush=True); continue
+        if full is None:
+            full = HopfieldNowcast("hop", epochs=3, log=lambda s: None).fit(X[tr], Y[tr], t[tr], X[tu], Y[tu]); print("  S: keys fitted on all years", flush=True)
         if Y[w, 1].sum() < 20:
             out[name] = dict(hours=n, fog_followed_2h=int(Y[w, 1].sum()), status="too few fog hours"); continue
         P = {"net-gbt": gbt3(np.concatenate([X[w], X[te]]), np.concatenate([Y[w], Y[te]]), np.r_[np.ones(n, bool), np.zeros(int(te.sum()), bool)])[n:]}
@@ -107,13 +115,13 @@ def short_record(a, D, X, Y, t, tr, tu, te, clim, write):
                                 for r in [V.threshold_free(p[:, li], Y[te, li], clim[te, li])]} for k, p in P.items()})
         print("  S %-10s %6d hours, %4d fog-followed: " % (name, n, Y[w, 1].sum()) + "; ".join("%s ROC %.3f AP %.3f BSS %+.3f" % (k, v["2 h"]["roc_auc"], v["2 h"]["avg_precision"], v["2 h"]["brier_skill"])
                                                                                   for k, v in out[name].items() if isinstance(v, dict)) + " (%.0f s)" % (time.time() - t0), flush=True)
-        write("regime S (short record)", out)
+        cp.save("S/" + name, out[name]); write("regime S (short record)", out)
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--epochs", type=int, default=6); ap.add_argument("--regimes", default="B", help="B, A, S and/or U (S: B on a short record; U: B with each place left out, 13 refits)")
     ap.add_argument("--quick", action="store_true", help="every 6th hour, 2 epochs: mechanics only")
-    a = ap.parse_args(); t00 = time.time()
+    a = ap.parse_args(); t00 = time.time(); R.start("fog_hopfield", need_gb=2.5)
     S, ids, A, nT = F.load(); print(len(ids), "nodes:", " ".join(ids), flush=True)
     D, G = F.build(S, ids, A, nT); N = len(D["y"]); Y = D["y"].astype(np.float32); t = D["k"].astype(np.int64)
     tr = D["t"] < F.TRAIN_END; tu = (D["t"] >= F.TRAIN_END) & (D["t"] < F.TUNE_END); te = D["t"] >= F.TUNE_END; keep = tu | te
@@ -129,6 +137,7 @@ def main():
         else:
             print("  fog_network_pred.npz is of other samples: the transformer is left out of the table")
     path = os.path.join(OUT, "fog_hopfield.json" if not a.quick else "fog_hopfield_quick.json")
+    cp = R.Checkpoint("fog_hopfield", dict(samples=N, fit=int(tr.sum()), tune=int(tu.sum()), test=int(te.sum()), last_hour=int(t.max()), epochs=a.epochs, quick=a.quick, near=F.NEAR))
 
     def write(key, value):                                       # re-read first: another regime's run may have written since (STRUCTURAL_ISSUES S26)
         r = json.load(open(path)) if os.path.exists(path) else {}
@@ -139,39 +148,51 @@ def main():
         own = np.concatenate([D["own_wx"], D["own_vz"]], 1) if regime == "A" else D["own_wx"]
         X = np.concatenate([own, D["summ"], nbflat], 1).astype(np.float32); P = {"clim": clim}
         if regime == "U":
-            leave_out(a, D, X, Y, t, tr, tu, te, keep, ids, old, clim, write); continue
+            leave_out(a, D, X, Y, t, tr, tu, te, keep, ids, old, clim, write, cp); continue
         if regime == "S":
-            short_record(a, D, X, Y, t, tr, tu, te, clim, write); continue
+            short_record(a, D, X, Y, t, tr, tu, te, clim, write, cp); continue
         if old is not None and not a.quick:
             for m in ("own-gbt", "net-gbt", "net-attn"):
                 if "%s/%s" % (regime, m) in old.files:
                     P[m] = np.zeros((N, len(LEADS)), np.float32); P[m][keep] = old["%s/%s" % (regime, m)]
         if "net-gbt" not in P:
-            P["net-gbt"] = gbt3(X, Y, tr)
-        fits = {}
+            P["net-gbt"] = cp.get(regime + "/net-gbt", lambda: gbt3(X, Y, tr))
+        fits = {}; itr = np.where(tr)[0]
+
+        def fitted(mode):                                            # every finished model's forecasts are saved; a model is refitted only if a later piece needs it
+            if mode not in fits:
+                t0 = time.time(); fits[mode] = HopfieldNowcast(mode, epochs=a.epochs).fit(X[tr], Y[tr], t[tr], X[tu], Y[tu]); print("  %s %s fitted (%.0f s)" % (regime, mode, time.time() - t0), flush=True)
+            return fits[mode]
+
+        def full(v):
+            z = np.zeros((N, len(LEADS)), np.float32); z[keep] = v; return z
         for mode in ("mlp", "hop", "hop+mlp"):
-            t0 = time.time(); m = HopfieldNowcast(mode, epochs=a.epochs).fit(X[tr], Y[tr], t[tr], X[tu], Y[tu]); fits[mode] = m
-            P[mode] = np.zeros((N, len(LEADS)), np.float32); P[mode][keep] = m.predict(X[keep]); print("  %s %s fitted (%.0f s)" % (regime, mode, time.time() - t0), flush=True)
-        hop = fits["hop"]
+            P[mode] = full(cp.get("%s/%s" % (regime, mode), lambda: fitted(mode).predict(X[keep])))
         # nothing learned: raw patterns, beta on the tuning year
-        mi = hop.mem_index; itr = np.where(tr)[0]; lw = hop.lw.numpy(); t0 = time.time()
-        R = raw_lookup(X[keep], X[itr][mi], Y[itr][mi], lw, hop.mu, hop.sd, BETAS); tuk = tu[keep]
-        bb = min(BETAS, key=lambda b: float(np.mean((R[b][tuk] - Y[keep][tuk]) ** 2)))
-        P["hop-raw"] = np.zeros((N, len(LEADS)), np.float32); P["hop-raw"][keep] = R[bb]; print("  %s hop-raw: beta %.0f (%.0f s)" % (regime, bb, time.time() - t0), flush=True)
-        # memory that grows, no refit
-        P["hop-grow"] = P["hop"].copy(); starts = month_starts(t, te)
-        for i, h0 in enumerate(starts):
-            h1 = starts[i + 1] if i + 1 < len(starts) else int(t.max()) + 1; q = te & (t >= h0) & (t < h1)
-            if not q.any():
-                continue
-            past = (t < h0 - max(LEADS)) & (tr | tu | te)
-            hop.set_memory(X[past], Y[past], t[past]); P["hop-grow"][q] = hop.predict(X[q])
-        hop.set_memory(X[tr], Y[tr], t[tr])
-        # trees + the look-up
-        t0 = time.time(); extra = np.zeros((N, len(LEADS) + hop.heads * (len(LEADS) + 1)), np.float32)
-        p_, f_ = hop.predict(X[tr], t=t[tr], features=True); extra[tr] = np.column_stack([p_, f_])
-        p_, f_ = hop.predict(X[keep], features=True); extra[keep] = np.column_stack([p_, f_])
-        P["net-gbt+hop"] = gbt3(np.concatenate([X, extra], 1), Y, tr); print("  %s net-gbt+hop fitted (%.0f s)" % (regime, time.time() - t0), flush=True)
+        def raw():
+            hop = fitted("hop"); mi = hop.mem_index; t0 = time.time()
+            Rw = raw_lookup(X[keep], X[itr][mi], Y[itr][mi], hop.lw.numpy(), hop.mu, hop.sd, BETAS); tuk = tu[keep]
+            bb = min(BETAS, key=lambda b: float(np.mean((Rw[b][tuk] - Y[keep][tuk]) ** 2))); print("  %s hop-raw: beta %.0f (%.0f s)" % (regime, bb, time.time() - t0), flush=True)
+            return Rw[bb]
+        P["hop-raw"] = full(cp.get(regime + "/hop-raw", raw))
+
+        def grow():                                                  # memory that grows, no refit
+            hop = fitted("hop"); g = P["hop"].copy(); starts = month_starts(t, te)
+            for i, h0 in enumerate(starts):
+                h1 = starts[i + 1] if i + 1 < len(starts) else int(t.max()) + 1; q = te & (t >= h0) & (t < h1)
+                if not q.any():
+                    continue
+                past = (t < h0 - max(LEADS)) & (tr | tu | te)
+                hop.set_memory(X[past], Y[past], t[past]); g[q] = hop.predict(X[q])
+            hop.set_memory(X[tr], Y[tr], t[tr]); return g[keep]
+        P["hop-grow"] = full(cp.get(regime + "/hop-grow", grow))
+
+        def with_trees():                                            # trees + the look-up
+            hop = fitted("hop"); t0 = time.time(); extra = np.zeros((N, len(LEADS) + hop.heads * (len(LEADS) + 1)), np.float32)
+            p_, f_ = hop.predict(X[tr], t=t[tr], features=True); extra[tr] = np.column_stack([p_, f_])
+            p_, f_ = hop.predict(X[keep], features=True); extra[keep] = np.column_stack([p_, f_])
+            g = gbt3(np.concatenate([X, extra], 1), Y, tr); print("  %s net-gbt+hop fitted (%.0f s)" % (regime, time.time() - t0), flush=True); return g[keep]
+        P["net-gbt+hop"] = full(cp.get(regime + "/net-gbt+hop", with_trees))
         # scores
         days = (t[te] - 8) // 24; out = {}
         for li, L in enumerate(LEADS):
@@ -188,8 +209,8 @@ def main():
         out["minus_net-gbt_2h_ci95"] = diff
         # what one forecast rests on: the test hour the memory was surest of
         k = np.where(te)[0][int(np.argmax(P["hop"][te, 1]))]
-        out["example"] = dict(place=ids[int(D["j"][k])], utc=str(D["t"][k]), forecast_2h=round(float(P["hop"][k, 1]), 3), fog_followed=bool(Y[k, 1]),
-                              leans_on=[dict(place=ids[int(D["j"][itr[i]])], utc=str(D["t"][itr[i]]), fog_followed_2h=bool(Y[itr[i], 1]), weight=round(w, 3)) for i, w in hop.neighbours(X[k], 6)])
+        out["example"] = cp.get(regime + "/example", lambda: dict(place=ids[int(D["j"][k])], utc=str(D["t"][k]), forecast_2h=round(float(P["hop"][k, 1]), 3), fog_followed=bool(Y[k, 1]),
+                                leans_on=[dict(place=ids[int(D["j"][itr[i]])], utc=str(D["t"][itr[i]]), fog_followed_2h=bool(Y[itr[i], 1]), weight=round(w, 3)) for i, w in fitted("hop").neighbours(X[k], 6)]))
         r = out["fog within 2 h"]; print("regime %s, fog within 2 h (base rate %.3f)" % (regime, r["clim"]["base_rate"]))
         print("  %-12s %6s %6s %7s %7s | %5s %5s %6s | %7s %8s" % ("model", "BSS", "AUC", "AP", "APlift", "POD", "prec", "ETS", "warned", "ep.prec"))
         for m, o in r.items():
