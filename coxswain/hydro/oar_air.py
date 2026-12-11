@@ -50,8 +50,10 @@ curves they measured, interpolated in log AR between. Below 25 deg it is Torres 
 rectangular plates of AR 0.5-2 at Re 7e4-1e5 (2004, AIAA J. 42:865; their fits tabulated by Ortiz et al., Table 1),
 ``C_L = sin a cos a (K_p cos a + pi sin a)`` -- potential lift and the side edges' vortex lift -- as a normal force;
 past their ``alpha_m`` (13-35 deg) their own measurements through stall (Mueller & Torres's report, Fig. A.41/A.42,
-``C_L cos a + C_D sin a``) to their last angle, 40-47.5 deg, handed over to Ortiz et al.'s curve within 10 degrees
-(:func:`plate_cn`; Ortiz et al. from 25 deg is the bracket). Helmbold's slope is within 10 %
+``C_L cos a + C_D sin a``, every marker found on the scan) to their last angle, 40-49 deg, handed over to Ortiz et
+al.'s curve within 10 degrees; above AR 1.25 (their AR 1.5-2 markers, drawn on top of each other, cannot be found)
+fading to Ortiz et al.'s curve by AR 1.66, where it and Winter (1936) agree (:func:`plate_cn`; Ortiz et al. from 25
+deg is the bracket). Helmbold's slope is within 10 %
 of their measured ``K_p``. With the force normal to the plate (no leading-edge suction) the drag due to lift is
 ``C_L tan(alpha)``, which reproduces their measured ``K C_L^2`` within 20 % at every AR (3 % at AR 2).
 
@@ -113,8 +115,9 @@ import numpy as np
 from .bemt import momentum_inflow
 from .wind import AIR_DENSITY, ANEMOMETER_HEIGHT, WATER_ROUGHNESS
 
-__all__ = ["OarAirModel", "feather_angle", "vertical_angle", "recovery_fractions", "plate_cn", "cylinder_cd",
-           "ORTIZ_CN", "TORRES_MUELLER", "MUELLER_TORRES_STALL", "EDGE_CD0", "CYLINDER_CD", "AIR_VISCOSITY"]
+__all__ = ["OarAirModel", "feather_angle", "vertical_angle", "recovery_fractions", "plate_cn", "ortiz_cn",
+           "cylinder_cd", "ORTIZ_CN", "ORTIZ_ALPHA", "WINTER_CN", "TORRES_MUELLER", "MUELLER_TORRES_STALL", "EDGE_CD0",
+           "CYLINDER_CD", "AIR_VISCOSITY"]
 
 #: Kinematic viscosity of air at 15 C, m^2/s.
 AIR_VISCOSITY = 1.48e-5
@@ -123,14 +126,21 @@ AIR_VISCOSITY = 1.48e-5
 #: Mechanics, Fig. 5.3a / 7.16a, read at the decades; flat at ~1.2 from 1e4 to 2e5).
 CYLINDER_CD = ((1e2, 1.6), (1e3, 1.0), (3e3, 0.95), (1e4, 1.15), (3e4, 1.2), (2e5, 1.2), (3e5, 0.9), (1e6, 0.35))
 
-#: Ortiz, Rival & Wood (2015) Fig. 4c, free-stream normal coefficient of thin rectangular plates, read at their
-#: measured incidences (deg) to +-0.05: ``{aspect ratio: ((alpha_deg...), (C_N...))}``. AR 0.4 and 2.5 bracket the
-#: blade's two flow directions (along the shaft ~0.4, across it ~2.6).
+#: Ortiz, Rival & Wood (2015) Fig. 4c, free-stream normal coefficient of thin rectangular plates at their measured
+#: incidences :data:`ORTIZ_ALPHA` (deg), extracted from the PDF's vector graphics (data/literature/ortiz2015_fig4c_cn.csv,
+#: research/aero/ortiz_fig4c_extract.py; SOURCES sec. 305 -- the table before was misread from the figure). Keyed by
+#: the plate's measured AR (their Table 2); 0 at 0 deg (their printed 0-deg values are set-up offsets). The blade's two
+#: flow directions are AR ~0.4 (along the shaft) and ~2.6 (across it).
+ORTIZ_ALPHA = (0.0, 25.0, 35.0, 40.0, 45.0, 50.0, 55.0, 60.0, 70.0, 80.0, 90.0)
 ORTIZ_CN = {
-    0.4: ((0.0, 25.0, 35.0, 45.0, 55.0, 60.0, 70.0, 80.0, 90.0),
-          (0.0, 0.66, 0.83, 0.95, 1.00, 1.02, 1.03, 1.05, 1.04)),
-    2.5: ((0.0, 25.0, 35.0, 45.0, 50.0, 55.0, 60.0, 70.0, 80.0, 90.0),
-          (0.0, 0.72, 1.00, 1.20, 1.20, 1.05, 1.05, 1.10, 1.15, 1.14)),
+    0.4: (0.0, 0.669, 1.033, 1.112, 1.173, 1.207, 1.098, 1.078, 1.057, 1.067, 1.044),
+    0.6: (0.0, 0.753, 1.078, 1.197, 1.275, 1.020, 1.030, 1.023, 1.047, 1.050, 1.037),
+    1.0: (0.0, 0.910, 1.255, 0.914, 0.962, 0.982, 1.002, 1.013, 1.030, 1.047, 1.036),
+    1.66: (0.0, 0.912, 0.824, 0.909, 0.977, 1.001, 1.011, 1.018, 1.032, 1.059, 1.045),
+    2.48: (0.0, 0.985, 1.030, 0.938, 0.975, 0.999, 1.030, 1.050, 1.091, 1.108, 1.078),
+    3.58: (0.0, 0.836, 0.829, 0.907, 0.948, 0.982, 1.023, 1.057, 1.108, 1.146, 1.129),
+    6.0: (0.0, 0.740, 0.839, 0.873, 0.934, 0.969, 1.003, 1.037, 1.098, 1.136, 1.122),
+    9.0: (0.0, 0.759, 0.861, 0.916, 0.956, 1.014, 1.042, 1.076, 1.124, 1.165, 1.154),
 }
 
 #: Torres & Mueller (2004, AIAA J. 42:865), as tabulated by Ortiz et al. (2015) Table 1: thin rectangular flat plates
@@ -141,30 +151,77 @@ TORRES_MUELLER = ((0.5, 35.0, 0.831, 0.67), (0.75, 33.0, 1.26, 0.565), (1.0, 28.
                   (2.0, 13.0, 2.59, 0.374))
 
 #: Mueller & Torres's report (Univ. Notre Dame, NRL contract N00173-98-C-2025) Fig. A.41/A.42: the same thin
-#: rectangular plates at Re 1e5 through and past stall, read at 2.5-degree steps to +-0.03 in C_L and +-0.04 in C_D
-#: (data/literature/mueller_torres_rect_re1e5.csv). ``{AR: ((alpha_deg...), (C_L...), (C_D...))}``; past stall AR 1.5,
-#: 1.75 and 2.0 coincide within the reading error, so one set (key 1.5) serves AR >= 1.5. AR <= 1 were measured to
-#: 47.5 deg, AR >= 1.25 to 40 deg.
+#: rectangular plates at Re 1e5 through and past stall. ``{AR: ((alpha_deg...), (C_L...), (C_D...))}``. Every value is a
+#: plotted marker found on the report's scan by template matching and series tracing, one per measured angle (~1 deg
+#: apart) from 12 deg to the last measured angle (49 deg at AR <= 1, 40 deg at AR 1.25): data/literature/
+#: mueller_torres_rect_markers.csv, research/aero/mueller_torres_markers.py (the markertrace package), checked by
+#: overlay on the scan (research/aero/plate_digitisation_overlay.py; SOURCES sec. 305). A marker that could not be
+#: found with confidence is a gap, never a guess. Their AR 1.5-2.0 series are not used: past stall the three round
+#: markers are drawn on top of each other and none is found with confidence; above AR 1.25 the table holds AR 1.25.
 MUELLER_TORRES_STALL = {
-    0.5: ((15.0, 17.5, 20.0, 22.5, 25.0, 27.5, 30.0, 32.5, 35.0, 37.5, 40.0, 42.5, 45.0, 47.5),
-          (0.385, 0.48, 0.585, 0.69, 0.80, 0.90, 0.99, 1.075, 1.15, 1.21, 1.22, 1.25, 1.33, 1.20),
-          (0.13, 0.18, 0.25, 0.33, 0.43, 0.55, 0.665, 0.80, 0.93, 1.05, 1.16, 1.30, 1.52, 1.52)),
-    0.75: ((15.0, 17.5, 20.0, 22.5, 25.0, 27.5, 30.0, 32.5, 35.0, 37.5, 40.0, 42.5, 45.0, 47.5),
-           (0.49, 0.60, 0.725, 0.84, 0.95, 1.05, 1.13, 1.215, 1.27, 1.29, 1.25, 1.20, 1.13, 0.89),
-           (0.165, 0.23, 0.315, 0.41, 0.515, 0.645, 0.775, 0.91, 1.05, 1.18, 1.26, 1.31, 1.35, 1.17)),
-    1.0: ((15.0, 17.5, 20.0, 22.5, 25.0, 27.5, 30.0, 32.5, 35.0, 37.5, 40.0, 42.5, 45.0, 47.5),
-          (0.60, 0.745, 0.87, 0.975, 1.06, 1.135, 1.21, 1.255, 1.27, 1.05, 0.96, 0.925, 0.86, 0.81),
-          (0.21, 0.29, 0.39, 0.48, 0.595, 0.72, 0.855, 0.96, 1.09, 0.98, 0.98, 1.025, 1.04, 1.045)),
-    1.25: ((15.0, 17.5, 20.0, 22.5, 25.0, 27.5, 30.0, 32.5, 35.0, 37.5, 40.0),
-           (0.66, 0.79, 0.92, 0.935, 0.82, 0.84, 0.86, 0.875, 0.885, 0.895, 0.90),
-           (0.25, 0.32, 0.40, 0.47, 0.50, 0.55, 0.63, 0.69, 0.765, 0.84, 0.915)),
-    1.5: ((12.5, 15.0, 17.5, 20.0, 22.5, 25.0, 27.5, 30.0, 32.5, 35.0, 37.5, 40.0),
-          (0.63, 0.74, 0.82, 0.84, 0.80, 0.795, 0.80, 0.80, 0.805, 0.80, 0.795, 0.78),
-          (0.18, 0.255, 0.33, 0.405, 0.45, 0.485, 0.54, 0.59, 0.635, 0.70, 0.76, 0.825)),
+    0.5: ((
+          11.95, 12.97, 13.95, 14.97, 15.96, 16.96, 17.96, 18.98, 20.02, 21.07, 22.06, 23.08, 24.06, 25.10, 26.15,
+          27.10, 28.14, 29.11, 30.13, 31.13, 32.13, 33.15, 34.17, 35.17, 36.19, 37.21, 38.23, 39.23, 40.25, 41.24,
+          42.24, 43.26, 44.28, 45.30, 46.30, 47.30, 48.29, 49.29),
+         (
+          0.281, 0.315, 0.345, 0.378, 0.417, 0.455, 0.491, 0.532, 0.578, 0.626, 0.670, 0.711, 0.757, 0.795, 0.833,
+          0.877, 0.918, 0.956, 0.992, 1.028, 1.058, 1.086, 1.115, 1.145, 1.168, 1.186, 1.204, 1.209, 1.202, 1.209,
+          1.224, 1.299, 1.324, 1.319, 1.294, 1.219, 1.117, 1.056),
+         (
+          0.068, 0.086, 0.102, 0.120, 0.140, 0.162, 0.186, 0.214, 0.246, 0.278, 0.312, 0.346, 0.386, 0.428, 0.466,
+          0.530, 0.560, 0.608, 0.660, 0.710, 0.762, 0.818, 0.868, 0.924, 0.980, 1.032, 1.088, 1.132, 1.160, 1.204,
+          1.270, 1.406, 1.486, 1.528, 1.554, 1.510, 1.428, 1.398)),
+    0.75: ((
+          12.02, 13.02, 13.99, 15.01, 15.99, 17.01, 18.00, 19.05, 20.09, 21.11, 22.11, 23.13, 24.17, 25.19, 26.21,
+          27.21, 28.19, 29.18, 30.18, 31.18, 32.20, 33.20, 34.24, 36.23, 37.25, 38.27, 39.27, 40.27, 42.26, 43.26,
+          44.28, 45.30, 46.28, 47.25, 48.27, 49.24),
+         (
+          0.366, 0.407, 0.445, 0.483, 0.527, 0.575, 0.629, 0.680, 0.724, 0.767, 0.818, 0.862, 0.907, 0.948, 0.992,
+          1.033, 1.066, 1.099, 1.135, 1.171, 1.194, 1.222, 1.248, 1.281, 1.288, 1.288, 1.270, 1.253, 1.204, 1.166,
+          1.140, 1.125, 0.961, 0.905, 0.874, 0.821),
+         (
+          0.186, 0.116, 0.136, 0.158, 0.186, 0.212, 0.244, 0.282, 0.314, 0.350, 0.392, 0.436, 0.484, 0.524, 0.574,
+          0.624, 0.674, 0.728, 0.782, 0.836, 0.894, 0.950, 1.006, 1.114, 1.170, 1.208, 1.236, 1.264, 1.300, 1.310,
+          1.328, 1.352, 1.204, 1.166, 1.166, 1.132)),
+    1.0: ((
+          12.00, 13.00, 13.99, 15.01, 16.01, 17.03, 18.00, 19.00, 20.07, 21.14, 22.11, 23.18, 24.17, 25.19, 26.19,
+          27.19, 28.19, 29.16, 30.16, 31.18, 32.20, 33.20, 34.19, 35.21, 36.23, 37.16, 38.18, 39.16, 40.18, 41.17,
+          42.17, 43.19, 44.19, 45.21, 46.21, 47.20, 48.22, 49.22),
+         (
+          0.450, 0.496, 0.542, 0.593, 0.652, 0.711, 0.762, 0.816, 0.862, 0.897, 0.948, 0.987, 1.022, 1.058, 1.094,
+          1.120, 1.150, 1.176, 1.199, 1.227, 1.235, 1.253, 1.265, 1.255, 1.207, 1.048, 0.982, 0.971, 0.951, 0.938,
+          0.923, 0.902, 0.887, 0.846, 0.823, 0.795, 0.767, 0.749),
+         (
+          0.116, 0.136, 0.160, 0.188, 0.224, 0.260, 0.298, 0.338, 0.388, 0.422, 0.466, 0.510, 0.554, 0.602, 0.654,
+          0.698, 0.752, 0.800, 0.854, 0.904, 0.950, 1.006, 1.058, 1.086, 1.084, 0.978, 0.944, 0.968, 0.980, 0.998,
+          1.014, 1.026, 1.040, 1.028, 1.036, 1.036, 1.036, 1.044)),
+    1.25: ((
+          11.95, 12.97, 13.95, 14.94, 15.94, 16.91, 17.87, 18.98, 19.93, 20.97, 21.99, 23.04, 24.01, 25.01, 26.01,
+          27.03, 28.09, 29.02, 30.00, 31.02, 32.01, 33.01, 34.03, 35.03, 36.03, 37.05, 38.04, 39.06, 40.08),
+         (
+          0.516, 0.562, 0.609, 0.662, 0.718, 0.803, 0.846, 0.877, 0.910, 0.930, 0.930, 0.925, 0.813, 0.787, 0.792,
+          0.810, 0.810, 0.831, 0.851, 0.867, 0.874, 0.877, 0.884, 0.890, 0.895, 0.895, 0.895, 0.895, 0.895),
+         (
+          0.144, 0.210, 0.240, 0.270, 0.304, 0.326, 0.362, 0.380, 0.408, 0.412, 0.428, 0.448, 0.468, 0.484, 0.498,
+          0.530, 0.554, 0.582, 0.618, 0.652, 0.682, 0.710, 0.740, 0.772, 0.804, 0.834, 0.862, 0.890, 0.922)),
+}
+
+#: Winter (1936, NACA TM 798) Fig. 3: normal coefficient of thin rectangular plates (bevelled sharp edges, Re
+#: 0.3-1.7e5, jet-corrected), read by eye at its plotted markers to +-0.03 (data/literature/winter1936_rect_cn.csv; AR 2
+#: only to 40 deg, where its curve merges with another in the scan). Not used by the model: the
+#: third laboratory, against which the stall join is checked (SOURCES sec. 305). ``{AR: ((alpha_deg...), (C_N...))}``.
+WINTER_CN = {
+    0.35: ((35.8, 38.7, 41.9, 44.8, 47.7, 50.8, 52.8), (1.400, 1.529, 1.574, 1.498, 1.505, 1.469, 1.446)),
+    0.5: ((35.8, 37.9, 40.6, 42.0, 45.0, 47.9, 51.0), (1.535, 1.673, 1.705, 1.712, 1.726, 1.688, 1.620)),
+    2.0: ((18.5, 27.0, 30.0, 33.0, 35.8, 38.8, 40.0), (0.930, 0.860, 0.840, 0.865, 0.880, 0.906, 0.927)),
 }
 
 #: Width of the hand-over from the last measured angle of :data:`MUELLER_TORRES_STALL` to Ortiz et al.'s curve, deg.
 STALL_HANDOVER = 10.0
+#: Aspect-ratio span of the fade from Mueller & Torres's stall data (largest found AR) to the Ortiz join (their AR 1.66
+#: plate), in log AR.
+STALL_DATA_TOP_AR = 1.25
+STALL_ORTIZ_AR = 1.66
 
 #: Their zero-lift drag of the thin plates, "typical values" 0.015 (Ortiz et al. 2015, p. 2439): taken at Re 1e5
 #: and split into laminar friction on both faces (Blasius) and the rest, the edges' pressure drag.
@@ -223,17 +280,33 @@ def _stall_data(deg, aspect):
     return (1.0 - t) * take(i) + t * take(i + 1), np.interp(x, ars, ends)
 
 
+def ortiz_cn(deg, aspect):
+    """Ortiz et al.'s measured free-stream ``C_N`` (:data:`ORTIZ_CN`) at ``deg`` (deg), linear in angle between their
+    incidences and in log AR between their plates (held outside AR 0.4-9)."""
+    keys = sorted(ORTIZ_CN)
+    logs = np.log(keys)
+    x = np.log(np.clip(np.asarray(aspect, dtype=float), keys[0], keys[-1]))
+    deg, x = np.broadcast_arrays(np.asarray(deg, dtype=float), x)
+    vals = np.stack([np.interp(deg, ORTIZ_ALPHA, ORTIZ_CN[k]) for k in keys])
+    i = np.clip(np.searchsorted(logs, x, side="right") - 1, 0, len(keys) - 2)
+    t = (x - logs[i]) / (logs[i + 1] - logs[i])
+    take = lambda j: np.take_along_axis(vals, j[None], axis=0)[0]  # noqa: E731
+    return (1.0 - t) * take(i) + t * take(i + 1)
+
+
 def plate_cn(alpha, aspect, stall="measured"):
     """Normal-force coefficient of a thin plate at incidence ``alpha`` (rad, 0..pi/2) and aspect ratio ``aspect``.
 
     Up to Torres & Mueller's ``alpha_m`` their fitted law, ``C_N = sin a (K_p cos a + pi sin a)``
     (:data:`TORRES_MUELLER`). Past it (``stall="measured"``, the default) their own measurements through stall
     (:data:`MUELLER_TORRES_STALL`, ``C_L cos a + C_D sin a``), shifted by the law's misfit at ``alpha_m`` and the shift
-    fading linearly to nothing at their last measured angle (40-47.5 deg); then a straight hand-over over
+    fading linearly to nothing at their last measured angle (40-49 deg); then a straight hand-over over
     :data:`STALL_HANDOVER` degrees to Ortiz et al.'s measured curve (:data:`ORTIZ_CN`, log AR between 0.4 and 2.5),
-    which carries on to face-on. The two laboratories disagree past stall at low AR (Mueller & Torres's normal force
-    1.6-2 x Ortiz et al.'s at AR <= 1, 30-45 deg; within ~10 % at AR 1.5-2 by 40 deg): ``stall="ortiz"`` is the
-    bracket, the join used before (Ortiz et al. from 25 deg, described next).
+    which carries on to face-on. Above AR 1.25 (the largest AR whose markers are found) the result fades in log AR
+    to the ``stall="ortiz"`` join, complete at AR 1.66. The laboratories disagree past stall at low AR (Mueller &
+    Torres's normal force 1.3-1.7 x Ortiz et al.'s at AR 0.5, 35-45 deg; Winter (1936) sides with Mueller & Torres);
+    at AR 2 Ortiz et al. and Winter agree within 12 %. ``stall="ortiz"`` is the bracket (Ortiz et al. from 25 deg,
+    described next).
 
     ``stall="ortiz"``: from 25 deg up, Ortiz et al.'s measured curves (:data:`ORTIZ_CN`), interpolated in log AR between 0.4 and 2.5 and
     held outside. Below, Torres & Mueller's measured law as a normal force, ``C_N = sin a (K_p cos a + pi sin a)``
@@ -244,11 +317,8 @@ def plate_cn(alpha, aspect, stall="measured"):
     alpha = np.asarray(alpha, dtype=float)
     deg = np.degrees(alpha)
     aspect = np.clip(np.asarray(aspect, dtype=float), 0.2, 4.0)
-    a_or = np.clip(aspect, 0.4, 2.5)
-    lo, hi = ORTIZ_CN[0.4], ORTIZ_CN[2.5]
-    w = np.log(a_or / 0.4) / np.log(2.5 / 0.4)
-    measured = (1.0 - w) * np.interp(deg, *lo) + w * np.interp(deg, *hi)
-    at25 = (1.0 - w) * lo[1][1] + w * hi[1][1]
+    measured = ortiz_cn(deg, aspect)
+    at25 = ortiz_cn(25.0, aspect)
     a_m, k_p = _torres_mueller(aspect)
     a25 = np.radians(25.0)
 
@@ -273,10 +343,15 @@ def plate_cn(alpha, aspect, stall="measured"):
     data_end, _ = _stall_data(end, aspect)
     shift = (law(a_m) - data_m) * np.clip((end - deg) / np.maximum(end - deg_m, 1e-9), 0.0, 1.0)
     hand = end + STALL_HANDOVER
-    or_hand = (1.0 - w) * np.interp(hand, *lo) + w * np.interp(hand, *hi)
+    or_hand = ortiz_cn(hand, aspect)
     ramp = data_end + (or_hand - data_end) * (deg - end) / STALL_HANDOVER
     out = np.where(deg <= deg_m, law(alpha),
                    np.where(deg <= end, data + shift, np.where(deg < hand, ramp, measured)))
+    # above their AR 1.25 (their AR 1.5-2 markers cannot be found: SOURCES sec. 305) fade in log AR to the Ortiz
+    # join, complete at Ortiz et al.'s AR 1.66 plate; at AR 2 Ortiz et al. and Winter (1936) agree within 12 %
+    w = np.clip(np.log(aspect / STALL_DATA_TOP_AR) / np.log(STALL_ORTIZ_AR / STALL_DATA_TOP_AR), 0.0, 1.0)
+    if np.any(w > 0.0):
+        out = (1.0 - w) * out + w * plate_cn(alpha, aspect, "ortiz")
     return out if out.ndim else float(out)
 
 

@@ -557,14 +557,14 @@ def fig_oar_air():
     ratios, BEMT on measured rotors, and early squaring's cost against Kleshnev's chart (SOURCES §301-304)."""
     import csv
     from coxswain.hydro.bemt import rotor_hover
-    from coxswain.hydro.oar_air import MUELLER_TORRES_STALL, ORTIZ_CN, TORRES_MUELLER, plate_cn
+    from coxswain.hydro.oar_air import MUELLER_TORRES_STALL, ORTIZ_ALPHA, ORTIZ_CN, TORRES_MUELLER, WINTER_CN, plate_cn
     fig, ax = plt.subplots(2, 2, figsize=(10.0, 7.4))
     fig.subplots_adjust(wspace=0.28, hspace=0.42)
     a = np.linspace(0.2, 90.0, 400)
     tm = {ar: (am, kp) for ar, am, kp, _k in TORRES_MUELLER}
-    for k, (ar, key, ortiz_ar, title, where) in enumerate(
-            ((0.5, 0.5, 0.4, "Plate C_N, AR 0.5 (square blade, flow along the shaft)", (52, 2.05)),
-             (2.0, 1.5, 2.5, "Plate C_N, AR 2 (flow across the blade)", (37, 1.95)))):
+    for k, (ar, ortiz_ar, title, where) in enumerate(
+            ((0.5, 0.4, "Plate C_N, AR 0.5 (square blade, flow along the shaft)", (52, 2.05)),
+             (2.0, 2.48, "Plate C_N, AR 2 (flow across the blade)", (37, 1.95)))):
         p = ax[0, k]
         am, kp = tm[ar]
         r = np.radians(a)
@@ -572,13 +572,18 @@ def fig_oar_air():
         p.plot(a, law, color=INK2, lw=1.1, ls=":")
         p.text(*where, "dotted: Torres & Mueller's law\n(fitted up to α_m = %g°)" % am, fontsize=7.5, color=INK2)
         p.plot(a, plate_cn(np.radians(a), ar, "ortiz"), color=BR24, lw=1.4, ls="--", label="bracket: Ortiz from 25°")
-        p.plot(a, plate_cn(np.radians(a), ar), color=CR06, label="model: law, their data past α_m, then Ortiz")
-        al, cl, cd = (np.array(v) for v in MUELLER_TORRES_STALL[key])
-        rr = np.radians(al)
-        p.plot(al, cl * np.cos(rr) + cd * np.sin(rr), "o", ms=5, color=CR06, mec="white", mew=0.8,
-               label="Mueller & Torres, AR %s (C_L cos α + C_D sin α)" % ("1.5–2" if key == 1.5 else ar))
-        oa, ocn = ORTIZ_CN[ortiz_ar]
-        p.plot(oa[1:], ocn[1:], "s", ms=5, mfc="white", mec=BR24, mew=1.3, label="Ortiz et al., AR %g" % ortiz_ar)
+        p.plot(a, plate_cn(np.radians(a), ar), color=CR06,
+               label="model" + (": law, their data past α_m, then Ortiz" if ar in MUELLER_TORRES_STALL else
+                                " (above AR 1.25: the Ortiz join)"))
+        if ar in MUELLER_TORRES_STALL:
+            al, cl, cd = (np.array(v) for v in MUELLER_TORRES_STALL[ar])
+            rr = np.radians(al)
+            p.plot(al, cl * np.cos(rr) + cd * np.sin(rr), "o", ms=4, color=CR06, mec="white", mew=0.6,
+                   label="Mueller & Torres, AR %g (C_L cos α + C_D sin α)" % ar)
+        p.plot(ORTIZ_ALPHA[1:], ORTIZ_CN[ortiz_ar][1:], "s", ms=5, mfc="white", mec=BR24, mew=1.3,
+               label="Ortiz et al., AR %g" % ortiz_ar)
+        wa, wc = WINTER_CN[ar]
+        p.plot(wa, wc, "^", ms=5, color=THIRD, mec="white", mew=0.6, label="Winter (1936), AR %g" % ar)
         p.axvline(am, color=GRID, lw=1.0, zorder=0)
         p.set(xlabel="incidence α, deg", ylabel="C_N", xlim=(0, 90), ylim=(0, 2.3), title=title)
         p.legend(fontsize=7, loc="lower right")

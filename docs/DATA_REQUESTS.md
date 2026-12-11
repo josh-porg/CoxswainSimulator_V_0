@@ -1037,7 +1037,8 @@ charged (the user's decision, STATUS item 5) turns on the single's total air are
 
 **Also wanted:** the Southampton calculation of the blade's air drag and early squaring's cost that Kleshnev reports
 (RBN 2006/04, 2009/12; possibly M. Findlay's EngD work): its method and coefficients, for §303–304's comparison
-(asked of Kleshnev, draft 2026-12-09). And classical low-aspect-ratio plate data from 30° to 90° (Winter 1936, NACA
-TM 798; Flachsbart): Mueller & Torres and Ortiz et al. differ by 1.6–2 × at AR ≤ 1 past stall (§304).
+(asked of Kleshnev, **sent 2026-12-10** in his thread, with the user's approval). Classical low-aspect-ratio plate
+data: **Winter (1936, NACA TM 798) obtained 2026-12-10** and used as the third laboratory (§305); Flachsbart still
+wanted, and any AR 1.5–2 plate data through stall (Mueller & Torres's markers for these cannot be separated, §305).
 (Mueller & Torres's report: received 2026-12-09, §303.)
 

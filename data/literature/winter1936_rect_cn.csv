@@ -1,0 +1,32 @@
+# Winter (1936), "Flow phenomena on plates and airfoils of short span", NACA TM 798 (transl. of VDI Sonderheft
+# Luftfahrt 1936), Fig. 3: normal-force coefficient c_n of thin rectangular flat plates (3.5 mm brass, suction-side
+# edges bevelled sharp), 28 m/s, Re 0.3-1.7e5 on the maximum chord, jet-boundary corrected (Prandtl-Glauert). AR is
+# b^2/F (the paper's F/b^2 = 1/AR). Read by eye from the scanned figure at its plotted points to +-0.03 in c_n and
+# +-0.5 deg, each at a plotted marker (research/aero/plate_digitisation_overlay.py overlays them on the scan).
+# Measurements stop at ~54 deg. AR 2 stops at 40 deg: beyond it the 1/2.0 curve merges with the 1/0.033 curve in
+# the scan and the two cannot be told apart (they differ by ~0.05 there).
+# NOT by detection: the markers can be found (filled discs with a white centre) but which series each belongs to
+# is set by the connecting lines (solid / dashed), which marker matching cannot follow; AR 2's markers are bumps on
+# its line. Used only as a validation comparison (tests, Figure 1.2, SOURCES sec. 305), never as model input.
+ar,alpha_deg,cn
+0.35,35.8,1.400
+0.35,38.7,1.529
+0.35,41.9,1.574
+0.35,44.8,1.498
+0.35,47.7,1.505
+0.35,50.8,1.469
+0.35,52.8,1.446
+0.5,35.8,1.535
+0.5,37.9,1.673
+0.5,40.6,1.705
+0.5,42.0,1.712
+0.5,45.0,1.726
+0.5,47.9,1.688
+0.5,51.0,1.620
+2.0,18.5,0.930
+2.0,27.0,0.860
+2.0,30.0,0.840
+2.0,33.0,0.865
+2.0,35.8,0.880
+2.0,38.8,0.906
+2.0,40.0,0.927

@@ -18525,3 +18525,137 @@ Per 10° of early squaring before the catch (Kleshnev RBN 2006/04: 1.5 s calm, 3
 `docs/figures/oar_air_verification.png` (`model_figures.py --only air`): the plate's C_N at AR 0.5 and 2 (model,
 bracket, Torres & Mueller's law, both laboratories' data); BEMT against Knight & Hefner's and Caradonna & Tung's
 measured rotors; the squaring cost against Kleshnev's chart.
+
+## 305. The plate past stall settled: Ortiz et al.'s table re-extracted, Winter (1936) as the third laboratory, every Mueller & Torres marker found by detection, the digitisation verified on the sources' own pixels (2026-12-11)
+
+On the user's direction:
+- settle why Ortiz et al. and Mueller & Torres disagree past stall, and what justifies each where it is used;
+- verify the digitisation by overlaying it on the original figures;
+- re-digitise by marker detection only ("the things done by eye are abysmal").
+
+### Ortiz et al.'s table was misread
+§301's `ORTIZ_CN` was read by eye from Fig. 4c, and at low AR it had no stall. It is now extracted from the PDF's
+vector graphics (`research/aero/ortiz_fig4c_extract.py`, `data/literature/ortiz2015_fig4c_cn.csv`): each series is
+identified by its legend marker and the axes are calibrated on the plot's own tick marks. The low-AR plates stall:
+
+| plate | peak | then |
+|---|---|---|
+| AR 0.4 | 1.207 at 50° | 1.10 at 55° |
+| AR 0.6 | 1.275 at 45° | 1.02 at 50° |
+| AR 1.0 | 1.255 at 35° | drop by 40° |
+
+Part of §304's "massive disagreement" was the misread table. What remains is the **height** of the peak, not its
+angle. The three laboratories agree on where the flow collapses (AR 0.5–0.6: 45–50°).
+
+### Winter (1936) is the third laboratory
+NACA TM 798, Fig. 3 (`data/literature/winter1936_rect_cn.csv`, `oar_air.WINTER_CN`): rectangular plates, AR 0.35,
+0.5 and 2, from 35° up. The AR 2 curve merges with another in the scan past 40°, so it is used to 40°.
+**Read by eye, at its plotted points (±0.03 in C_N, ±0.5°), and used only as a validation comparison.** Detection
+was tried (`markertrace`, a disc-with-centre-dot template): it finds the AR 0.35 and 0.5 markers, but which series
+each belongs to is set by the connecting lines (solid against dashed), which marker matching cannot follow, and AR
+2's markers are bumps on its line. The readings are overlaid on the scan (`data/local/aero/overlay/winter_fig3.png`).
+
+| | AR 0.5 at 40–45° | AR 2 at 30–40° |
+|---|---|---|
+| Mueller & Torres (Re 1e5, Notre Dame, low turbulence) | 1.7–2.0 | — (not found, below) |
+| Winter (Göttingen-type tunnel, plates on a balance) | **1.71–1.73** | **0.84–0.93** |
+| Ortiz et al. (3.5 % turbulence, NACA 0009 sting of 200 mm chord, t/√A 0.033–0.043) | 1.17–1.23 | 0.92–0.94 |
+
+At AR 0.5 Winter sides with Mueller & Torres (within 17 % from 35° to 51°). Ortiz et al.'s peak is 30–35 % lower.
+That is consistent with their set-up: free-stream turbulence of 3.5 % triggers early reattachment and collapse of
+the leading-edge vortex, the large sting disturbs the low-AR plate's tip vortices, and their plates are about twice
+as thick. At AR 2 Winter and Ortiz et al. agree within 12 %.
+
+**What each source is used for, and why:**
+- **Mueller & Torres from α_m to their last angle.** It continues Torres & Mueller's law: the same plates, the same
+  Reynolds number as the blade's recovery. Two of the three laboratories, the two with low turbulence, agree on the
+  peak's height.
+- **Ortiz et al. beyond.** Past collapse, near face-on, all three agree, and at AR 2 Ortiz et al. and Winter agree.
+- **Ortiz et al. from 25° (`stall="ortiz"`)** stays as the bracket.
+
+### Mueller & Torres re-digitised by marker detection: the `markertrace` package
+§304 read Fig. A.41/A.42 by eye at 2.5° steps. Every plotted marker is now found on the report's own 1-bit scan
+(page 113, 2416 × 3316 px, used at native resolution) by `markertrace`, a package built for this and kept as a
+separate reusable library (a sibling project, `../markertrace`, installed editable into the venv; API, method and
+tests in its README). The driver is `research/aero/mueller_torres_markers.py`, which writes
+`data/literature/mueller_torres_rect_markers.csv`.
+
+**Method:**
+1. **Axes.** Each panel's gridlines are found on the scan and fitted straight. Residual: 0.004 in C and 0.12°.
+2. **Templates.** The seven legend markers are cut from the figure's own legend.
+3. **Score.** At each placement: the fraction of the template's ink landing on ink, minus the fraction of its blank
+   interior that does. Both are counted over known pixels only: gridline bands are unknown, and so is ink already
+   explained by a traced marker.
+4. **Candidates.** Each series is measured about 1° apart, so each 1° column holds at most one of its markers. The
+   candidates are the best peaks in the column, none scoring below 0.30.
+5. **Path search.** A second-order Viterbi search picks one candidate or a gap per column. It maximises the scores
+   minus a capped curvature penalty and a spacing penalty. A gap costs what the kink it hides would cost.
+6. **Order.** The two inverted-triangle series are traced jointly; AR 1.0 is the higher at 15° in both figures.
+   Shapes are traced most-distinct first, each traced series' ink then explained away. A second pass fills empty
+   columns with all other series explained.
+7. **Pairing.** C_D markers are searched within 0.25° of the same series' C_L marker.
+
+**Verification:**
+- **Synthetic.** Scatter plots of known data: crossing series, a stall step, two series sharing a marker, markers on
+  gridlines and on each other. Every traced point is within 0.003 of a range of 1. The only gaps are markers drawn
+  on top of another series' marker (`markertrace/tests/test_synthetic.py`).
+- **The two rules the synthetic tests forced, both general:**
+  - The floor is hard. Before, a weak candidate (0.14–0.27) could be taken to keep a path smooth.
+  - A gap costs a full kink at each of the two columns after it. With half a kink, as before, a stall's markers
+    scoring under about 0.9 were dropped to save curvature.
+- **On the scan.** Overlays draw every point on the source's own pixels, each figure whole and the dense band at 5×
+  (`research/aero/plate_digitisation_overlay.py`, written to `data/local/aero/overlay/`; the published figures stay
+  private).
+
+**Result:** 141 paired points.
+
+| series | points | range |
+|---|---|---|
+| AR 0.5 | 38 | 12–49° |
+| AR 0.75 | 36 | 12–49° |
+| AR 1.0 | 38 | 12–49° |
+| AR 1.25 | 29 | 12–40° |
+
+Two AR 0.75 points are left as gaps rather than guesses:
+- **41°:** the square is drawn around an AR 0.5 triangle of the same width.
+- **35°:** the C_L marker sits 0.3° off its C_D partner.
+
+An earlier template-matching pass, before the two rules, had three errors that the overlays had not caught:
+- AR 0.75 C_D at 13°, 0.158 against the square's 0.116;
+- a point on a gridline at 41°;
+- AR 1.25 C_D at 26–27° from blob edges.
+
+**The round-marker series (AR 1.5, 1.75, 2.0) are not used.** Past their stall the three markers are drawn on top of
+each other in C_L and overlapping in C_D, and no C_D candidate clears the floor. The §304 "one set" and the earlier
+group means rested on readings that cannot be reproduced by detection.
+
+### The model (`plate_cn`, `stall="measured"`)
+- **Up to AR 1.25:** law → measured data past α_m (now every marker; last angle 49° at AR ≤ 1, 40° at AR 1.25) →
+  10° hand-over → Ortiz et al.
+- **Above AR 1.25:** the result fades in log AR to the Ortiz join, complete at AR 1.66 (Ortiz et al.'s nearest
+  plate), where Ortiz et al. and Winter agree (`STALL_DATA_TOP_AR`, `STALL_ORTIZ_AR`).
+
+Against Winter:
+
+| | model | Ortiz bracket |
+|---|---|---|
+| AR 0.5, 35–51° | 0.94–1.16 × | 0.67–0.71 × |
+| AR 2, 27–40° | 0.89–1.11 × | 0.89–1.11 × |
+
+Tests: the table equals the CSV; continuity at α_m, at the last angle, at the hand-over, and across both ends of the
+fade in AR; the laboratory ratios as stated.
+
+**Effect on the results (§304's numbers):**
+
+| | §304 | now |
+|---|---|---|
+| [BR24] central | 2.55 N | **2.51 N** (shaft 1.95, blade 0.55) |
+| eight squared throughout, calm | 33.9 N | **33.0 N, 2.15 %** (Ortiz bracket 32.2 N, 2.10 %) |
+| eight per 10° early, calm / 5 m/s headwind | 0.6 / 1.2 s | unchanged |
+
+The past-stall question moves the oar load by under 3 %: the blade spends little of the recovery at 30–50° and low AR.
+
+### Data
+`data/literature/ortiz2015_fig4c_cn.csv`, `winter1936_rect_cn.csv`, `mueller_torres_rect_markers.csv` (replaces
+§304's `mueller_torres_rect_re1e5.csv`, read by eye, now deleted). Figure 1.2 (`docs/figures/oar_air_verification.png`)
+shows all three laboratories at AR 0.5 and AR 2.
