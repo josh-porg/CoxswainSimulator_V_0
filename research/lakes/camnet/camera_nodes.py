@@ -25,6 +25,9 @@ Forecast (when READY): for a camera clear now, fog there within 1, 2, 3 h. Split
              fog within 5/15/40 km, among cameras higher and lower, the nearest foggy camera, and the change in an hour
   net+field  net + the physical field's T - Td at the camera and its 2 h change (field_interp.py on the region's
              stations), wind, and the night-cooling index
+  hop        a modern Hopfield network on net's inputs (hopfield.py): the forecast is the fog rate among the stored
+             camera-hours most like this one, with learned keys; hop-grow = the same with the tuning days added to
+             the memory without refitting (--no-hop skips both)
 Scores: verify.py (base rate, ROC area, average precision and its lift, Brier parts, alert scores with day-block
 intervals). Writes data/local/camnet/camera_nodes.json.
 """
@@ -187,7 +190,7 @@ def trees():
     return HistGradientBoostingClassifier(max_depth=4, learning_rate=0.08, max_iter=200, min_samples_leaf=40, l2_regularization=1.0, random_state=0)
 
 
-def fit_and_score(D, with_field=True):
+def fit_and_score(D, with_field=True, hop=True):
     day = (D["hour"] - 12) // 24; days = np.unique(day); a, b = days[int(len(days) * 0.6)], days[int(len(days) * 0.8)]
     hod = D["hour"] % 24; res = {}
     X = {"own": D["own"], "net": np.column_stack([D["own"], D["net"]])}
@@ -201,6 +204,12 @@ def fit_and_score(D, with_field=True):
         Ptu, Pte = {"clim": clim[tu], "near": D["near"][tu]}, {"clim": clim[te], "near": D["near"][te]}
         for name, x in X.items():
             g = trees().fit(x[tr], y[tr]); Ptu[name] = g.predict_proba(x[tu])[:, 1]; Pte[name] = g.predict_proba(x[te])[:, 1]
+        if hop:                                                          # a memory of past camera-hours (hopfield.py), on the net inputs
+            from hopfield import HopfieldNowcast
+            x = X["net"].astype(np.float32); Y1 = y[:, None].astype(np.float32); t = D["hour"].astype(np.int64)
+            m = HopfieldNowcast("hop", epochs=6, mem_neg=60000, log=lambda s: None).fit(x[tr], Y1[tr], t[tr], x[tu], Y1[tu])
+            Ptu["hop"] = m.predict(x[tu])[:, 0]; Pte["hop"] = m.predict(x[te])[:, 0]
+            past = tr | tu; m.set_memory(x[past], Y1[past], t[past]); Ptu["hop-grow"] = Ptu["hop"]; Pte["hop-grow"] = m.predict(x[te])[:, 0]      # the tuning days added to the memory, no refit
         r = V.report(Ptu, y[tu], Pte, y[te], clim[te], D["cam"][te], D["hour"][te], day[te], lead_hours=ld, y1_test=np.nan_to_num(D["y"][1][te]), n_boot=200)
         for m in r:
             r[m].pop("reliability_table", None)
@@ -210,7 +219,7 @@ def fit_and_score(D, with_field=True):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--data", default=OUT); ap.add_argument("--force", action="store_true", help="fit even before READY (to test the mechanics)")
-    ap.add_argument("--no-field", action="store_true"); a = ap.parse_args()
+    ap.add_argument("--no-field", action="store_true"); ap.add_argument("--no-hop", action="store_true"); a = ap.parse_args()
     FR = frames(a.data)
     if not FR:
         print("no camera record yet"); return
@@ -222,7 +231,7 @@ def main():
     if R["ready"] or a.force:
         cat = json.load(open(os.path.join(a.data, "cameras.json"), encoding="utf-8"))
         D, used = build(cams, rel, fog, lt, cat, with_field=not a.no_field); out["cameras_used"] = len(used); out["samples"] = int(len(D["cam"]))
-        out["forecast"] = fit_and_score(D, with_field=not a.no_field)
+        out["forecast"] = fit_and_score(D, with_field=not a.no_field, hop=not a.no_hop)
         for ld, r in out["forecast"].items():
             if "models" in r:
                 print(ld, {m: (o["roc_auc"], o["avg_precision"], o.get("alert", {}).get("ets")) for m, o in r["models"].items()})

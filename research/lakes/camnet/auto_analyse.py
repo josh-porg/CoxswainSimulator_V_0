@@ -16,7 +16,8 @@ last successful run (auto_state.json), or the first time its minimum is met:
   homes_field    MB of regional station record (+10%, from 1 MB)   field_interp --set homes
   camera_nodes   days of camera-network record (+7, from 2)        camera_nodes (readings; forecasts once READY)
   airports       days since the airports were last fetched (30)    fetch_airports, fetch_water, fog_network_ml (+ verify),
-                                                                   field_interp --set region        (about 2 h of compute)
+                                                                   field_interp --set region, fog_hopfield --regimes B
+                                                                   (the Hopfield memory model)      (about 4 h of compute)
 A stage that fails keeps its old mark, so it is tried again next week; its output is in reports/logs/<stage>.log.
 The report (data/local/camnet/reports/<date>.md) says what ran, what did not and how far each is from its step, and
 quotes the headline scores. Then data/local's own paths (camnet, sammamish/fog, madis) are committed and pushed to the
@@ -52,7 +53,7 @@ STAGES = {
     "camera_nodes": (lambda: days("camnet/net/????-??-??.csv*"), "days of camera-network record", 2, 7, [[os.path.join(CODE, "camera_nodes.py")]], 4.0),
     "airports": (lambda: int(time.time() // 86400), "day number (airports refetched every 30 days)", 0, 30,
                  [[os.path.join(CODE, "fetch_airports.py")], [os.path.join(CODE, "fetch_water.py")], [os.path.join(CODE, "fog_network_ml.py"), "--epochs", "6"],
-                  [os.path.join(CODE, "field_interp.py"), "--set", "region"]], 6.0),
+                  [os.path.join(CODE, "field_interp.py"), "--set", "region"], [os.path.join(CODE, "fog_hopfield.py"), "--regimes", "B"]], 8.0),
 }
 
 
@@ -124,6 +125,13 @@ def headlines():
                     for m, o in r.items() if m in ("near-lr", "own-gbt", "net-gbt", "phys-gbt")))
         except (KeyError, TypeError):
             L.append("- Airports: see fog_network_verify.json")
+    H = load("fog_hopfield.json")
+    try:
+        r = H["results"]["regime B"]["fog within 2 h"]
+        L.append("- Airports, Hopfield memory models, regime B, fog within 2 h: " + "; ".join(
+            "%s ROC %.3f, precision-recall area %.3f, ETS %s" % (m, o["roc_auc"], o["avg_precision"], o.get("alert", {}).get("ets")) for m, o in r.items() if m not in ("clim", "own-gbt")))
+    except (KeyError, TypeError):
+        pass
     A = load("lake_apply.json")
     if A:
         for k, r in (A.get("camera_check") or {}).items():

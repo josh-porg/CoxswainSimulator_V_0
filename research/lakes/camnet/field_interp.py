@@ -374,21 +374,51 @@ def evaluate(N, max_train=300000):
 
 
 # ---------------------------------------------------------------- cloud base and fog where there is no sensor (region)
+def base_est(N, i, src, K):
+    """Cloud base above the place i (a station number or a point) from the ceilings at src: interpolated as heights above
+    ground (naive), and as a level deck (above sea level, minus the place's own height). Metres; 3600 = no ceiling."""
+    P = place(N, i, src); z = N["z"]; c = np.minimum(N["ceil"][src][:, K], 3600.0); M = np.isfinite(c); d = P["d"]
+    agl, ok = idw(c, M, d); msl, _ = idw(c + z[src][:, None], M & (c < 3600), d)
+    has = (M & (c < 3600)).sum(0) > 0; share = (np.where(M, c < 3600, 0)).sum(0) / M.sum(0).clip(1)
+    over = np.where(has, np.clip(msl - P["z"], 0, 3600), 3600.0)
+    return agl, np.where(share >= 0.5, over, np.maximum(over, agl)), ok                        # a deck only where at least half report one
+
+
+def fog_feats(N, i, src, K, fit):
+    """What the field says about fog at the place i (no sensor there) at hours K: fog reported around it and its change,
+    the nearest fog, the cloud base above the place, wind, the regime, the place's terrain, and T - Td there (from the
+    physical field if `fit` is given, else distance-weighted) with its 2 h change. Also returns the nearby-fog share."""
+    P = place(N, i, src); fog = N["fog"]; d = P["d"]; M = np.isfinite(fog[src][:, K]); fs, _ = idw(np.nan_to_num(fog[src][:, K]), M, d)
+    f1, _ = idw(np.nan_to_num(fog[src][:, K - 1]), np.isfinite(fog[src][:, K - 1]), d)
+    dn = np.where((fog[src][:, K] == 1), d[:, None], 999.0).min(0)
+    agl, msl, _ = base_est(N, i, src, K); agl1, msl1, _ = base_est(N, i, src, K - 2)
+    Uh, _ = idw(np.nan_to_num(N["U"][src][:, K]), np.isfinite(N["U"][src][:, K]), d)
+    S, D, dTw = weather(N, src, K)
+    cols = [fs, fs - f1, np.log10(dn + 1), np.log10(agl + 10), np.log10(msl + 10), msl - msl1, Uh, S, D,
+            np.sin(2 * np.pi * N["C"]["hrs"][K] / 24), np.cos(2 * np.pi * N["C"]["hrs"][K] / 24), np.sin(2 * np.pi * N["C"]["doy"][K] / 365.25), np.cos(2 * np.pi * N["C"]["doy"][K] / 365.25)]
+    cols += list(np.broadcast_to(np.r_[P["desc"], P["extra"]], (len(K), 6)).T)
+    dp = []
+    for kk in (K, K - 2):
+        if fit:
+            eT, _ = apply_field(N, "T", i, src, kk, fit["T"]); eD, _ = apply_field(N, "Td", i, src, kk, fit["Td"]); dp.append(eT["physical+hourly"] - eD["physical+hourly"])
+        else:
+            eT, _ = estimates(N, "T", i, src, kk); eD, _ = estimates(N, "Td", i, src, kk); dp.append(eT["idw"] - eD["idw"])
+    return np.column_stack(cols + [dp[0], dp[0] - dp[1]]), fs
+
+
+def fog_trees():
+    return HistGradientBoostingClassifier(max_depth=4, learning_rate=0.08, max_iter=200, min_samples_leaf=80, l2_regularization=1.0, random_state=0)
+
+
 def cloud_and_fog(N, keep):
     n = len(N["ids"]); Kte = keep["Kte"]; Ktr = np.where(N["train"])[0]; res = {}
     ceil, fog, z = N["ceil"], N["fog"], N["z"]
 
-    def base_est(i, src, K):
-        c = np.minimum(ceil[src][:, K], 3600.0); M = np.isfinite(c); d = N["dist"][i, src]
-        agl, ok = idw(c, M, d); msl, _ = idw(c + z[src][:, None], M & (c < 3600), d)
-        has = (M & (c < 3600)).sum(0) > 0; share = (np.where(M, c < 3600, 0)).sum(0) / M.sum(0).clip(1)
-        over = np.where(has, np.clip(msl - z[i], 0, 3600), 3600.0)
-        return agl, np.where(share >= 0.5, over, np.maximum(over, agl)), ok                    # a deck only where at least half report one
 
     # cloud base: above ground (naive) against above sea level (level deck)
     A = np.full((n, len(Kte)), NAN); Mh = A.copy()
     for i in range(n):
-        others = np.array([j for j in range(n) if j != i]); a, m, ok = base_est(i, others, Kte)
+        others = np.array([j for j in range(n) if j != i]); a, m, ok = base_est(N, i, others, Kte)
         A[i] = np.where(ok, a, NAN); Mh[i] = np.where(ok, m, NAN)
     truth = np.minimum(ceil[:, Kte], 3600.0); low = truth <= 150.0; o = {}
     for name, p in (("above ground (idw of ceilings)", A), ("above sea level (level deck minus the place's height)", Mh)):
@@ -404,26 +434,7 @@ def cloud_and_fog(N, keep):
     res["cloud_base_ceiling_at_or_below_150m"] = o
 
     # fog at a place with no sensor: now and within 2 h
-    def fog_feats(i, src, K, fit):
-        d = N["dist"][i, src]; M = np.isfinite(fog[src][:, K]); fs, _ = idw(np.nan_to_num(fog[src][:, K]), M, d)
-        f1, _ = idw(np.nan_to_num(fog[src][:, K - 1]), np.isfinite(fog[src][:, K - 1]), d)
-        dn = np.where((fog[src][:, K] == 1), d[:, None], 999.0).min(0)
-        agl, msl, _ = base_est(i, src, K); agl1, msl1, _ = base_est(i, src, K - 2)
-        Uh, _ = idw(np.nan_to_num(N["U"][src][:, K]), np.isfinite(N["U"][src][:, K]), d)
-        S, D, dTw = weather(N, src, K)
-        cols = [fs, fs - f1, np.log10(dn + 1), np.log10(agl + 10), np.log10(msl + 10), msl - msl1, Uh, S, D,
-                np.sin(2 * np.pi * N["C"]["hrs"][K] / 24), np.cos(2 * np.pi * N["C"]["hrs"][K] / 24), np.sin(2 * np.pi * N["C"]["doy"][K] / 365.25), np.cos(2 * np.pi * N["C"]["doy"][K] / 365.25)]
-        cols += list(np.broadcast_to(np.r_[N["desc"][i], N["extra"][i]], (len(K), 6)).T)
-        dp = []
-        for kk in (K, K - 2):
-            if fit:
-                eT, _ = apply_field(N, "T", i, src, kk, fit["T"]); eD, _ = apply_field(N, "Td", i, src, kk, fit["Td"]); dp.append(eT["physical+hourly"] - eD["physical+hourly"])
-            else:
-                eT, _ = estimates(N, "T", i, src, kk); eD, _ = estimates(N, "Td", i, src, kk); dp.append(eT["idw"] - eD["idw"])
-        return np.column_stack(cols + [dp[0], dp[0] - dp[1]]), fs
 
-    def trees():
-        return HistGradientBoostingClassifier(max_depth=4, learning_rate=0.08, max_iter=200, min_samples_leaf=80, l2_regularization=1.0, random_state=0)
     rng = np.random.default_rng(0); Ktr_s = np.sort(rng.choice(Ktr[Ktr > 3], min(len(Ktr) - 4, 14000), replace=False)); Kte_s = Kte[Kte > 3]
     last = fog.shape[1] - 1
     targets = {"fog now": lambda i, K: fog[i, K],
@@ -439,14 +450,14 @@ def cloud_and_fog(N, keep):
         for j in others:
             src = others[others != j]
             for use in (False, True):
-                tr[use].append(fog_feats(j, src, Ktr_s, fit if use else None)[0])
-        te = {use: fog_feats(i, others, Kte_s, fit if use else None) for use in (False, True)}
-        tu = {use: fog_feats(i, others, Ktu_s, fit if use else None) for use in (False, True)}
+                tr[use].append(fog_feats(N, j, src, Ktr_s, fit if use else None)[0])
+        te = {use: fog_feats(N, i, others, Kte_s, fit if use else None) for use in (False, True)}
+        tu = {use: fog_feats(N, i, others, Ktu_s, fit if use else None) for use in (False, True)}
         for t, fn in targets.items():
             ytr = np.concatenate([fn(j, Ktr_s) for j in others]); yte = fn(i, Kte_s); ytu = fn(i, Ktu_s); ok = np.isfinite(yte); oku = np.isfinite(ytu)
             for use, name in ((False, "field-raw"), (True, "field")):
                 Xtr = np.concatenate(tr[use]); m = np.isfinite(ytr)
-                g = trees().fit(Xtr[m], ytr[m]); P[t][name].append(g.predict_proba(te[use][0][ok])[:, 1]); Ptu[t][name].append(g.predict_proba(tu[use][0][oku])[:, 1])
+                g = fog_trees().fit(Xtr[m], ytr[m]); P[t][name].append(g.predict_proba(te[use][0][ok])[:, 1]); Ptu[t][name].append(g.predict_proba(tu[use][0][oku])[:, 1])
             P[t]["near"].append(te[True][1][ok]); Ptu[t]["near"].append(tu[True][1][oku])
             Y[t].append(yte[ok]); Ytu[t].append(ytu[oku]); NODE[t].append(np.full(int(ok.sum()), i)); HR[t].append(Kte_s[ok])
         print("  fog with no sensor: left out %s" % N["ids"][i], flush=True)
