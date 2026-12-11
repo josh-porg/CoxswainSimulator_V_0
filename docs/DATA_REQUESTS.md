@@ -1026,6 +1026,8 @@ research portal. Drafted 2026-12-07 on the user's request; **sent 2026-12-07 wit
 
 ## 22. A single scull's air load: a measured wind effect, and a rower's body drag area *(added 2026-12-09; no target yet, nothing drafted)*
 
+**Update 2026-12-11 (SOURCES §306):** (b) bracketed from the literature: Hoerner's seated man, 0.57 m² (via Coppel 2010 eq. 5.3), and an upright cyclist's body measured at 0.193 m² (Blocken et al. 2013), with in-line sheltering from the same source. The single comes out at 8.4–15.4 % of its water drag, so the still-air decision no longer waits on this request. Still useful: (a), a measured wind effect on a single; a rower's own body measured in rowing posture.
+
 **What.** Any of: (a) a single's speed against a measured wind at known power (GPS, power meter, an anemometer on the
 boat or the bank), so the wind's effect on a single is measured rather than inferred; (b) a wind-tunnel or CFD drag
 area of a seated rower at the recovery and drive postures (bottom-up, not a share of a total); (c) the method behind

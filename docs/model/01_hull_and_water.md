@@ -191,8 +191,12 @@ the crew's bodies 35 %, hull and riggers 15 %
 **relative** wind (the boat's own motion is most of it). The oars' share acts 0.85 m off the centreline, so a
 crosswind is a roll and yaw moment too. That one-sided lump also gives a head or tail wind a yaw moment that two
 symmetric sides would cancel (MODELLING_ASSUMPTIONS A6). The total area is calibrated so that still air is 13 % of
-the hull's deep-water resistance at 5.2 m/s ([K13]). Filter's own 2000 m wind table asks a single for two to three
-times that share, while his eight matches it (§301, H67): the 13 % is a class average.
+the hull's deep-water resistance at 5.2 m/s ([K13]). The 13 % is a class average, and Filter's own 2000 m wind table
+asks a single for two to three times it (§301, H67). Summed from its parts, the single does not need that (§306):
+- the rower's body lies between an upright cyclist's, 0.193 m² measured (Blocken et al. 2013), and Hoerner's seated
+  man, 0.57 m² (via Coppel 2010);
+- with the hull's share and the oars in strips, the single's still air is 8.4–15.4 % of its water drag;
+- the same parts in line, sheltered as Blocken et al.'s trailing cyclist, give an eight 12.7 %, the measured 13 %.
 
 **Each oar in strips** (§301–302; `coxswain/hydro/oar_air.py`, `PhysicsProfile.oar_air`, off everywhere). The lump's
 oar share is a static tunnel share. With the switch on, every oar carries its own load, and the lump's oar area is
@@ -372,3 +376,4 @@ measured size against the river's and the reduced model's 3.4× over-sale are in
 | §303 | the air-drag literature: Mueller & Torres's report, Kleshnev's squaring chart, the class spreads | numbers superseded by §304 |
 | §304 | the plate past stall from Mueller & Torres's measurements; the recovery from the blade's height; early squaring on an eight, 0.58 of Kleshnev's chart; the verification figure | the recovery and squaring **current**; the stall data superseded by §305 |
 | §305 | Ortiz et al.'s table re-extracted (the low-AR plates stall); Winter (1936) as the third laboratory; Mueller & Torres's markers found by detection (`markertrace`), AR 1.5–2 dropped, the fade to Ortiz above AR 1.25; overlays on the sources' pixels | **current** |
+| §306 | still air from its parts: a rower's body between an upright cyclist (0.193 m²) and Hoerner's seated man (0.57 m²), sheltering in line; a single 8.4–15.4 %, an eight 12.7 % (H67 not supported); [CR06] fails at every sourced value | **current** |

@@ -18659,3 +18659,64 @@ The past-stall question moves the oar load by under 3 %: the blade spends little
 `data/literature/ortiz2015_fig4c_cn.csv`, `winter1936_rect_cn.csv`, `mueller_torres_rect_markers.csv` (replaces
 §304's `mueller_torres_rect_re1e5.csv`, read by eye, now deleted). Figure 1.2 (`docs/figures/oar_air_verification.png`)
 shows all three laboratories at AR 0.5 and AR 2.
+
+## 306. Still air from the bottom up: a rower's body, the hull and the oars in strips; a single is not 2–3 × the class share, and no sourced still air lets [CR06] pass (2026-12-11)
+
+The open input behind the still-air decision (STATUS item 5, H67, DATA_REQUESTS #22b) is a single scull's own air
+area. No source measures a rower's body in a boat. Two sourced bounds were found, and the single's still air was summed
+from its parts on [BR24]'s measured stroke (`research/aero/rower_body_air.py`; `data/local/aero/rower_body_air.log`).
+
+### Sources
+- **Upper bound, a seated man:** Coppel (2010, thesis; [CO10]) eq. 5.3 charges each rower 0.348 v² N "from
+  experimental work by Hoerner [62]" (Hoerner 1965, *Fluid-Dynamic Drag*), multiplied by the number of rowers, after
+  Lazauskas (1997, Adelaide report) and Millward (1987). That is **C_D A = 0.57 m²** per rower. It is a man seated
+  upright with his legs exposed, alone in the flow. Lazauskas's report itself was not read: its host refuses automated
+  clients.
+- **Lower bound, an upright cyclist's body:** Blocken, Defraeye, Koninckx, Carmeliet & Hespel (2013), *CFD
+  simulations of the aerodynamic drag of two drafting cyclists*, Computers & Fluids (accepted preprint;
+  `data/local/literature/blocken2013_two_drafting_cyclists/`). Table 1: the body without the bicycle **0.193 m²**
+  measured in the wind tunnel, 0.213 m² by CFD; dropped 0.167, time trial 0.135.
+- **Sheltering in line:** Blocken et al. Table 2: the trailing upright cyclist has 27.1 % less drag at 0.01 m wheel gap
+  and 26.5 % at 0.25 m. The leader has 0.7–0.8 % less. Only two riders are in the source. Each body behind the first
+  in an eight is taken at 0.73 of an isolated one.
+
+### The sum
+Water drag is the catalogue boat's curve on the stroke's speed. Boat and riggers take Filter's 15 % of 13 %. The oars
+are feathered, in strips (`oar_air`, §305). The eight is §304's approximate eight.
+
+| | single, 4.64 m/s | eight, 6.10 m/s |
+|---|---|---|
+| water drag | 72.3 N | 441.6 N |
+| hull and riggers / oars in strips | 1.4 / 2.0 N | 8.6 / 20.2 N |
+| crew, seated man (isolated / in line) | 7.7 N | 104.7 / 80.0 N |
+| crew, upright cyclist (isolated / in line) | 2.6 N | 35.6 / 27.2 N |
+| **still air, % of water drag** | **8.4–15.4 %** | **12.7–30.2 %** (cyclist in line 12.7 %) |
+| the lump ([K13]'s 13 %, crew 35 %) | 9.4 N (crew 3.3) | 57.4 N (crew 20.1) |
+| body C_D A that gives the lump's crew | 0.24 m² | 0.14 m² (in line) |
+
+**Findings:**
+- The upright-cyclist body in line reproduces Filter's measured 13 % for the eight (12.7 %) from independent parts.
+- The same body gives the single 8.4 %; the seated man gives 15.4 %. Filter's p. 19 table asks the single for ≈ 32 %
+  (H67).
+- **No bottom-up bound comes near it.** With Kleshnev's regatta spreads by class (§303), that is two independent
+  lines against H67: a single's still-air share is about the class average or below it, not 2–3 ×. Filter's
+  single table is more likely computed with a different premise than measured.
+
+### What it means for [CR06]
+The ladder what-if with still air and the oars in strips (`ladder_2026-12-09_whatif_stillair_oarair.log`) charged
+the single 6.7 N at this stroke (hull 1.4 + crew 3.3 + oars 2.0), **9.3 %** of its water drag. It moved [CR06]'s D1
+from −0.9 % to −5.2 % (band ±3 %) and D5 to 0.054 (band 0.05).
+
+The bottom-up range brackets that what-if: 8.4 % is 0.9 of it, 15.4 % is 1.65 × it. Scaled linearly:
+- [CR06] D1 is about −4.8 % at the lower bound and −8 % at the upper. Both fail.
+- [CR06] passes only below about 4.5 %, which is less than the hull and oars alone.
+
+So the sourced single-scull air area that §298 waited for now exists, and it does not rescue [CR06]. Charging still
+air means a new expected failure on [CR06] (D1, D5), or leaving it uncharged. That is the user's decision. [BR24]
+passes either way (−2.1 % with strips).
+
+**Limits:**
+- No rower's body has been measured: a seated, backward-facing, swinging body with the legs inside the hull sits
+  between the two bounds.
+- Sheltering is from two cyclists, not eight bodies.
+- The body's swing relative to the boat is left out, a few per cent of the body's term.
