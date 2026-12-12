@@ -9,7 +9,8 @@ For the views in iowa_cameras.json (sites within 12 km of an airport; iowa_catal
 season (1 Oct - 31 Mar), list the day's frames, take the first frame in each half hour from 00:00 to 18:00 UTC
 (18:00-12:00 CST: the fog hours and the morning it lifts; unlit views are dark at night, so most of the signal is dawn on), measure it exactly as the Puget Sound camera network does (the site repository's relay/wsdot_cam.measure:
 six bands from sky to road, median, sharpness, spread) and drop the image.
-Dates are taken in bit-reversed order, so a pull stopped early still samples the whole season evenly.
+Dates are taken in bit-reversed order, so a pull stopped early still samples the whole season evenly;
+when iowa_dates_<season>.txt is present (iowa_dates.py) its order is used instead: foggy days first.
 Rows: date, t (UTC HH:MM), cam, lum, sat, lamps, m0..m5, s0..s5, d0..d5, bytes -> <branch>/<season>/chunks/<stamp>.csv.gz,
 with the finished (date, view) pairs in <branch>/<season>/done.txt. One request at a time, GAP s apart.
 Exit: 0 season finished (more.txt says no), 3 time up, 1 a STOP file on the branch.
@@ -50,6 +51,10 @@ def main():
     d0, d1 = date(a.season, 10, 1), date(a.season + 1, 3, 31)
     days = [d0 + timedelta(days=k) for k in range((d1 - d0).days + 1)]
     days = [days[i] for i in bitrev_order(len(days))]
+    fdates = os.path.join(CODE, "iowa_dates_%d.txt" % a.season)               # foggy days first (iowa_dates.py)
+    if os.path.exists(fdates):
+        order = [date.fromisoformat(s) for s in open(fdates).read().split()]
+        days = [d for d in order if d0 <= d <= d1] + [d for d in days if d not in set(order)]
     dest = os.path.join(os.path.abspath(a.branch), str(a.season)); os.makedirs(os.path.join(dest, "chunks"), exist_ok=True)
     fdone = os.path.join(dest, "done.txt")
     done = set(open(fdone).read().split("\n")) if os.path.exists(fdone) else set()
