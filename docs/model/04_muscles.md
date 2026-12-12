@@ -311,8 +311,20 @@ pass-through.**
    spinae and gluteus maximus separately, so the mixed module can be split. Telfer's pelvis angle gives the new
    joint's kinematics. **Sourced since §297:** the L5/S1 offset (Dumas et al. 2007: (−56, +75) / (−54, +93) mm from
    the hip, men / women, pelvis frame) and a lumbar extension strength (Graves et al. 1990, abstract level). The
-   serial reading on the ladder's stroke is in §4.5. Still missing for the full form: the pelvis as a segment in the
-   trunk simulator, and the muscle split per joint.
+   serial reading on the ladder's stroke is in §4.5.
+5. **The split, solved on the ladder's stroke (SOURCES §309).** Hip and L5/S1 each meet their own moment with their
+   own muscles (`research/crew/trunk_two_joint.py`). Lumbar flexors are taken at Bernardelli et al. 2017's
+   flexion/extension ratio, 0.80 for men and 0.90 for women.
+   - Each joint's solved excitation follows its own muscles' EMG shape: gluteus maximus at the hip, best r 0.85–0.92;
+     erector spinae at L5/S1, 0.63–0.84.
+   - Each runs 150–180 ms late, so the lag is not an artefact of lumping.
+   - L5/S1 saturates on untrained lumbar strength. It is met with rowers' 1.40 × and Dolan's passive moment.
+   - The abdominals' drive-phase EMG is co-contraction a least-effort solve does not make.
+   - The seat's lever on the pelvis, bracketed at ±40 mm (Brodeur et al. 1995's tuberosities about 70–90 mm from the
+     hip), moves the hip's timing by ≤ 7 ms.
+
+   Still missing: the pelvis as a segment in the forward trunk simulator, the tuberosity's place in the pelvis frame,
+   and psoas's hybrid path.
 - **Stage B** (MULTI_CLOCK_BODY_PLAN). The elbow becomes the coordinate joining the trunk clock τ and the oar angle
   φ, with generalised force Q_φ = τ_e ∂θ_e/∂φ + τ_s ∂θ_s/∂φ. Its shoulder strength is Bober's since §297 (men at
   1 rad/s; the women's ratio and the speed shape assumed). The elbow end range is sourced (§294; full extension
@@ -340,3 +352,4 @@ pass-through.**
 | §297 | shoulder (Bober), knee-flexed hip past 75° (Bober), lumbar (Graves) and L5/S1 (Dumas) sourced; the serial lumbar reading; the upper body at 1.15–2.19 × untrained means | **current** |
 | §298 | rowers' norms: trunk 1.40 × controls (abstract), none for the shoulder | **current**; its knee comparison withdrawn by §299 |
 | §299 | H65 withdrawn: on a fixed stretcher (`--frame ergometer`) the knee has [HKY02]'s pattern; the catch is the frame | **current** |
+| §309 | the trunk as two joints in series on the ladder's stroke: each joint's excitation follows its own EMG, 150–180 ms late at both; L5/S1 met only with rowers' strength | **current** (diagnostic) |

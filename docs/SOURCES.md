@@ -18815,3 +18815,82 @@ chart "referred to" the lecture.
 that a source shows; it closes no further without Findlay's own figures.
 
 **Requests.** The Southampton question is answered as far as Kleshnev can: Findlay's figures were private, not written up. Findlay's EngD thesis or the 2008 bumps paper was requested of Prof. Turnock (cc Findlay), and Holt et al. (2022) of A. Holt, both sent 2026-12-11. Kleshnev was sent the model's unfitted results on his M1x file and an invitation to collaborate (his wind-recorded sessions; his newsletter questions run on the model).
+
+## 309. The trunk as two joints in series: hip and L5/S1 each with its own muscles, on the ladder's stroke (2026-12-11; a diagnostic, nothing in the ladder changed)
+
+Open problem 1 (STATUS §3; model ch. 4 §4.8.1). §293 solved the trunk's excitations at one joint, the hip, against
+Pitto et al.'s mixed trunk-extensor module. Here the skeleton's serial form (§296) is taken literally: each joint
+carries its own moment from the muscle check's inverse dynamics on the ladder's own rung-2 stroke
+(`muscle_capacity_ladder_footseat_bober.json`). Each joint's muscles meet it with excitations free at every instant
+(§274's optimisation: 25 ms activation, periodic, 0 ≤ e ≤ 1):
+- **hip**: Anderson et al. 2007's extensors and flexors on the anatomical hip, Silder et al. 2007's passive hip. Checked
+  against gluteus maximus (and Vieira et al.'s hamstrings) and tensor fasciae latae.
+- **L5/S1**: Graves et al. 1990's lumbar extension, and flexors at the flexion / extension ratio of Bernardelli, Moser &
+  Bichinho (2017). Checked against thoracic and lumbar erector spinae, and rectus abdominis with the obliques.
+
+Script: `research/crew/trunk_two_joint.py` (`--sweep` for the bracket). Results:
+`data/local/crew/trunk_two_joint{,_sweep}.json`.
+
+### New inputs
+- **Bernardelli, Moser & Bichinho (2017)**, *Determination of concentric and eccentric peak moment values for trunk
+  flexion and extension in sedentary asymptomatic individuals by isokinetic dynamometry*, Motricidade 13(2):49–57,
+  doi 10.6063/motricidade.9461 (CC BY-NC; `data/local/literature/motricidade2017_trunk_isokinetic/`).
+  - 50 men and 50 women, 22 years, Cybex NORM, standing, axis at L4/L5, 60°/s.
+  - Table 3, concentric peak moments, flexion against extension: men 168.7 ± 26.6 against 210.3 ± 38.0 N·m (ratio
+    0.80); women 110.4 ± 22.8 against 123.1 ± 30.6 N·m (0.90).
+  - Applied to Graves's angle law, which is an assumption: flexion strength's own angle law is not sourced.
+- **Brodeur, Cui & Reynolds (1995)**, *H-point and D-point in the pelvis*, ERL-TR-95-003, Michigan State University
+  (`data/local/literature/brodeur1995_hpoint_pelvis/`). 102 seated adults; ischial tuberosities from pressure mats,
+  pelvic landmarks by coordinate-measuring arm.
+  - The hip centre lies close to the ASIS–tuberosity line, projected at ‖AP‖ = 0.670 ‖AI‖ − 21.3 mm (men) and
+    0.682 ‖AI‖ − 17.5 mm (women).
+  - With their ‖AI‖ of 200.9 / 182.4 mm, that is 0.56 / 0.59 of the way from the ASIS. The tuberosities therefore sit
+    about 70–90 mm from the hip centre, below it.
+  - Their fore-aft offset from the hip turns with the pelvis's tilt. It is bracketed here at ±40 mm, not modelled:
+    the model's pelvis frame and the tuberosity's position in it are not yet joined.
+- **The seat's force on the pelvis**, which the check's hip moment leaves out: the seat's measured drive load ([BWBM16],
+  the check's `seat_load`) and body weight on the recovery, at that lever.
+
+### Results
+
+| | [CR06] | [BR24] |
+|---|---|---|
+| peak demand, hip / L5/S1 | 314 / 298 N·m | 492 / 479 N·m |
+| **hip**: fit r², extensors saturated | 1.000, 0 % | 0.988, 15 % |
+| hip extensors: solved centroid / gluteus EMG centroid (drive) | 48 / 41 % | 51 / 41 % |
+| hip extensors against gluteus maximus: r at 0, best r at lag | 0.61; 0.90 at +154 ms | 0.51; 0.85 at +179 ms |
+| with the hamstrings in the EMG | 0.92 at +133 ms | 0.87 at +166 ms |
+| **L5/S1, untrained means** (Graves net): r², extensors saturated | 0.865, 40 % | 0.933, 31 % |
+| L5/S1, × 1.40 (rowers, §298) and Dolan's passive moment | 0.997, 11 % | 1.000, 4 % |
+| lumbar extensors: solved centroid / erector spinae EMG centroid | 41–43 / 38 % | 45–48 / 38 % |
+| lumbar extensors against erector spinae: best r at lag (bracket) | 0.63–0.83 at +154–182 ms | 0.71–0.84 at +173–186 ms |
+| lumbar flexors: solved drive share / abdominals' EMG drive share | 11–19 / 63 % | 10–24 / 63 % |
+| seat lever ±40 mm: peak seat moment; hip timing change | 38 N·m; ≤ 7 ms | 49 N·m; ≤ 7 ms |
+
+**Reading.**
+- **The ~150–180 ms lag is at both joints, so it is not an artefact of lumping.** Split into hip and L5/S1, each joint's
+  solved excitation follows its own muscles' EMG shape (best r 0.85–0.92 at the hip, 0.63–0.84 at L5/S1). Each runs
+  150–180 ms later than its EMG.
+  - The EMG is expected to lead force by the electromechanical delay of 50–100 ms; the solve carries activation
+    dynamics but no such delay.
+  - That leaves 50–130 ms unexplained, as in §293.
+- **The lumbar centroid lies closer to its EMG than the hip's does to gluteus maximus** (3–10 points against 7–10). The
+  erector spinae's timing is the better matched of the two.
+- **L5/S1 cannot be met on untrained lumbar strength.** The extensors saturate for 31–40 % of the stroke. That is
+  §297's 1.74 / 1.54 × Graves reading, now as a failed excitation solve.
+  - With rowers' 1.40 × (§298, abstract level) and Dolan's passive tissue, both athletes are met (r² ≥ 0.997).
+  - So the lumbar spine is feasible only for a trained back. Rowers' own lumbar strength against angle (DATA_REQUESTS
+    #13) would decide it.
+- **The abdominals' drive-phase EMG is co-contraction a least-effort solve does not make.** The solved flexors act in the
+  last 10 % of the drive and the recovery, whereas 63 % of the abdominals' EMG falls in the drive. Trunk stiffening
+  under load is the usual reading; it needs a stability term or the EMG's own co-activation, not more strength.
+- **The seat's lever on the pelvis does not move the hip's timing** (±1 point of centroid, ≤ 7 ms). It adds up to
+  38–49 N·m at the finish, where the seat load peaks. It belongs in the hip moment once the tuberosity's place in the
+  pelvis frame is fixed. That is a correction to magnitude, not timing.
+- **Hip flexors** (tensor fasciae latae): best r 0.72 / 0.54. The solved hip flexion is the recovery's, and the TFL's
+  EMG is spread through the stroke. A weak test: TFL is also a hip abductor and stabiliser.
+
+**What it does not do.** It is inverse, on the ladder's stroke. The forward trunk simulator (`rung2_trunk_modules`,
+the computed muscle control) still carries one lumped trunk joint. The next step is the pelvis as a segment there:
+prescribed by the anatomical hip mapping, with the trunk's rotation about L5/S1 as the state, and the hip moment as
+an output checked against the hip's muscles. Psoas's hybrid path (lumbar and hip flexion together) is not modelled.

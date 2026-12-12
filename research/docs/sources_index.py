@@ -32,7 +32,7 @@ TOPICS = [
      + r(202, 206) + r(208, 216) + ["225", "232", "242", "243", "265", "277", "278"] + r(282, 287) + ["290", "291"]),
     ("Muscles, passive tissues and control", "model ch. 4; NEUROMUSCULAR_CONTROL_REVIEW",
      ["207", "208", "215", "216", "223"] + r(253, 257) + ["261", "262", "264"] + r(266, 276) + ["282", "284"]
-     + r(292, 299)),
+     + r(292, 299) + ["309"]),
     ("Boat-speed fluctuation (IVV): the long investigation", "model ch. 5 (D2); closed by the ladder",
      ["4"] + r(23, 32) + ["34"] + r(38, 47) + ["49", "50"] + r(54, 57) + ["156", "158", "159"]),
     ("Validation", "model ch. 5; VALIDATION_LADDER",
@@ -75,6 +75,7 @@ CORRECTIONS = [
     ("304", "305", "Mueller & Torres re-digitised by marker detection; their AR 1.5-2 set dropped; Winter as the third laboratory"),
     ("301", "306", "H67 not supported: a single's still air from its parts is 8-15 % of its water drag, not Filter's table's 32 %"),
     ("298", "306", "the sourced single-scull air area now exists; it does not rescue [CR06]"),
+    ("293", "309", "the trunk's ~150-180 ms lag is at both joints once hip and L5/S1 are split; not a lumping artefact"),
     ("304", "308", "Kleshnev's squaring chart is his own construction on Filter's shares, which cap squaring throughout at 2.0 %; 2006/04 rests on Findlay's private figures"),
     ("301", "307", "Rowing Australia scales Filter's wind corrections to 50 % from its own trialling: a third line against H67"),
 ]
