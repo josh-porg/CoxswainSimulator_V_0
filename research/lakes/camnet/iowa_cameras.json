@@ -1,0 +1,269 @@
+{
+ "note": "Iowa camera views within 12 km of an Iowa airport, 2 per site at most (iowa_catalogue.py)",
+ "views": [
+  {
+   "cid": "IDOT-001-00",
+   "lat": 43.08,
+   "lon": -94.39,
+   "airport": "AXA",
+   "km": 9.7,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-001-01",
+   "lat": 43.08,
+   "lon": -94.39,
+   "airport": "AXA",
+   "km": 9.7,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-006-00",
+   "lat": 41.49,
+   "lon": -95.28,
+   "airport": "HNR",
+   "km": 11.4,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-006-01",
+   "lat": 41.49,
+   "lon": -95.28,
+   "airport": "HNR",
+   "km": 11.4,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-007-01",
+   "lat": 40.81,
+   "lon": -91.09,
+   "airport": "BRL",
+   "km": 5.1,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-007-03",
+   "lat": 40.81,
+   "lon": -91.09,
+   "airport": "BRL",
+   "km": 5.1,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-009-00",
+   "lat": 41.98,
+   "lon": -91.67,
+   "airport": "CID",
+   "km": 11.7,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-009-01",
+   "lat": 41.98,
+   "lon": -91.67,
+   "airport": "CID",
+   "km": 11.7,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-010-00",
+   "lat": 41.93,
+   "lon": -91.68,
+   "airport": "CID",
+   "km": 6.4,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-010-01",
+   "lat": 41.93,
+   "lon": -91.68,
+   "airport": "CID",
+   "km": 6.4,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-011-00",
+   "lat": 40.73,
+   "lon": -93.0,
+   "airport": "TVK",
+   "km": 9.9,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-011-01",
+   "lat": 40.73,
+   "lon": -93.0,
+   "airport": "TVK",
+   "km": 9.9,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-013-00",
+   "lat": 41.04,
+   "lon": -94.3,
+   "airport": "CSQ",
+   "km": 5.5,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-013-01",
+   "lat": 41.04,
+   "lon": -94.3,
+   "airport": "CSQ",
+   "km": 5.5,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-014-00",
+   "lat": 41.6,
+   "lon": -90.68,
+   "airport": "DVN",
+   "km": 7.2,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-014-01",
+   "lat": 41.6,
+   "lon": -90.68,
+   "airport": "DVN",
+   "km": 7.2,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-015-02",
+   "lat": 43.24,
+   "lon": -91.69,
+   "airport": "DEH",
+   "km": 5.9,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-020-00",
+   "lat": 42.48,
+   "lon": -90.73,
+   "airport": "DBQ",
+   "km": 9.2,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-020-01",
+   "lat": 42.48,
+   "lon": -90.73,
+   "airport": "DBQ",
+   "km": 9.2,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-032-00",
+   "lat": 40.89,
+   "lon": -91.55,
+   "airport": "MPZ",
+   "km": 6.9,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-032-01",
+   "lat": 40.89,
+   "lon": -91.55,
+   "airport": "MPZ",
+   "km": 6.9,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-035-00",
+   "lat": 41.03,
+   "lon": -93.79,
+   "airport": "I75",
+   "km": 8.7,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-035-02",
+   "lat": 41.03,
+   "lon": -93.79,
+   "airport": "I75",
+   "km": 8.7,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-036-00",
+   "lat": 41.02,
+   "lon": -92.42,
+   "airport": "OTM",
+   "km": 9.2,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-036-01",
+   "lat": 41.02,
+   "lon": -92.42,
+   "airport": "OTM",
+   "km": 9.2,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-041-00",
+   "lat": 42.48,
+   "lon": -96.38,
+   "airport": "SUX",
+   "km": 9.8,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-041-01",
+   "lat": 42.48,
+   "lon": -96.38,
+   "airport": "SUX",
+   "km": 9.8,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-042-00",
+   "lat": 43.13,
+   "lon": -95.08,
+   "airport": "SPW",
+   "km": 11.6,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-042-01",
+   "lat": 43.13,
+   "lon": -95.08,
+   "airport": "SPW",
+   "km": 11.6,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-060-00",
+   "lat": 41.9185,
+   "lon": -95.3439,
+   "airport": "DNS",
+   "km": 7.9,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-060-01",
+   "lat": 41.9185,
+   "lon": -95.3439,
+   "airport": "DNS",
+   "km": 7.9,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-064-01",
+   "lat": 43.3993,
+   "lon": -94.7973,
+   "airport": "EST",
+   "km": 4.1,
+   "net": "IDOT"
+  },
+  {
+   "cid": "IDOT-064-02",
+   "lat": 43.3993,
+   "lon": -94.7973,
+   "airport": "EST",
+   "km": 4.1,
+   "net": "IDOT"
+  }
+ ]
+}
