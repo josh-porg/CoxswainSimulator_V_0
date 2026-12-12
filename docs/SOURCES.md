@@ -18814,4 +18814,4 @@ chart "referred to" the lecture.
 **H66's comparison stands on Filter's share, not on the chart.** The remaining gap to the chart is not a model defect
 that a source shows; it closes no further without Findlay's own figures.
 
-**Requests.** The Southampton question is answered as far as Kleshnev can: Findlay's figures were private, not written up. DATA_REQUESTS: Findlay's EngD thesis, if the user can open it on Southampton's repository.
+**Requests.** The Southampton question is answered as far as Kleshnev can: Findlay's figures were private, not written up. Findlay's EngD thesis or the 2008 bumps paper was requested of Prof. Turnock (cc Findlay), and Holt et al. (2022) of A. Holt, both sent 2026-12-11. Kleshnev was sent the model's unfitted results on his M1x file and an invitation to collaborate (his wind-recorded sessions; his newsletter questions run on the model).
