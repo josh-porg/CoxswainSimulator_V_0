@@ -49,6 +49,8 @@ LEADS = (1, 2, 3)
 NEAR = 8
 TRAIN_END, TUNE_END = datetime(2024, 7, 1), datetime(2025, 7, 1)
 NAN = np.nan
+AIRPORTS, TZ, LAT = "airports", 8, 47.5     # the region: folder under data/local/camnet, hours behind UTC, latitude (fog_spacing.py sets Iowa's)
+MIN_COVER, MIN_FOG_HOURS = 0.5, 150         # a node needs this share of hours reported and fog hours (network_live.py sets 0 for a 3-day window)
 
 
 def f(x):
@@ -59,11 +61,11 @@ def f(x):
 
 
 def load():
-    S = json.load(open(os.path.join(OUT, "airports", "stations.json")))
+    S = json.load(open(os.path.join(OUT, AIRPORTS, "stations.json")))
     nT = int((datetime.utcnow() - T0).total_seconds() // 3600) + 1
     ids = []; A = {}
     for sid in sorted(S):
-        files = sorted(glob.glob(os.path.join(OUT, "airports", sid + "_*.csv.gz")))
+        files = sorted(glob.glob(os.path.join(OUT, AIRPORTS, sid + "_*.csv.gz")))
         if not files:
             continue
         a = dict(fog=np.full(nT, NAN), vis=np.full(nT, NAN), T=np.full(nT, NAN), Td=np.full(nT, NAN), w=np.full(nT, NAN), d=np.full(nT, NAN), ceil=np.full(nT, NAN),
@@ -107,7 +109,7 @@ def load():
                 v = f(r.get("alti")) * 33.8639
                 if 0 <= k < nT and 900 < v < 1080:
                     a["p"][k] = v
-        if np.nanmean(a["fog"] == a["fog"]) < 0.5 or np.nansum(a["fog"]) < 150:
+        if np.nanmean(a["fog"] == a["fog"]) < MIN_COVER or np.nansum(a["fog"]) < MIN_FOG_HOURS:
             print("  %s left out (%d reports, %.0f%% of hours, %d fog hours)" % (sid, n, 100 * np.mean(a["fog"] == a["fog"]), np.nansum(a["fog"])))
             continue
         ids.append(sid); A[sid] = a
@@ -156,8 +158,8 @@ def rich_features(a, tau):
 
 
 def sunset_tau(hrs_local, doy):
-    """Hours since sunset (0 by day), lat 47.5, clock ~ solar time."""
-    dec = -23.44 * np.cos(2 * np.pi * (doy + 10) / 365.25); cosw = -np.tan(np.radians(47.5)) * np.tan(np.radians(dec))
+    """Hours since sunset (0 by day), at latitude LAT, clock ~ solar time."""
+    dec = -23.44 * np.cos(2 * np.pi * (doy + 10) / 365.25); cosw = -np.tan(np.radians(LAT)) * np.tan(np.radians(dec))
     half = np.degrees(np.arccos(np.clip(cosw, -1, 1))) / 15.0; ss, sr = 12 + half, 12 - half
     return np.where(hrs_local >= ss, hrs_local - ss, np.where(hrs_local < sr, hrs_local + 24 - ss, 0.0))
 
@@ -165,7 +167,7 @@ def sunset_tau(hrs_local, doy):
 def context(S, ids, A, nT):
     """Everything about the network that does not depend on the target place."""
     t_utc = np.array([T0 + timedelta(hours=int(k)) for k in range(nT)])
-    loc = np.array([t - timedelta(hours=8) for t in t_utc]); hrs = np.array([t.hour for t in loc], float); doy = np.array([t.timetuple().tm_yday for t in loc], float)
+    loc = np.array([t - timedelta(hours=TZ) for t in t_utc]); hrs = np.array([t.hour for t in loc], float); doy = np.array([t.timetuple().tm_yday for t in loc], float)
     month = np.array([t.month for t in loc]); fog = np.stack([A[i]["fog"] for i in ids])
     return dict(t_utc=t_utc, hrs=hrs, doy=doy, month=month, season=np.isin(month, (9, 10, 11, 12, 1, 2, 3)), fog=fog,
                 lat=np.array([S[i]["lat"] for i in ids]), lon=np.array([S[i]["lon"] for i in ids]), el=np.array([S[i]["elev_m"] or 0 for i in ids], float),
@@ -181,7 +183,7 @@ def target_rows(C, a, fj, lat0, lon0, el0, others, need_label=True, now=0):
     its own weather (y is NaN where unknown)."""
     fog, feats, onset, tau, el = C["fog"], C["feats"], C["onset"], C["tau"], C["el"]
     others = np.asarray(others)
-    dx = (C["lon"][others] - lon0) * 111.2 * math.cos(math.radians(47.5)); dy = (C["lat"][others] - lat0) * 111.2      # km east, north of the target
+    dx = (C["lon"][others] - lon0) * 111.2 * math.cos(math.radians(LAT)); dy = (C["lat"][others] - lat0) * 111.2      # km east, north of the target
     dist = np.hypot(dx, dy); srt = np.argsort(dist); o = others[srt]; dx, dy, dist = dx[srt], dy[srt], dist[srt]
     fwx, fvz = node_features(a, C["hrs"], C["doy"])
     sh = [np.concatenate([fj[h:], np.full(h, NAN)]) for h in range(1, max(LEADS) + 1)]
@@ -243,7 +245,7 @@ def build(S, ids, A, nT, now=0):
         r["j"] = np.full(len(r["k"]), j)
         for k, v in r.items():
             rows.setdefault(k, []).append(v)
-    dist = np.hypot((C["lon"][None] - C["lon"][:, None]) * 111.2 * math.cos(math.radians(47.5)), (C["lat"][None] - C["lat"][:, None]) * 111.2)
+    dist = np.hypot((C["lon"][None] - C["lon"][:, None]) * 111.2 * math.cos(math.radians(LAT)), (C["lat"][None] - C["lat"][:, None]) * 111.2)
     return finish(rows, C), dict(ids=ids, dist=dist.round(1).tolist(), elev=C["el"].tolist())
 
 
@@ -357,7 +359,7 @@ def main():
                 o["%d h" % L] = dict(brier=round(b, 5), skill=round(1 - b / brier(clim[te, li], y), 3), avg_precision=round(float(average_precision_score(y, p[te, li])), 3))
             out[name] = o
             print("  %s %-9s " % (regime, name) + "  ".join("%s: skill %+.3f AP %.3f" % (k, v["skill"], v["avg_precision"]) for k, v in o.items() if k.endswith(" h") and "alert" not in k), flush=True)
-        day = np.array([(t - timedelta(hours=8)).strftime("%Y-%m-%d") for t in D["t"][te]])
+        day = np.array([(t - timedelta(hours=TZ)).strftime("%Y-%m-%d") for t in D["t"][te]])
         pairs = [("own-gbt", "net-gbt"), ("net-lr", "net-gbt"), ("net-gbt", "phys-gbt")] + ([("net-gbt", "net-attn")] if "net-attn" in P else [])
         out["bootstrap_2h_days"] = bootstrap({k: v[te, 1] for k, v in P.items()}, D["y"][te, 1], day, pairs, n=2000)
         by = {}
