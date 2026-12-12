@@ -10,7 +10,7 @@ this makes ~50). Routine reports and specials, times in UTC. Writes data/local/c
 stations.json.
 Stops on a file named STOP in that folder; skips station-periods already saved.
 """
-import gzip, json, os, time, urllib.request
+import gzip, json, os, sys, time, urllib.request
 from datetime import date
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
@@ -53,10 +53,10 @@ def main():
                 except Exception as e:
                     print(sid, y0, "failed:", str(e)[:80]); txt = None; time.sleep(60 * (attempt + 1))
             if txt is None:
-                print("giving up for now"); return
+                print("giving up for now"); return 1
             gzip.open(path, "wt").write(txt); print("%s %d: %d reports" % (sid, y0, txt.count("\n") - 1), flush=True)
             time.sleep(GAP)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
